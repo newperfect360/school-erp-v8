@@ -1,17 +1,22 @@
 import { browserSessionPersistence, setPersistence, signInWithEmailAndPassword, sendPasswordResetEmail, confirmPasswordReset, verifyPasswordResetCode, EmailAuthProvider, reauthenticateWithCredential, updatePassword, signOut } from 'firebase/auth';
 import { schoolFirebase } from './firebaseClient';
-import {tenantAuthEnabled,tenantRequest,selectSchool} from './tenantAuth';
+import {tenantAuthEnabled,tenantRequest,selectSchool,selectConfiguredSchool} from './tenantAuth';
 
 export const authMessage = error => error?.code === 'auth/too-many-requests'
-  ? 'Too many attempts. Please wait before trying again.'
-  : 'Unable to complete this request. Check your details or contact the school administrator.';
+  ? 'खूप वेळा प्रयत्न झाले. काही मिनिटांनी पुन्हा प्रयत्न करा किंवा "पासवर्ड विसरलात?" वापरा.'
+  : ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(error?.code) ? 'ईमेल किंवा पासवर्ड चुकीचा आहे. "पासवर्ड विसरलात?" वरून नवीन पासवर्ड ठरवता येईल.'
+  : error?.code === 'auth/network-request-failed' ? 'इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.'
+  : error?.code === 'auth/user-disabled' ? 'हे खाते बंद केलेले आहे. शाळेच्या ॲडमिनशी संपर्क साधा.'
+  : 'हे काम पूर्ण झाले नाही. माहिती तपासा किंवा शाळेच्या ॲडमिनशी संपर्क साधा.';
 
 export async function signIn(email, password, udise='') {
   const { auth } = schoolFirebase();
   if(tenantAuthEnabled){
-    const resolved=await tenantRequest('identifier',udise.trim(),email);
+    let resolved=null;
+    try{resolved=await tenantRequest('identifier',udise.trim(),email);}
+    catch(error){if(!error.unavailable)throw error;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))throw Error('सध्या युजर आयडी किंवा मोबाइलने लॉगिन होत नाही. खात्याचा पूर्ण ईमेल टाका.');}
     if(auth.currentUser)await signOut(auth);
-    selectSchool(resolved.school);email=resolved.email;
+    if(resolved){selectSchool(resolved.school);email=resolved.email;}else selectConfiguredSchool(udise.trim());
   }
   await setPersistence(auth, browserSessionPersistence);
   const credential=await signInWithEmailAndPassword(auth, email.trim(), password);

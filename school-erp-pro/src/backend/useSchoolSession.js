@@ -2,7 +2,7 @@ import {schoolRole} from './schoolRoles.js';
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
-import {tenantAuthEnabled,tenantRequest,selectedUdise,selectSchool} from './tenantAuth';
+import {tenantAuthEnabled,tenantRequest,selectedUdise,selectSchool,schoolFromDatabase} from './tenantAuth';
 import { cloudEnabled, schoolFirebase } from './firebaseClient';
 import {developmentEnabled,getDevelopmentSession,subscribeDevelopment,developmentLogout} from '@development-auth';
 
@@ -14,11 +14,11 @@ export default function useSchoolSession() {
     if (!cloudEnabled) return;
     let client;
     try { client = schoolFirebase(); } catch { setStatus('School sign-in configuration is incomplete.'); return; }
-    let stopMember = () => {},stopSchool=()=>{},generation=0;
+    let stopMember = () => {},stopSchool=()=>{},generation=0,refused='';
     const stopAuth = onAuthStateChanged(client.auth, async user => {
       const current=++generation;stopMember();stopSchool();setSession(null);let school=null;
-      if (!user) { setStatus(''); return; }
-      if(tenantAuthEnabled){try{const verified=await tenantRequest('session',selectedUdise());if(current!==generation)return;school=verified.school;selectSchool(school);}catch{if(current===generation){setStatus('Select your school and sign in with an authorized account.');await signOut(client.auth);}return;}}
+      if (!user) { setStatus(refused);refused=''; return; }
+      if(tenantAuthEnabled){try{const chosen=selectedUdise();let found;try{found=(await tenantRequest('session',chosen)).school;}catch(error){if(!error.unavailable)throw error;found=await schoolFromDatabase(chosen);}if(current!==generation)return;school=found;selectSchool(school);}catch{if(current===generation){refused='UDISE किंवा खाते या शाळेशी जुळत नाही. माहिती तपासून पुन्हा लॉगिन करा.';await signOut(client.auth);}return;}}
       let schoolReady=!school,currentMember=null;
       const publish=()=>{
         if(current!==generation)return;

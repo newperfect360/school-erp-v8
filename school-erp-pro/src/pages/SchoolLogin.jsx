@@ -9,7 +9,7 @@ import { CampusIllustration, LanguageSwitch } from "../design/SchoolUI";
 
 export default function SchoolLogin({ settings, status }) {
   const [udise,setUdise]=useState(''),[school,setSchool]=useState(null);
-  async function lookup(){setSchool(null);if(!udise.trim())return;try{if(!developmentEnabled){setSchool(await identifySchool(udise));setError('');return;}const response=await fetch('/__school_demo/resolve-school',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({udise})});const result=await response.json();if(!response.ok)throw Error(result.error);setSchool(result.school);setError('');}catch(e){setError(e.message);}}
+  async function lookup(){setSchool(null);if(!udise.trim())return;try{if(!developmentEnabled){setSchool(await identifySchool(udise));setError('');return;}const response=await fetch('/__school_demo/resolve-school',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({udise})});const result=await response.json();if(!response.ok)throw Error(result.error);setSchool(result.school);setError('');}catch(e){if(!e.unavailable)setError(e.message);}}
   const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
@@ -21,7 +21,7 @@ export default function SchoolLogin({ settings, status }) {
     try {
       if(!developmentEnabled&&mode==='login'&&(!tenantAuthEnabled||!/^\d{11}$/.test(udise.trim())))throw Error('Enter a valid school UDISE to identify your school.');
       if (developmentEnabled) { await developmentLogin(data.get('email'),data.get('password'),udise); history.replaceState(null,'','/school'); form.reset(); return; }
-      if (mode === 'forgot') { await forgotPassword(data.get('email')); setMessage('If this account is eligible, a reset link will be sent to its email address.'); }
+      if (mode === 'forgot') { await forgotPassword(data.get('email')); setMessage('हे खाते नोंदणीकृत असल्यास पासवर्ड बदलण्याची लिंक त्या ईमेलवर येईल. Spam फोल्डरही पाहा.'); }
       else if (mode === 'reset') {
         if (data.get('password') !== data.get('confirm')) throw Error('Passwords do not match.');
         await resetPassword(new URLSearchParams(location.search).get('oobCode'), data.get('password'));
@@ -47,7 +47,7 @@ export default function SchoolLogin({ settings, status }) {
         {developmentEnabled&&<button type="button" onClick={()=>setMessage('For this development school account, contact your School Admin to reset access. Firebase passwords are unchanged.')}>Forgot Password</button>}{!developmentEnabled && <button type="button" className="login-help text-button" onClick={()=>{setMode(mode === 'login' ? 'forgot' : 'login');setError('');setMessage('')}}>{mode === 'login' ? t('Forgot Password','पासवर्ड विसरलात?') : t('Back to Login','लॉगिनकडे परत')}</button>}
         {status && <p role="status">{status}</p>}{message && <p role="status">{message}</p>}
         {error && <p className="inline-error" role="alert">{error}</p>}
-        <button type="submit" className="school-button login-submit" disabled={busy} aria-label={mode === 'login' ? 'Login' : 'Submit password request'}>{mode === 'login' ? t('Sign in to school','शाळेत प्रवेश करा') : mode === 'forgot' ? 'Send reset link' : 'Reset Password'}</button>
+        <button type="submit" className="school-button login-submit" disabled={busy} aria-label={mode === 'login' ? 'Login' : 'Submit password request'}>{mode === 'login' ? t('Sign in to school','शाळेत प्रवेश करा') : mode === 'forgot' ? t('Send reset link','पासवर्ड बदलण्याची लिंक पाठवा') : t('Reset Password','नवीन पासवर्ड जतन करा')}</button>
         <div className="login-academic-year"><Icon name="calendar" size={17} />{t("Academic year", "शैक्षणिक वर्ष")} <strong>{academicYear(settings)}</strong></div>
       </form>
       <div className="login-bottomline"><p>PerfectEdu · www.perfectedu.co.in</p><a href="/platform-admin/login">Platform Admin</a></div>
