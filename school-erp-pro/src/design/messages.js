@@ -62,4 +62,8 @@ export const marathiLabels = {
   "Emergency Mobile": "आपत्कालीन मोबाइल",
   "Status": "स्थिती",
   "Actions": "कृती",
+  "Student identity": "विद्यार्थ्याची ओळख",
+  "Enrollment details": "प्रवेश माहिती",
+  "Address & additional information": "पत्ता व इतर माहिती",
+  "Leaving certificate details": "शाळा सोडल्याच्या दाखल्याची माहिती",
 };

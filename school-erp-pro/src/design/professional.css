@@ -110,3 +110,86 @@
  .portal-design .directory-table .student-record-actions{width:250px}
 }
 .portal-design .school-status{white-space:nowrap}
+
+/* ---- Second pass: dashboard, menu, phone lists ---- */
+.home-hello{margin:6px 0 16px}
+.portal-home .home-hello h1{margin:0;font-size:26px;line-height:1.35;font-weight:700;color:#102e50}
+.home-hello p{margin:2px 0 0;font-size:15px;color:#4f6074}
+.home-block{margin:26px 0}
+.portal-home .home-block h2,.portal-home .home-card h2{margin:0;font-size:18px;line-height:1.4;font-weight:700;color:#102e50}
+.home-block h2{padding-bottom:12px}
+.home-actions{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+.portal-design .home-actions button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 6px 14px;border:1px solid #dce3ea;border-radius:10px;background:#fff;font-size:14px;font-weight:600;line-height:1.35;color:#1d3146}
+.portal-design .home-actions button:hover{border-color:#8fa5bb;background:#f7fafc}
+.home-actions i{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#e4edf6;color:#17497a}
+.home-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #dce3ea;border-radius:10px;background:#dce3ea;gap:1px;overflow:hidden}
+.portal-design .home-figures button{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;min-height:60px;padding:12px 16px;border:0;border-radius:0;background:#fff;text-align:left;font-size:14px;font-weight:500;color:#33475b}
+.portal-design .home-figures button:hover{background:#f4f8fb}
+.home-figures svg{color:#5b7b9b}.home-figures strong{font-size:22px;font-weight:700;color:#102e50;font-variant-numeric:tabular-nums}
+.home-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:26px 0}
+.home-card{background:#fff;border:1px solid #dce3ea;border-radius:10px;padding:16px 18px 8px}
+.home-card header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.portal-design .home-card header button{border:0;background:none;color:#17497a;font-size:14px;font-weight:600;padding:6px 0;min-height:36px}
+.portal-design .home-card>button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #e8edf2;border-radius:0;background:none;padding:12px 0;color:#1d3146;opacity:1}
+.home-card strong{display:block;font-size:15px;line-height:1.45;font-weight:600;color:#1d3146}
+.portal-design .home-card small{display:block;font-size:13px;font-weight:400;color:#566578}
+.home-event time{flex:none;width:50px;padding:5px 0 4px;border-radius:8px;background:#eef3f8;text-align:center;font-size:12px;font-weight:600;line-height:1.2;color:#17497a}
+.home-event time b{display:block;font-size:20px;line-height:1.15;color:#102e50}
+.portal-design .home-card>button.home-notice{display:block}
+.home-empty{padding:14px 0;color:#566578}
+.portal-design .home-gallery-link{border:1px dashed #a9b9c9;background:none;color:#17497a;width:100%;padding:12px;font-weight:600}
+.portal-design .portal-announcement>strong{letter-spacing:0;text-transform:none}
+.academic-heading .academic-eyebrow,.portal-design .campus-message>.academic-eyebrow,.portal-design .login-school-brand span{letter-spacing:0;text-transform:none}
+
+/* Sign in */
+.portal-design .demo-accounts{padding:14px 14px 10px;gap:10px}
+.portal-design .demo-accounts>*{margin:0}
+
+@media(max-width:1150px){
+ /* The menu panel was navy with navy labels on phones and tablets. */
+ .portal-design .portal-nav{background:#fff!important;width:min(420px,100vw)!important;max-height:calc(100dvh - 150px)!important;padding:6px 12px 80px!important;overscroll-behavior:contain}
+ .portal-design .portal-group-trigger,.portal-design .portal-home-link{color:#1d3146!important;font-size:16px!important;font-weight:600;text-transform:none;min-height:52px;padding:12px 8px!important;background:#fff!important}
+ .portal-design .portal-nav-group.expanded>.portal-group-trigger,.portal-design .portal-home-link.selected{color:#102e50!important;background:#e9f0f7!important}
+ .portal-design .portal-menu-heading{display:none}
+ .portal-design .portal-dropdown{background:#f6f8fa!important;border:0!important}
+ .portal-design .portal-menu-items button{font-size:15px!important;font-weight:500;color:#2b3e52;min-height:46px;padding:10px 12px 10px 20px}
+ .home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .portal-home .home-hello h1{font-size:22px}
+ .home-actions{gap:8px}
+ .portal-design .home-actions button{padding:12px 2px 10px;gap:8px;font-size:13px;border-color:#e3e9ef}
+ .home-block{margin:22px 0}
+ .home-figures{grid-template-columns:1fr 1fr}
+ .portal-design .home-figures button{grid-template-columns:1fr auto;padding:12px 14px}.home-figures svg{display:none}
+ .home-two{grid-template-columns:1fr;gap:14px;margin:22px 0}
+ .portal-design .portal-hamburger:focus:not(:focus-visible){outline:0}
+
+ .student-cards{list-style:none;margin:0;padding:0}
+ .student-cards li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px;border-top:1px solid #e3e9ef}
+ .portal-design .student-cards .directory-student{border:0;background:none;padding:0;min-height:0;text-align:left}
+ .student-cards .directory-student strong{font-size:16px;line-height:1.45;color:#102e50}
+ .student-cards p{margin:0;font-size:14px;line-height:1.5;color:#4f6074}
+ .student-cards .student-record-actions{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+ .portal-design .student-cards .student-record-actions button,.student-cards summary{min-height:40px;padding:8px 16px;border:1px solid #c3cfdb;border-radius:6px;background:#fff;font-size:14px;font-weight:600;color:#173b57}
+ .student-cards summary{list-style:none;display:flex;align-items:center}.student-cards summary::-webkit-details-marker{display:none}
+ .student-cards details[open]{flex-basis:100%}.student-cards details[open] summary{display:inline-flex;margin-bottom:8px;background:#e9f0f7}
+ .student-cards details>div{display:grid;gap:8px}
+ .student-cards .student-visible-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0;max-width:none}
+
+ .portal-design .academic-register td{padding-block:6px}
+ .portal-design .academic-register .attendance-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .portal-design .academic-register .attendance-buttons button{min-height:46px;font-size:15px;font-weight:600;border:1px solid #ccd6e0;background:#fff;color:#33475b}
+ .portal-design .academic-register .attendance-buttons button small{font-size:15px;font-weight:600;color:inherit}
+ .portal-design .academic-register .attendance-buttons button:nth-child(n+4){display:none}
+ .portal-design .academic-register .attendance-buttons .status-selected.present{background:#1f6b4c;border-color:#1f6b4c;color:#fff}
+ .portal-design .academic-register .attendance-buttons .status-selected.absent{background:#a63a26;border-color:#a63a26;color:#fff}
+ .portal-design .academic-register .attendance-buttons .status-selected.late{background:#8a5f10;border-color:#8a5f10;color:#fff}
+ .portal-design .academic-register .extended-status{margin-top:8px;font-size:14px;min-height:42px}
+ .portal-design .academic-register .register-save-state,.portal-design .academic-register .contact-not-needed{display:none}
+ .portal-design .academic-register .register-student strong{font-size:16px}
+ .portal-design .academic-register .register-student span{font-size:14px}
+ .portal-design .academic-register .attendance-family summary{padding:8px 0;font-size:14px}
+ .portal-design .academic-register .attendance-family.needs-contact summary{color:#8c2f1d}
+}
+.portal-design .portal-main .school-link{padding:8px 12px}

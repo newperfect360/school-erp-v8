@@ -1,17 +1,21 @@
+import { useLanguage } from '../design/language';
 import { useEffect, useRef, useState } from 'react';
 import { previewMovements, commitMovements } from '../services/lifecycleStore';
 import { localDate } from '../storage';
 import { academicYears } from '../services/academicYears';
 import { notify } from './Feedback';
 
-export function StudentActions({ student, onView, onEdit, onArchive, onAction }) {
+const actionLabels = { 'Change Class': 'इयत्ता बदला', 'Change Division': 'तुकडी बदला', 'Change Academic Year': 'शैक्षणिक वर्ष बदला', Promote: 'पदोन्नती', 'School Left': 'शाळा सोडली', Delete: 'काढून टाका' };
+export function StudentActions({ student, onView, onEdit, onArchive, onAction, compact = false }) {
+  const { t } = useLanguage();
+  const archive = <button aria-label={student.archivedAt ? 'Restore student' : 'Archive student'} onClick={() => onArchive(student.id)}>{student.archivedAt ? t('Restore', 'पुनर्स्थापित') : t('Archive', 'संग्रहित करा')}</button>;
+  const more = <div className="student-visible-actions" aria-label={`Student actions ${student.grNo}`}>
+    {Object.keys(actionLabels).map(action => <button key={action} onClick={() => onAction(student, action)}>{t(action, actionLabels[action])}</button>)}
+  </div>;
   return <div className="student-record-actions">
-    {onView && <button aria-label={`View profile ${student.grNo}`} onClick={() => onView(student.id)}>View</button>}
-    <button onClick={() => onEdit(student.id)}>Edit</button>
-    <button aria-label={student.archivedAt ? 'Restore student' : 'Archive student'} onClick={() => onArchive(student.id)}>{student.archivedAt ? 'Restore' : 'Archive'}</button>
-    <div className="student-visible-actions" aria-label={`Student actions ${student.grNo}`}>
-      {['Change Class', 'Change Division', 'Change Academic Year', 'Promote', 'School Left', 'Delete'].map(action => <button key={action} onClick={() => onAction(student, action)}>{action}</button>)}
-    </div>
+    {onView && <button aria-label={`View profile ${student.grNo}`} onClick={() => onView(student.id)}>{t('View', 'पहा')}</button>}
+    <button onClick={() => onEdit(student.id)}>{t('Edit', 'बदला')}</button>
+    {compact ? <details><summary>{t('More', 'आणखी')}</summary><div>{archive}{more}</div></details> : <>{archive}{more}</>}
   </div>;
 }
 
