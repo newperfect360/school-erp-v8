@@ -1,3 +1,4 @@
+import {validStandard,nextStandard,standardHelp} from './standards.js';
 export const studentStatuses = ['Active','Promoted','Repeated','Passed Out','School Left','Transferred','TC/LC Issued','Long Absent','Suspended','Archived','Inactive'];
 export const inactiveStatuses = ['Passed Out','School Completed','School Left','Transferred','TC/LC Issued','Suspended','Archived','Inactive','Transfer','Leaving','Exit'];
 export const lifecycleActive = s => !s.archivedAt && !inactiveStatuses.includes(s.status);
@@ -19,9 +20,8 @@ export function planMovement(student,change,{results=[],attendance={},date=new D
   if(!lifecycleActive(student))throw Error('Restore or reactivate the student before year-end processing.');
   const old=yearStart(student.academicYear),target=yearStart(change.academicYear);
   if(old===null||target!==old+1)throw Error('Use consecutive academic years, for example 2026-27 to 2027-28. Set the current year first.');
-  const current=Number(student.className);if(!Number.isInteger(current)||current<1||current>12)throw Error('Standard must be a number from 1 to 12.');
-  if(action==='Promote'&&current===12)throw Error('Use Passed Out for standard 12.');
-  next={...next,academicYear:change.academicYear,className:String(action==='Promote'?current+1:current),division:change.division??student.division,rollNo:change.rollNo??student.rollNo,status:action==='Promote'?'Promoted':'Repeated',promotionStatus:action,enrollmentStartedOn:`${target}-06-01`};
+  if(!validStandard(student.className))throw Error(standardHelp);
+  next={...next,academicYear:change.academicYear,className:action==='Promote'?nextStandard(student.className):String(student.className).trim(),division:change.division??student.division,rollNo:change.rollNo??student.rollNo,status:action==='Promote'?'Promoted':'Repeated',promotionStatus:action,enrollmentStartedOn:`${target}-06-01`};
   snapshot=academicSnapshot(student,results,attendance,action,day);
  }else if(action==='Set Initial Academic Year'){
   if(student.academicYear)throw Error('An academic year already exists. Use year-end processing.');
@@ -36,7 +36,7 @@ export function planMovement(student,change,{results=[],attendance={},date=new D
   next={...next,academicYear:change.academicYear,enrollmentStartedOn:`${target}-06-01`};
  }else if(action==='Class Transfer'){
   if(!lifecycleActive(student))throw Error('Only enrolled students can change class.');
-  if(!/^(?:[1-9]|1[0-2])$/.test(change.className))throw Error('Choose standard 1–12.');
+  if(!validStandard(change.className))throw Error(standardHelp);
   snapshot=academicSnapshot(student,results,attendance,action,day);
   next={...next,className:change.className,division:change.division,rollNo:change.rollNo,enrollmentStartedOn:day};
  }else if(['Archive','Delete Student'].includes(action)){

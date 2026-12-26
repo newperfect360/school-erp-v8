@@ -6,6 +6,8 @@ import { exportStudents, exportRows } from "../services/excel";
 import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { notify } from "../components/Feedback";
 import { saveAsset } from "../services/assets";
+import { sharedOperationalEnabled } from "../backend/sharedReadCache";
+import { updateStudents } from "../backend/studentUpdates";
 import AssetLink from "../components/AssetLink";
 
 export default function GeneralRegister({ onNavigate }) {
@@ -15,7 +17,7 @@ export default function GeneralRegister({ onNavigate }) {
   const [attachments, setAttachments] = useState([]), [uploading, setUploading] = useState(false);
   const upload = async event => { const files = [...(event.target.files || [])]; event.target.value = ""; setUploading(true); try { for (const file of files) { const asset = await saveAsset(file); setAttachments(previous => [...previous, asset]); } } catch (error) { notify(error.message); } finally { setUploading(false); } };
   const visible = students.filter(s => [s.grNo, s.name, s.className, s.dob, s.admissionNo].join(" ").toLowerCase().includes(query.toLowerCase()));
-  const save = () => {
+  const save = async () => {
     if (!form.studentId || !form.date || !form.reason.trim()) return notify("Choose student, date and reason.");
     if (uploading) return notify("Wait for document uploads to finish.");
     if (JSON.stringify(readStored("erp_pro_students", [])) !== JSON.stringify(students) || JSON.stringify(readStored("erp_pro_student_movements", [])) !== JSON.stringify(history)) return notify("Records changed in another screen. Reopen the register before saving.");
@@ -23,6 +25,8 @@ export default function GeneralRegister({ onNavigate }) {
     if (!student) return notify("Select an existing student.");
     const movement = { actor:"local-review", oldValue:{status:student.status||"Active",className:student.className,division:student.division}, newValue:{status:({Transfer:"Transferred",Leaving:"School Left",Exit:"School Left"})[form.type]||"Active"}, ...form, studentId: student.id, attachments, id: crypto.randomUUID(), grNo: student.grNo, studentName: student.name, createdAt: new Date().toISOString() };
     if (!confirm(`Record ${form.type} for ${student.name}? History will be retained.`)) return;
+    const leaving = ["Transfer", "Leaving", "Exit"].includes(form.type), nextStatus = { status: leaving ? (form.type === "Transfer" ? "Transferred" : "School Left") : "Active", archivedAt: leaving ? new Date().toISOString() : null };
+    if (sharedOperationalEnabled) { try { await updateStudents([student.id], s => ({ ...s, ...nextStatus, movements: [...(s.movements || []), movement] })); setAttachments([]); notify("Student movement saved."); } catch (error) { notify(error.message); } return; }
     try { commitStoredBatch({ erp_pro_student_movements: [...history, movement], erp_pro_students: students.map(s => s.id === student.id ? { ...s, status: ["Transfer", "Leaving", "Exit"].includes(form.type) ? (form.type==="Transfer"?"Transferred":"School Left") : "Active", archivedAt: ["Transfer", "Leaving", "Exit"].includes(form.type) ? new Date().toISOString() : null } : s) }); reload(); reloadHistory(); setAttachments([]); notify("Student movement saved."); } catch (error) { notify(error.message); }
   };
   return <div className="core-page"><PageHeading eyebrow="SCHOOL REGISTER" title="Admissions & General Register" description="Student-linked admission, entry, transfer and exit history. Existing records are preserved." /><div className="import-actions"><button onClick={() => onNavigate("Students")}>Add / edit Student Master</button><button onClick={() => exportStudents(visible, "general-register.xlsx")}>Export GR Excel</button><button onClick={() => onNavigate("Reports", { reportType: "Students" })}>Print GR report</button><button onClick={() => onNavigate("Formats", { initialType: "General Register Extract" })}>GR extract format</button></div><label>Search GR, name, class or DOB<input value={query} onChange={e => setQuery(e.target.value)} /></label>{visible.length ? <div className="table-scroll"><table><thead><tr><th>GR / Admission</th><th>Name</th><th>{t("Class")}</th><th>DOB</th><th>Admission</th><th>Status</th></tr></thead><tbody>{visible.map(s => <tr key={s.id}><td>{s.grNo} / {s.admissionNo || "—"}</td><td><button onClick={() => onNavigate("Students", { studentId: s.id })}>{s.name}</button></td><td>{s.className}/{s.division}</td><td>{s.dob}</td><td>{s.admissionDate || "Not recorded"}</td><td>{s.archivedAt ? "Archived" : s.status || "Active"}</td></tr>)}</tbody></table></div> : <EmptyState icon="file" title="Start with Student Master" description="Students entered or imported into the school appear in this register automatically." />}

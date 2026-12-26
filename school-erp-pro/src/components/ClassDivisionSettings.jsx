@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {validStandard} from '../services/standards';
 import {readStored} from '../storage';
 import {currentAcademicYear,normalizeYear} from '../services/academicYears';
 
@@ -8,7 +9,7 @@ export default function ClassDivisionSettings({rows,onSave}) {
  const referenced=row=>readStored('erp_pro_students',[]).some(s=>s.className===row.className&&s.division===row.division&&s.academicYear===row.academicYear);
  const save=async()=>{
   const next={...form,className:form.className.trim(),division:form.division.trim().toUpperCase(),academicYear:normalizeYear(form.academicYear)};
-  if(!/^(?:[1-9]|1[0-2])$/.test(next.className)||!next.division||next.division.length>20||!next.academicYear)return setMessage('Enter class 1-12, division and a valid academic year.');
+  if(!validStandard(next.className)||!next.division||next.division.length>20||!next.academicYear)return setMessage('Enter Nursery, LKG, UKG or class 1-12, division and a valid academic year.');
   if(rows.some(r=>r.id!==next.id&&!r.archivedAt&&r.className===next.className&&r.division===next.division&&r.academicYear===next.academicYear))return setMessage('This class/division already exists for the year.');
   const previous=rows.find(r=>r.id===next.id);
   if(previous&&referenced(previous)&&['className','division','academicYear'].some(k=>previous[k]!==next[k]))return setMessage('Students use this class/division. Use the reviewed student class/year change first.');

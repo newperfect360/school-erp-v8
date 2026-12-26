@@ -1,3 +1,4 @@
+import {validStandard,standardHelp} from '../services/standards';
 import {schoolStorage} from '../backend/demoClient';
 import {useSharedRecords} from "../backend/useSharedRecords";
 import StudentForm from '../components/StudentForm';
@@ -36,7 +37,7 @@ export default function Students({ studentId, mode: initialMode, initialClass = 
     if(!["fatherMobile","motherMobile","emergencyContact","mobile","guardianMobile"].some(k=>form[k]))return notify("Save at least one parent or emergency phone number.");
     for (const field of ["fatherWhatsapp", "motherWhatsapp", "mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact"]) if (form[field] && normalizeMobile(form[field]) === null) return notify(`Invalid ${field}.`);
     if(form.academicYear && !normalizeYear(form.academicYear)) return notify("Use a valid academic year such as 2026-27.");
-    if(!/^(?:[1-9]|1[0-2])$/.test(form.className)) return notify("Choose standard 1–12.");
+    if(!validStandard(form.className)) return notify(standardHelp);
     const record = bilingualStudent({ ...form, academicYear:normalizeYear(form.academicYear)||(form.id?"":currentAcademicYear()), name: form.name.trim(), grNo: form.grNo.trim(), student_name_en: form.name.trim(), id: form.id || crypto.randomUUID(), updatedAt: new Date().toISOString() });
     const previous=students.find(s=>s.id===form.id);
     const changed=previous&&['className','division','rollNo','academicYear','status'].some(k=>String(previous[k]||'')!==String(record[k]||''));

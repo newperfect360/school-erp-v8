@@ -1,0 +1,62 @@
+.campus-back{margin-bottom:10px}
+.campus-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 18px}
+.campus-tiles div{padding:14px 16px;border-radius:8px;background:#eef3f8;color:#173b57}
+.campus-tiles strong{display:block;font-size:24px;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.campus-tiles span{font-size:14px;font-weight:600}
+.campus-tiles .good{background:#e6f3ec;color:#1d5a40}.campus-tiles .bad{background:#fbeae6;color:#8c2f1d}
+.portal-design .campus-register{padding:18px;margin-bottom:18px}
+.portal-design .campus-register h2,.portal-design .campus-tasks h2,.portal-design .campus-title{margin:0 0 12px;font-size:18px;line-height:1.4;font-weight:700;color:#102e50}
+.campus-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.portal-design .campus-bar button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;font-weight:600;border-radius:6px}
+.portal-design .campus-page .school-primary{background:#17497a;border:1px solid #17497a;color:#fff}
+.portal-design .campus-page .school-primary:hover{background:#102e50;color:#fff}
+.portal-design .campus-bar :is(input,select){width:auto;flex:0 1 190px;min-width:0;margin:0}
+.campus-files{display:flex;gap:8px;margin-left:auto}
+.portal-design .campus-page .campus-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
+.portal-design .campus-check input{flex:none!important;width:20px!important;height:20px;margin:0}
+.campus-status{margin:12px 0 0;font-size:14px;color:#43566a}
+.campus-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;margin-top:16px;padding:18px;border:1px solid #dce3ea;border-radius:8px;background:#f7fafc}
+.portal-design .campus-form label{display:block;margin:0}
+.campus-form label>span{display:block;margin-bottom:6px;line-height:1.4}.campus-form label b{color:#a3341f}
+.portal-design .campus-form :is(input,select,textarea){width:100%;margin:0;box-sizing:border-box}
+.campus-form output{display:block;min-height:44px;padding:10px 12px;border-radius:6px;background:#e8eef4;box-sizing:border-box}
+.campus-form .wide,.campus-hint,.campus-submit{grid-column:1/-1}.campus-hint{margin:0;font-size:14px;line-height:1.6;color:#43566a}
+.campus-submit{display:flex;gap:10px}.portal-design .campus-submit button{min-height:46px;padding:8px 26px;font-weight:600}
+.campus-table{margin-top:16px;overflow-x:auto}
+.portal-design .campus-table table{width:100%;min-width:0;border-collapse:collapse}
+.portal-design .campus-table :is(th,td){padding:10px 12px;border-bottom:1px solid #e3e9ef;text-align:left;vertical-align:middle;overflow-wrap:break-word}
+.portal-design .campus-table th{background:#eef3f8}
+.portal-design .campus-table .right{text-align:right;font-variant-numeric:tabular-nums}
+.campus-table td:not(.campus-actions){max-width:300px;white-space:pre-line}
+.portal-design .campus-table td select{min-height:38px;padding:5px 8px;font-size:14px;width:auto;margin:0}
+.portal-design .campus-table .campus-days{width:78px;min-height:38px;padding:5px 8px;text-align:right;margin:0}
+.campus-actions{white-space:nowrap}
+.portal-design .campus-actions button{min-height:36px;padding:5px 12px;margin:2px 6px 2px 0;font-size:14px;font-weight:600}
+.portal-design .campus-actions .danger{color:#8c2f1d;border-color:#d9b8b0}
+.campus-flag{font-weight:700}.campus-flag.expired{color:#a3341f}.campus-flag.soon{color:#7a5200}
+.campus-total{display:flex;flex-wrap:wrap;gap:6px 24px;margin:14px 0 0;font-size:15px;color:#33475b}
+.portal-design .campus-tasks{padding:18px;margin-bottom:22px}
+.portal-design .campus-tasks button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 4px;border:0;border-top:1px solid #e8edf2;border-radius:0;background:none;text-align:left;font-size:15px;color:#1d3146}
+.campus-tasks b{min-width:38px;padding:4px 8px;border-radius:8px;background:#fbeae6;color:#8c2f1d;text-align:center;font-size:16px}.campus-tasks span{flex:1}
+.campus-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-bottom:26px}
+.portal-design .campus-units article{padding:18px;margin:0}
+.portal-design .campus-units h3{margin:0;font-size:18px;color:#102e50}.campus-units p{margin:4px 0 12px;font-size:14px;color:#566578}
+.campus-units dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}.campus-units dt{font-size:13px;color:#566578}.campus-units dd{margin:0;font-size:18px;font-weight:700;color:#102e50;white-space:nowrap;font-variant-numeric:tabular-nums}
+.campus-links{margin:26px 0}.campus-links>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.portal-design .campus-links button{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:1px solid #dce3ea;border-radius:10px;background:#fff;text-align:left;font-size:15px;font-weight:600;color:#1d3146}
+.campus-links i{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#e4edf6;color:#17497a}
+.info-text{white-space:pre-line;font-size:16px;line-height:1.75;max-width:75ch}
+@media(max-width:900px){.campus-form{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){
+ .campus-tiles{grid-template-columns:1fr 1fr;gap:10px}.campus-tiles strong{font-size:20px}.campus-tiles div{padding:12px}
+ .campus-form{grid-template-columns:1fr;padding:14px}.portal-design .campus-register{padding:14px}
+ .portal-design .campus-bar>button.school-primary{flex:1 1 100%;justify-content:center}.portal-design .campus-bar :is(input,select){flex:1 1 40%}
+ .campus-files{margin-left:0;width:100%}.portal-design .campus-files button{flex:1;justify-content:center}
+ .portal-design .campus-table :is(table,tbody,tr,td){display:block;width:auto}.portal-design .campus-table thead{display:none}
+ .portal-design .campus-table tr{padding:12px 0;border-bottom:1px solid #cfd9e3}
+ .portal-design .campus-table td,.portal-design .campus-table td.right{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:none;padding:5px 0;border:0;text-align:right;font-size:15px}
+ .campus-table td::before{content:attr(data-label);flex:none;max-width:45%;text-align:left;font-size:14px;color:#566578}
+ .portal-design .campus-table td.campus-actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:10px}.campus-table td.campus-actions::before{display:none}
+ .portal-design .campus-actions button{min-height:42px;margin:0;padding:6px 16px}
+ .campus-units{grid-template-columns:1fr}.campus-links>div{grid-template-columns:1fr 1fr}.portal-design .campus-links button{flex-direction:column;align-items:flex-start;gap:8px}
+}

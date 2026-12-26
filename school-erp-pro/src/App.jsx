@@ -13,6 +13,7 @@ import PortalHome, { Academics } from "./pages/PortalHome";
 import PortalShell from "./design/PortalShell";
 import PortalContent from "./pages/PortalContent";
 import PortalInfo from "./pages/PortalInfo";
+import Campus from "./pages/Campus";
 
 import TeacherDashboard from "./pages/TeacherDashboard";
 import Students from "./pages/Students";
@@ -48,7 +49,7 @@ import ParentInteractions from "./pages/ParentInteractions";
 import {prepareDailyMessages} from "./services/messageStore";
 import {notify} from "./components/Feedback";
 
-const pages = { AcademicYears, EmergencyContacts, Lifecycle: StudentLifecycle, LongAbsence, PhotoImport, Automation: AutomationSettings, Checkout: StudentCheckout, Fees, Meetings: ParentInteractions, Visits: ParentInteractions, PortalInfo, PortalContent, Academics, Students, Teachers, Attendance, Homework, Classwork, Certificates, Formats: SchoolFormats, Admissions: GeneralRegister, Scholarships, Communications, AccessSetup, Backup: BackupRestore, Results, IDCard, Reports, Parents, Trips, Sports, Library };
+const pages = { Campus, AcademicYears, EmergencyContacts, Lifecycle: StudentLifecycle, LongAbsence, PhotoImport, Automation: AutomationSettings, Checkout: StudentCheckout, Fees, Meetings: ParentInteractions, Visits: ParentInteractions, PortalInfo, PortalContent, Academics, Students, Teachers, Attendance, Homework, Classwork, Certificates, Formats: SchoolFormats, Admissions: GeneralRegister, Scholarships, Communications, AccessSetup, Backup: BackupRestore, Results, IDCard, Reports, Parents, Trips, Sports, Library };
 const defaults = {};
 
 export default function App() {
@@ -57,7 +58,7 @@ export default function App() {
   const {session,status,logout}=useSchoolSession();
   const dataGate=useSharedDataGate(session);
   const login=!!session, role=session?.role;
-  const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page));
+  const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page) || (page==="Campus" && ["Super Admin","Admin","Headmaster"].includes(role)));
   const [active,setActive]=useState("Dashboard"),[pageOptions,setPageOptions]=useState({});
   const navigate=(key,options={})=>{setPageVersion(v=>v+1);if(!allowed(key)){setActive("PortalInfo");setPageOptions({title:"Access not granted to this account",titleMr:"या भूमिकेच्या पूर्वदृश्यात प्रवेश उपलब्ध नाही"});return;}setActive(key);setPageOptions(options);window.scrollTo({top:0});};
   useEffect(()=>{if(!login||sharedOperationalEnabled)return;const prepare=()=>{try{prepareDailyMessages()}catch(e){notify(e.message)}};prepare();const timer=setInterval(prepare,60000);return()=>clearInterval(timer)},[login]);

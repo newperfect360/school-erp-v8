@@ -18,7 +18,7 @@ const definitions = {
 export default function OperationalModules({ module }) {
   const definition = definitions[module] || definitions.Notices;
   const aliases=module==="Notices"?Object.fromEntries(definition.fields.map((label,index)=>[label,["title","audience","date","text","channel"][index]])):{};
-  const [items, setItems, connection] = useSharedRecords(module==="Notices"?"notifications":null,definition.key,{aliases});
+  const [items, setItems, connection] = useSharedRecords(module==="Notices"?"notifications":module==="Transport"?"settings":null,definition.key,{aliases,...(module==="Transport"?{kind:"transport"}:{})});
   const [form, setForm] = useState(() => Object.fromEntries(definition.fields.map((field) => [field, ""])));
   const [query, setQuery] = useState("");
   const save = async () => {

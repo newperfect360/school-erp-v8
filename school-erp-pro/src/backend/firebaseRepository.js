@@ -27,7 +27,8 @@ export function createFirebaseRepository({db,storage,auth,schoolId,firestoreSdk=
  async function mutate(input){return (await mutateMany([input]))[0];}
  async function mutateMany(inputs){
   if(!Array.isArray(inputs)||!inputs.length||inputs.length>100)throw Error('Review 1-100 changes per atomic save.');
-  const mutations=inputs.map(validateMutation),uid=user().uid;
+  // Firestore refuses undefined fields, so optional blanks are dropped before saving.
+  const mutations=inputs.map(input=>{const checked=validateMutation(input);return {...checked,data:JSON.parse(JSON.stringify(checked.data))};}),uid=user().uid;
   if(!member||member.uid!==uid)throw Error('School membership must be refreshed.');
   if(new Set(mutations.map(m=>m.collection+'/'+m.id)).size!==mutations.length)throw Error('Duplicate record in transaction.');
   return runTransaction(db,async transaction=>{
