@@ -1,3 +1,4 @@
+import ParentMessages from "./ParentMessages";
 import {lifecycleActive} from '../services/studentLifecycle';
 import AudioRecorder from "../components/AudioRecorder";
 import {defaultWorkflow,messageTemplates} from "../services/messageWorkflow";
@@ -12,7 +13,9 @@ import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { notify } from "../components/Feedback";
 import { exportRows } from "../services/excel";
 
-export default function Communications({ initialClass = "", initialDivision = "", initialStudentIds, initialMessage = "", audioAsset, sourceJobId }) {
+export default function Communications(props) { return props.view === "send" ? <ParentMessages {...props} /> : <ParentCommunication {...props} />; }
+
+function ParentCommunication({ initialClass = "", initialDivision = "", initialStudentIds, initialMessage = "", audioAsset, sourceJobId }) {
   const { t } = useLanguage();
   const students = readStored("erp_pro_students", []).filter(s => lifecycleActive(s));
   const [history, saveHistory] = useStoredState(communicationKeys.history, []), [className, setClass] = useState(initialClass), [division, setDivision] = useState(initialDivision), [query, setQuery] = useState("");

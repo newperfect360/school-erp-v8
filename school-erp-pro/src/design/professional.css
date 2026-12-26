@@ -193,3 +193,30 @@
  .portal-design .academic-register .attendance-family.needs-contact summary{color:#8c2f1d}
 }
 .portal-design .portal-main .school-link{padding:8px 12px}
+
+/* Parent messages and result sheet */
+.message-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.portal-design .message-kinds button{min-height:44px;padding:8px 18px;border-radius:22px;font-size:15px;font-weight:600}
+.portal-design .message-kinds button[aria-pressed=true]{background:#102e50;border-color:#102e50;color:#fff}
+.message-text{display:block;margin-top:14px}
+.message-sample{margin:12px 0 0;padding:12px 14px;border-radius:8px;background:#eaf5ee;color:#1d3a2c;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.message-list{padding:0;overflow:hidden}
+.message-list>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:#f4f7fa;border-bottom:1px solid #dce3ea}
+.portal-design .message-list h2,.portal-design .result-card h2{margin:0;font-size:18px;color:#102e50}.message-list header p{margin:2px 0 0;color:#4f6074}
+.portal-design .message-list .school-button{text-decoration:none;white-space:normal;font-size:15px;min-height:48px;text-align:center}
+.message-finished{color:#1f6b4c}
+.message-list ul{list-style:none;margin:0;padding:0}
+.message-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:13px 18px;border-top:1px solid #e8edf2}.message-list li:first-child{border-top:0}
+.message-list li>div:first-child{flex:1 1 200px}.message-list li strong{font-size:16px;color:#102e50}.message-list li p{margin:2px 0 0;font-size:14px;color:#4f6074}
+.message-list .is-done{background:#f7fbf8}.message-list .school-status{display:inline-flex;gap:4px;align-items:center}
+.no-number{color:#8c2f1d}
+.message-actions{display:flex;gap:8px}
+.portal-design .message-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border:1px solid #b8c5d2;border-radius:6px;background:#fff;color:#173b57;font-size:14px;font-weight:600;text-decoration:none}
+.message-empty{display:grid;justify-items:center;gap:10px;padding:34px 20px;text-align:center;color:#4f6074}
+.message-note{font-size:14px;color:#4f6074;margin:14px 0}
+.portal-design .message-all{margin:0 0 12px}
+.result-card{padding:16px 18px}
+.result-card header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.result-card>img{display:block;width:100%;max-width:760px;margin:auto;border:1px solid #cfd8e2}
+.result-card iframe{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+@media(max-width:700px){.portal-design .message-kinds button{flex:1 1 30%;padding:8px 10px}.portal-design .message-list .school-button{width:100%}.message-actions{width:100%}.portal-design .message-actions :is(a,button){flex:1}}
