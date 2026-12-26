@@ -16,6 +16,7 @@ import './design/portal.css'
 import './design/education-refresh.css'
 import './design/institutional.css'
 import './design/school-portal.css'
+import './design/professional.css'
 
 
 initializeSchoolIdentity();

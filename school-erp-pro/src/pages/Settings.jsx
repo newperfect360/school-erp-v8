@@ -57,8 +57,8 @@ export default function Settings({ onSaved, onNavigate }) {
 
   return (
     <div className="page">
-<div className="import-actions"><button onClick={()=>onNavigate?.("Automation")}>School Timing / Attendance Automation / Message Templates</button></div>
-      <div className="module-heading"><div><span className="eyebrow">SCHOOL WORKSPACE</span><h2>शाळेच्या सेटिंग्ज</h2><p>शाळेची माहिती आणि संपर्क configuration</p></div></div>
+<div className="import-actions"><button onClick={()=>onNavigate?.("Automation")}>शाळेची वेळ / उपस्थिती / संदेश सेटिंग (Automation)</button></div>
+      <div className="module-heading"><div><span className="eyebrow">शालेय माहिती</span><h2>शाळेच्या सेटिंग्ज</h2><p>शाळेची माहिती आणि संपर्क तपशील</p></div></div>
 
       <div className="form-grid">{[["schoolCode", "School Code / शाळा संकेतांक"], ["udise", "UDISE"], ["academicYear", "Academic Year / शैक्षणिक वर्ष"]].map(([name,label]) => <label key={name}>{label}<input name={name} value={settings[name] || ""} readOnly={sharedOperationalEnabled&&name==="udise"} onChange={change} /></label>)}
         <label>संस्थेचे नाव<textarea name="sansthaName" value={settings.sansthaName} onChange={change} rows={3}/></label>

@@ -1,0 +1,112 @@
+/* Final presentation layer: readable text, one button system, compact phone header. Loaded last. */
+.portal-design{--muted:#566578;--navy:#102e50;--gold:#b59960;font-family:"Noto Sans Devanagari","Nirmala UI","Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+
+/* Buttons. :where() keeps this below every component rule, so only unstyled buttons change. */
+:where(.portal-design .portal-main,.portal-design .academic-login-form,.portal-design .portal-context) button{border:1px solid #c3cfdb;background:#fff;color:#173b57;border-radius:6px;min-height:40px}
+:where(.portal-design .portal-main,.portal-design .academic-login-form,.portal-design .portal-context) button:hover{background:#edf3f8;border-color:#8fa5bb}
+.portal-design button:disabled{opacity:1;color:#647384;background:#eef1f4;border-color:#dde3e9;cursor:not-allowed}
+.portal-design button:focus-visible,.portal-design a:focus-visible,.portal-design summary:focus-visible{outline:3px solid #c8963e;outline-offset:2px}
+
+/* Header */
+.portal-design .perfectedu-tenant-banner{padding:6px 32px;font-size:13px;color:#28425c}
+.portal-design .portal-masthead{min-height:0;padding:14px 32px;border-top-width:4px}
+.portal-design .portal-brand .school-seal{width:64px;height:68px}
+.portal-design .portal-brand>span{text-align:left}
+.portal-design .portal-brand strong{font-size:20px;line-height:1.5}
+.portal-design .portal-header-tools{flex-direction:row;align-items:center;gap:16px;flex-wrap:nowrap}
+.portal-design .header-year small{white-space:nowrap}
+.portal-design .portal-group-trigger,.portal-design .portal-home-link{font-size:14px}
+.portal-design .portal-context{font-size:13px;color:#566578;align-items:center}
+.portal-design .portal-context button{min-height:34px;padding:5px 12px;font-size:13px;margin-left:10px}
+
+/* Page headings, panels and forms */
+.portal-design .academic-heading h1{font-family:inherit;font-size:26px;font-weight:700;line-height:1.4;color:#102e50}
+.portal-design .academic-heading p{font-size:14px;line-height:1.6;max-width:72ch}
+.portal-design .academic-eyebrow{letter-spacing:.02em;text-transform:none;font-size:13px;font-weight:600;color:#7a6128}
+.portal-design .school-panel{border:1px solid #dce3ea;border-radius:8px;box-shadow:0 1px 2px #102e500d}
+.portal-design .school-panel>details:only-child,.portal-design details.school-panel{padding-block:14px}
+.portal-design summary{cursor:pointer;font-weight:600;color:#173b57}
+.portal-design .portal-main label,.portal-design .academic-login-form label{font-size:14px;font-weight:600;color:#33475b}
+.portal-design input:not([type=checkbox],[type=radio],[type=file]),.portal-design select,.portal-design textarea{font-size:15px;font-weight:400;min-height:44px;padding:9px 12px;border:1px solid #bcc8d4;border-radius:6px;color:#1d3146}
+.portal-design .input-with-icon input:not([type=checkbox],[type=radio],[type=file]){border:0}
+.portal-design input::placeholder,.portal-design textarea::placeholder{color:#6a7888}
+.portal-design .portal-main th{font-size:13px;font-weight:700;color:#203449}
+.portal-design .portal-main td{font-size:14px;color:#2b3e52}
+.portal-design .student-directory td .student-visible-actions button,.portal-design .directory-table .student-record-actions button{font-size:12px;min-height:34px;padding:5px 6px}
+
+/* Today's attendance */
+.today-panel header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:14px}
+.portal-design .today-panel h2{margin:0;font-size:20px;color:#102e50}
+.today-panel header p{margin:0;color:#566578;font-size:14px}
+.today-main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.today-main div{padding:14px 16px;border-radius:8px;background:#eef3f8;color:#173b57}
+.today-main strong{display:block;font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
+.today-main span{font-size:14px;font-weight:600}
+.today-main .good{background:#e6f3ec;color:#1d5a40}.today-main .bad{background:#fbeae6;color:#8c2f1d}.today-main .wait{background:#fcf3df;color:#6d4d0c}
+.portal-design .today-panel .today-other{margin:14px 0 0;font-size:14px;line-height:1.8;color:#43566a}
+.today-other b{color:#1d3146}
+.today-panel details{margin-top:12px;border-top:1px solid #e3e9ef;padding-top:12px}
+.today-panel details p{font-size:14px;line-height:1.65;color:#33475b}
+
+/* Dashboard */
+.portal-home .school-event-hero,.portal-home .school-event-copy{min-height:260px!important}
+.portal-home .school-event-copy{padding:36px 44px 44px!important}
+.portal-home .school-event-copy h2{font-family:inherit!important;font-size:36px!important;font-weight:700!important}
+.institution-introduction h1{font-family:inherit;font-size:26px;font-weight:700}
+.portal-home .home-metric-row strong{font-weight:700;color:#102e50}
+
+/* Sign in */
+.portal-design .academic-login-main{background:#fff}
+.portal-design .academic-login-form .input-with-icon{padding:0 6px 0 0;border:1px solid #bcc8d4}
+.portal-design .academic-login-form .input-with-icon input{padding-left:12px;border:0}
+.portal-design .academic-login-form .input-with-icon button{min-height:34px;padding:5px 12px}
+.portal-design .academic-login-form .login-submit{justify-content:center;min-height:48px;font-size:16px;width:100%}
+.portal-design .campus-message h1,.portal-design .login-school-brand strong{font-family:inherit;font-weight:700}
+
+@media(max-width:1150px){
+ .portal-design .portal-masthead{flex-wrap:nowrap}
+ .portal-design .portal-header-tools{width:auto;margin:0;padding:0;border:0}
+}
+@media(max-width:700px){
+ .portal-design{font-size:16px}
+ .portal-design .perfectedu-tenant-banner{display:none}
+ .portal-design .portal-masthead{flex-wrap:wrap;padding:8px 14px;gap:6px 10px}
+ .portal-design .portal-brand{flex:1;gap:10px;min-width:0}
+ .portal-design .portal-brand .school-seal{width:42px;height:44px}
+ .portal-design .portal-brand strong{font-size:15px;line-height:1.4;white-space:normal}
+ .portal-design .portal-brand small,.portal-design .portal-brand span span,.portal-design .portal-brand em{display:none}
+ .portal-design .portal-hamburger{width:44px;height:44px;min-width:44px}
+ .portal-design .portal-header-tools{width:100%;justify-content:space-between;gap:8px}
+ .portal-design .header-year small,.portal-design .header-year svg,.portal-design .header-year button{display:none}
+ .portal-design .header-year select{min-height:40px;padding:6px 10px;font-size:14px}
+ .portal-design .portal-account{gap:4px}
+ .portal-design .portal-header-tools .portal-icon-button,.portal-design .portal-header-tools .portal-profile{min-width:44px;min-height:44px}
+ .portal-design .portal-context{display:none}
+ .portal-design .portal-announcement{min-height:44px;padding:0 14px;margin:0}
+ .portal-design .portal-main{padding:16px 14px 88px}
+ .portal-design .portal-footer{margin-bottom:68px}
+ .portal-design .portal-bottom{display:flex!important;padding:4px 6px max(4px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #cfd8e2}
+ .portal-design .portal-bottom button{color:#46586b;font-size:12px;font-weight:600;min-height:52px;flex:1}
+ .portal-design .portal-bottom button[aria-current=page]{color:#102e50;background:#e6eef6}
+ .portal-design .academic-heading h1{font-size:22px}
+ .portal-design input:not([type=checkbox],[type=radio],[type=file]),.portal-design select,.portal-design textarea{font-size:16px}
+ .portal-design .directory-toolbar select,.portal-design .student-directory .directory-toolbar select{flex:1 1 40%;min-width:130px}
+ .today-main{grid-template-columns:1fr 1fr;gap:10px}
+ .portal-home .school-event-copy{padding:28px 22px 56px!important}
+ .portal-home .school-event-copy h2{font-size:28px!important}
+ .portal-design .login-campus{min-height:0;padding:20px 22px}
+ .portal-design .login-campus .campus-message h1{font-size:24px;margin:10px 0 0}
+}
+@media print{.portal-design .portal-bottom{display:none!important}}
+.portal-design .portal-footer,.portal-design .portal-footer :is(p,span,strong,small),.portal-design .portal-main :is(.directory-footer,.register-footer,.student-form-footer,.student-pagination),.portal-design .portal-main :is(.directory-footer,.register-footer,.student-form-footer,.student-pagination) :is(p,span),.portal-design .portal-academic-banner p{color:#4f6074}
+.portal-design .portal-main small{font-size:13px}
+.portal-design .portal-main button{max-width:100%}
+.portal-design .import-actions button{white-space:normal}
+@media(min-width:901px){
+ .portal-design .directory-table{min-width:1360px}
+ .portal-design .directory-table :is(th,td){padding:8px 10px}
+ .portal-design .directory-table :is(th,td):last-child{position:sticky;right:0;box-shadow:-1px 0 #dce3ea}
+ .portal-design .directory-table td:last-child{background:#fff}
+ .portal-design .directory-table .student-record-actions{width:250px}
+}
+.portal-design .school-status{white-space:nowrap}
