@@ -1,6 +1,7 @@
+import AllMenus from './AllMenus';
 import AcademicYearControl from './AcademicYearControl';
 import {currentAcademicYear} from '../services/academicYears';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from './language';
 import { SchoolMark, LanguageSwitch } from './SchoolUI';
 import { portalGroups } from './portalNavigation';
@@ -8,11 +9,11 @@ import Icon from '../components/Icon';
 import { readStored } from '../storage';
 
 export default function PortalShell({ settings, active, onNavigate, role, allowed, onLogout, children }) {
-  const { t } = useLanguage(); const activeName={Homework:'गृहपाठ',Formats:'नमुने व प्रमाणपत्रे',Results:'परीक्षा व निकाल',Attendance:'उपस्थिती',Students:'विद्यार्थी मास्टर',Communications:'पालक संवाद'}[active]||portalGroups.flatMap(g=>g.items).find(i=>i.page===active)?.mr; const [open,setOpen]=useState(''),[mobile,setMobile]=useState(false); const nav=useRef(null), hamburger=useRef(null);
+  const { t } = useLanguage(); const activeName={Homework:'गृहपाठ',Formats:'नमुने व प्रमाणपत्रे',Results:'परीक्षा व निकाल',Attendance:'उपस्थिती',Students:'विद्यार्थी मास्टर',Communications:'पालक संवाद'}[active]||portalGroups.flatMap(g=>g.items).find(i=>i.page===active)?.mr; const [open,setOpen]=useState(''),[mobile,setMobile]=useState(false),[all,setAll]=useState(false); const closeAll=useCallback(()=>setAll(false),[]); const nav=useRef(null), hamburger=useRef(null);
   const [,refresh]=useState(0);
   useEffect(()=>{const changed=()=>refresh(n=>n+1);window.addEventListener('portal-content-changed',changed);window.addEventListener('academic-year-changed',changed);window.addEventListener('storage',changed);return()=>{window.removeEventListener('portal-content-changed',changed);window.removeEventListener('academic-year-changed',changed);window.removeEventListener('storage',changed)}},[]);
   const groups=portalGroups.map(g=>({...g,items:g.items.filter(i=>allowed(i.page))})).filter(g=>g.items.length);
-  const go=(page,options)=>{onNavigate(page,options);setOpen('');setMobile(false)};
+  const go=(page,options)=>{setAll(false);onNavigate(page,options);setOpen('');setMobile(false)};
   useEffect(()=>{const close=e=>{if(e.key==='Escape'){setOpen('');setMobile(false);hamburger.current?.focus()} if(e.type==='pointerdown'&&!nav.current?.contains(e.target)&&!hamburger.current?.contains(e.target)){setOpen('');setMobile(false)}};document.addEventListener('keydown',close);document.addEventListener('pointerdown',close);return()=>{document.removeEventListener('keydown',close);document.removeEventListener('pointerdown',close)}},[]);
   const notices=readStored('erp_pro_portal_notices',[]).filter(n=>n.published);
   const [noticeIndex,setNoticeIndex]=useState(0),[paused,setPaused]=useState(false),[hovered,setHovered]=useState(false);
@@ -25,6 +26,7 @@ export default function PortalShell({ settings, active, onNavigate, role, allowe
     <div className="portal-announcement" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)}><strong><Icon name="bell" size={15}/>{t('NOTICEBOARD','सूचना फलक')}</strong><button className="announcement-copy" onClick={()=>go('PortalContent',{tab:'notices'})}>{notice ? (t(notice.title,notice.titleMr||notice.title)) : t('Welcome to your school portal. Published announcements will appear here.','शालेय पोर्टलवर स्वागत. प्रकाशित सूचना येथे दिसतील.')}</button>{notices.length>1&&<button className="ticker-pause" aria-label={paused?'Play announcements':'Pause announcements'} onClick={()=>setPaused(!paused)}>{paused?'▶':'Ⅱ'}</button>}<button className="announcement-all" onClick={()=>go('PortalContent',{tab:'notices'})}>{t('View all','सर्व पहा')} →</button></div>
     <div className="portal-context"><span>{t('My school','आपली शाळा')} <span>/</span> {active==='Dashboard'?t('Overview','आढावा'):t(active,activeName)}</span><span>{role} <button onClick={()=>go("AccountSecurity")}>{t('Account / Change Password','खाते / पासवर्ड बदला')}</button></span></div>
     <main id="school-main" className="portal-main" tabIndex={-1}>{children}</main><footer className="portal-footer"><SchoolMark logo={settings.logo}/><div><small className="official-institution">{settings.sansthaName}</small><strong>{settings.schoolName}</strong><p>{settings.address}</p><p>{t('Nurturing learners. Inspiring tomorrow.','विद्यार्थ्यांना घडवूया. उद्याला प्रेरणा देऊया.')}</p></div><span>{currentAcademicYear()}<br/>{t('School portal','शालेय पोर्टल')}</span></footer>
-    <nav className="portal-bottom" aria-label="Quick navigation">{[['Dashboard','Home','मुख्यपृष्ठ','grid'],['Students','Students','विद्यार्थी','users'],['Attendance','Attendance','उपस्थिती','calendar'],['Communications','Parents','पालक','message']].filter(([p])=>allowed(p)).map(([p,en,mr,icon])=><button key={p} aria-current={active===p?'page':undefined} onClick={()=>go(p)}><Icon name={icon} size={20}/>{t(en,mr)}</button>)}</nav>
+    <nav className="portal-bottom" aria-label="Quick navigation">{[['Dashboard','Home','मुख्यपृष्ठ','grid'],['Students','Students','विद्यार्थी','users'],['Attendance','Attendance','उपस्थिती','calendar'],['Communications','Parents','पालक','message']].filter(([p])=>allowed(p)).map(([p,en,mr,icon])=><button key={p} aria-current={active===p?'page':undefined} onClick={()=>go(p)}><Icon name={icon} size={20}/>{t(en,mr)}</button>)}<button aria-haspopup="dialog" aria-expanded={all} onClick={()=>{setMobile(false);setAll(true)}}><Icon name="menu" size={20}/>{t('All menus','सर्व मेनू')}</button></nav>
+    {all&&<AllMenus groups={groups} onOpen={(page,options)=>{go(page,options);window.scrollTo(0,0)}} onClose={closeAll} onLogout={onLogout}/>}
   </div>;
 }
