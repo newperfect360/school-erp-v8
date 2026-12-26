@@ -38,3 +38,5 @@ Next task is to configure the existing Vercel project's production VITE variable
 | Web/Android operational synchronization | FAIL / operational repository integration incomplete |
 
 Full isolated emulator suite preceding deployment: 13 passed, 0 failed. These are not production login PASS results. Production bootstrap is applied; complete application production readiness is NOT achieved.
+
+> सुरक्षा टीप (26 डिसेंबर 2026): `firestore.activation.rules` आणि `firebase.activation.json` काढले आहेत. त्या तात्पुरत्या नियमांमुळे कोणत्याही sign-in खात्याला शाळेबाहेरील सर्व नोंदी, platform अधिकारांसह, बदलता येत होत्या. फक्त `firebase.production.json` वापरा.

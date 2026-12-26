@@ -1,3 +1,15 @@
 .vercel
 .env*
 *.local
+
+# Never commit credentials, school data or signing keys
+.demo-data/
+node_modules/
+*serviceAccount*.json
+*service-account*.json
+*adminsdk*.json
+*.pem
+*.p12
+*.jks
+*.keystore
+*backup*.json

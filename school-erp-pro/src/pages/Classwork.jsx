@@ -20,7 +20,7 @@ export default function Classwork() {
   const sendWhatsApp = (c) => {
     const msg = `वर्गपाठ सूचना\nदिनांक: ${c.date}\nइयत्ता: ${c.className}\nविषय: ${c.subject}\nवर्गात शिकवले: ${c.classwork}\n- शिक्षक: ${c.teacher}`;
     if (!/^(?:\+?91)?\d{10}$/.test(c.mobile.trim())) { notify("वैध 10 अंकी मोबाईल नंबर भरा"); return; }
-    window.open(`https://wa.me/91${c.mobile.slice(-10)}?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(`https://wa.me/91${c.mobile.slice(-10)}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   };
 
   return (

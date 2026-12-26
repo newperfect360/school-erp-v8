@@ -6,6 +6,9 @@ import media from '../api/send_media.js';
 import gateway from '../api/send_gateway_sms.js';
 import health from '../api/health.js';
 
+process.env.MESSAGE_PROXY_ENABLED = 'true';
+process.env.MESSAGE_PROXY_ORIGINS = 'https://www.perfectedu.co.in';
+
 function response() {
   return { code: 200, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; }, send(body) { this.body = body; return this; }, end() { return this; } };
 }
@@ -36,10 +39,21 @@ test('provider failure status is preserved and transport errors do not expose se
 test('WhatsApp blocks unconfigured destinations; media preserves caller parameters', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response('ok'));
   let res = response();
-  await whatsapp({ method: 'GET', query: { token: 'secret', mobile: '9999999999', message: 'test', base: 'http://127.0.0.1' } }, res);
+  await whatsapp({ method: 'POST', body: { token: 'secret', mobile: '9999999999', message: 'test', base: 'http://127.0.0.1' } }, res);
   assert.equal(res.code, 400); assert.equal(fetch.mock.callCount(), 0);
   const body = { type: 'send_img', api_token: 'secret', mobile: '9999999999', img: 'https://example.com/image.png' };
   res = response(); await media({ method: 'POST', body }, res);
   assert.equal(res.code, 200); assert.equal(body.type, 'send_img');
   assert.equal(fetch.mock.calls[0].arguments[1].redirect, 'error');
+});
+
+test('proxies are closed by default, reject other sites and never accept tokens in a URL', async t => {
+  t.mock.method(globalThis, 'fetch', () => { throw Error('Unexpected network'); });
+  const body = { api_token: 'secret', mobile: '9999999999', message: 'test' };
+  for (const handler of [sms, whatsapp, media, gateway]) {
+    let res = response(); await handler({ method: 'GET', query: body }, res); assert.equal(res.code, 405);
+    res = response(); await handler({ method: 'POST', body, headers: { origin: 'https://evil.example' } }, res); assert.equal(res.code, 403); assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
+    process.env.MESSAGE_PROXY_ENABLED = ''; res = response(); await handler({ method: 'POST', body }, res); assert.equal(res.code, 503); process.env.MESSAGE_PROXY_ENABLED = 'true';
+  }
+  assert.equal(fetch.mock.callCount(), 0);
 });
