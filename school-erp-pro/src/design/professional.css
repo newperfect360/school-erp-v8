@@ -220,3 +220,8 @@
 .result-card>img{display:block;width:100%;max-width:760px;margin:auto;border:1px solid #cfd8e2}
 .result-card iframe{position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 @media(max-width:700px){.portal-design .message-kinds button{flex:1 1 30%;padding:8px 10px}.portal-design .message-list .school-button{width:100%}.message-actions{width:100%}.portal-design .message-actions :is(a,button){flex:1}}
+.auto-panel{padding:14px 18px;margin-bottom:16px}
+.portal-design .auto-panel h2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0;font-size:18px;color:#102e50}
+.auto-panel h2 span{padding:3px 12px;border-radius:14px;background:#eceff3;color:#4f6074;font-size:13px}.auto-panel.is-on h2 span{background:#1f6b4c;color:#fff}
+.auto-panel p{margin:8px 0 0;color:#43566a}.auto-kinds{display:flex;flex-wrap:wrap;gap:8px 20px;margin:10px 0 12px}
+.portal-design .auto-kinds label{display:flex;align-items:center;gap:8px;min-height:40px}.auto-note{font-weight:600;color:#1d3146!important}

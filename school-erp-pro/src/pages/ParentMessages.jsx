@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { CommunicationSession } from '../backend/CommunicationSession';
 import { sharedOperationalEnabled } from '../backend/sharedReadCache';
 import { saveSharedCommunication } from '../backend/sharedCommunication';
@@ -9,6 +9,7 @@ import { PageHeading } from '../design/SchoolUI';
 import { studentDisplayName, useLanguage } from '../design/language';
 import { communicationKeys, communicationLink, communicationRecord, normalizeParentMobile, parentContacts } from '../services/absenceCommunication';
 import { defaultWorkflow, messageTemplates } from '../services/messageWorkflow';
+import { autoAvailable, autoKinds, autoReady, saveAutoKinds, sendAutomatically, summary } from '../services/autoMessages';
 import { pdfFromJpegs, sharePdf } from '../services/pdf';
 import { canvasJpeg, drawResultCard, examNames, examRows, resultFileName, resultSummary } from '../services/resultCard';
 import { lifecycleActive } from '../services/studentLifecycle';
@@ -20,6 +21,8 @@ const showDate = value => value.split('-').reverse().join('/');
 
 export default function ParentMessages({ settings = {}, initialKind = 'Absent', initialClass = '', initialDivision = '', initialDate, initialExam, initialYear, initialStudentIds, onNavigate }) {
   const { t, language } = useLanguage(), actor = useContext(CommunicationSession);
+  const [auto, setAuto] = useState(false), [kindsOn, setKindsOn] = useState(autoKinds), [autoNote, setAutoNote] = useState(''), [marks] = useSharedRecords('attendance', 'erp_pro_attendance_records');
+  useEffect(() => { let live = true; autoReady().then(value => live && setAuto(value)); return () => { live = false; }; }, []);
   const [students] = useSharedRecords('students', 'erp_pro_students'), [results] = useSharedRecords('results', 'erp_pro_results');
   const workflow = readStored('erp_pro_message_settings', defaultWorkflow), mr = language === 'mr' ? 1 : 0;
   const template = kind => workflow.templates?.[kind]?.[mr ? 'mr' : 'en'] || (kind === 'Result' ? resultText[mr] : kind === 'Notice' ? '' : messageTemplates[kind][mr]);
@@ -55,6 +58,17 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
       if (how === 'share') notify('WhatsApp मध्ये योग्य पालक निवडला आहे याची खात्री करा.');
     } catch (error) { notify(error.message); } finally { setBusy(''); }
   };
+  const admin = ['Super Admin', 'Admin'].includes(actor?.role), waiting = people.filter(s => !done(s));
+  const sendAll = async () => {
+    if (problem) return notify(problem); if (!window.confirm(`${waiting.length} पालकांना WhatsApp संदेश लगेच पाठवायचे? पाठवल्यावर परत घेता येणार नाहीत.`)) return;
+    setBusy('all'); setAutoNote('पाठवत आहे…');
+    const items = waiting.map(s => { const base = { studentId: s.id, key: keyOf(s) }; if (kind === 'Result') { const rows = examRows(results, s, exam, year), r = resultSummary(rows); return { ...base, exam: examNames[exam] || exam, year, marks: `${r.total}/${r.max} (${r.percentage}%)`, result: r.resultMr, filename: resultFileName(s, exam), prepare: async () => { const bytes = new Uint8Array(await pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings, rows, exam, year }))]).arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { pdf: btoa(text) }; } }; } return kind === 'Notice' ? base : { ...base, attendanceId: marks.find(m => m.studentId === s.id && m.date === date && m.submittedAt)?.id }; });
+    try { setAutoNote(summary(await sendAutomatically({ kind, date: kind === 'Result' ? localDate() : date, items, text: textForNotice(), schoolName, onProgress: (a, b) => setAutoNote(`${a} / ${b} झाले…`) }))); }
+    catch (error) { setAutoNote(`${error.results?.length ? summary(error.results) + '. ' : ''}${error.message} पुन्हा दाबल्यास आधी गेलेले संदेश दोनदा जाणार नाहीत.`); }
+    finally { setBusy(''); setHistory(readStored(communicationKeys.history, [])); }
+  };
+  const textForNotice = () => message.replaceAll('[Date]', showDate(date)).replaceAll('[School]', schoolName);
+  const toggle = async id => { const old = kindsOn, next = old.includes(id) ? old.filter(k => k !== id) : [...old, id]; setKindsOn(next); try { await saveAutoKinds(next); notify('सेटिंग जतन झाली.'); } catch (error) { setKindsOn(old); notify(error.message); } };
   const link = (s, channel, className, children) => <a className={className} href={communicationLink(channel, contactOf(s)?.mobile, textFor(s), navigator.userAgent) || undefined} target={channel === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer" onClick={e => open(e, s, channel)}>{children}</a>;
   const main = kind === 'Result' ? 'pdf' : enabled('whatsapp') ? 'whatsapp' : 'sms', sent = people.filter(done).length, classes = [...new Set(active.map(s => s.className))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   return <div className="core-page parent-messages">
@@ -67,6 +81,9 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
       {demo && <label>{t('Your mobile (demo)', 'तुमचा मोबाइल (demo साठी)')}<input aria-label="Demo mobile" inputMode="tel" placeholder="98XXXXXXXX" value={testMobile} onChange={e => setTestMobile(e.target.value)} /></label>}
     </div><label className="message-text">{t('Message', 'संदेश')}<textarea aria-label="Message text" rows={4} value={message} placeholder={kind === 'Notice' ? t('Type the notice here', 'सूचना येथे लिहा. उदा. उद्या शाळेला सुट्टी आहे.') : ''} onChange={e => setMessage(e.target.value)} /></label>
       {people[0] && message.trim() && <p className="message-sample"><b>{t('Example', 'उदाहरण')}:</b> {textFor(people[0])}</p>}</section>
+    <section className={`school-panel auto-panel ${auto ? 'is-on' : ''}`}><h2>{t('Automatic WhatsApp', 'आपोआप WhatsApp')} <span>{auto ? t('On', 'चालू') : t('Not set up', 'सेट केलेले नाही')}</span></h2>
+      {auto ? <><p>{t('After Final Submit of today’s attendance, these messages go by themselves:', 'आजची उपस्थिती अंतिम सबमिट झाली की हे संदेश आपोआप जातात:')}</p><div className="auto-kinds">{kinds.slice(0, 3).map(([id, label]) => <label key={id}><input type="checkbox" disabled={!admin} checked={kindsOn.includes(id)} onChange={() => toggle(id)} />{t(id, label)}</label>)}</div><button className="school-button" disabled={!!busy || !waiting.length} onClick={sendAll}>{t('Send all now', 'सर्वांना आत्ता पाठवा')} ({waiting.length})</button></> : <p>{autoAvailable ? t('The school’s WhatsApp Business API keys are not on the server yet. Until then use the list below.', 'शाळेच्या WhatsApp Business API ची माहिती server वर भरलेली नाही. तोपर्यंत खालील यादीतून संदेश पाठवा.') : t('This demo never sends messages by itself.', 'Demo मधून आपोआप संदेश जात नाहीत.')}</p>}
+      {autoNote && <p role="status" className="auto-note">{autoNote}</p>}</section>
     {onlyIds && <button className="message-all" onClick={() => setOnlyIds(undefined)}>{t('Show all students', 'सर्व विद्यार्थी दाखवा')}</button>}
     {people.length ? <section className="school-panel message-list"><header><div><h2>{t('Parents', 'पालक')}: {people.length}</h2><p>{t('Opened', 'उघडलेले संदेश')}: {sent} / {people.length}</p></div>
       {next ? main === 'pdf' ? <button className="school-button" disabled={!!busy} onClick={() => sendPdf(next)}>{busy ? t('Preparing…', 'तयार होत आहे…') : `${t('Next PDF', 'पुढील PDF')}: ${studentDisplayName(next, language)}`}</button> : link(next, main, 'school-button', `${t('Next', 'पुढील')} ${main === 'sms' ? 'SMS' : 'WhatsApp'}: ${studentDisplayName(next, language)}`) : <strong className="message-finished">{sent ? t('All opened', 'सर्व संदेश उघडले') : problem || t('No valid parent numbers', 'पालकांचे वैध क्रमांक नाहीत')}</strong>}</header>

@@ -1,0 +1,53 @@
+# आपोआप WhatsApp संदेश: सेटअप
+
+संदेश Meta च्या अधिकृत WhatsApp Business (Cloud API) मधून जातात. Key फक्त Vercel मध्ये ठेवा. ती GitHub, chat, email किंवा screenshot मध्ये देऊ नका.
+
+## अ. Meta मध्ये (शाळेच्या नावाने)
+
+1. business.facebook.com वर शाळेचे Business खाते तयार करा आणि Business verification पूर्ण करा.
+2. developers.facebook.com वर App तयार करा आणि त्यात WhatsApp जोडा.
+3. **API Setup** मध्ये आधी Meta चा चाचणी क्रमांक वापरा. "To" मध्ये स्वतःचा क्रमांक जोडा.
+4. नंतर शाळेचा क्रमांक जोडा. नवीन SIM वापरणे सोयीचे आहे, कारण सध्या WhatsApp ॲपवर चालू असलेला क्रमांक जोडताना मर्यादा येऊ शकतात.
+5. Payment method जोडा.
+6. Business settings → System users → नवीन system user → App द्या → **Generate token**.
+   परवानग्या: `whatsapp_business_messaging`, `whatsapp_business_management`.
+7. **Phone number ID** नोंदवा. हा मोबाइल क्रमांक नसतो, वेगळा ID असतो.
+
+## ब. संदेश नमुने (WhatsApp Manager → Message templates)
+
+प्रत्येक नमुना: Category **Utility**, Language **Marathi (mr)**. नावे अगदी अशीच ठेवा.
+
+| नाव | मजकूर |
+|---|---|
+| `perfectedu_absent` | आदरणीय पालक, आपला पाल्य {{1}}, इयत्ता {{2}}, दिनांक {{3}} रोजी शाळेत अनुपस्थित आहे. कृपया अनुपस्थितीचे कारण शाळेला कळवावे. शाळा: {{4}}. धन्यवाद. |
+| `perfectedu_present` | आदरणीय पालक, आपला पाल्य {{1}}, इयत्ता {{2}}, दिनांक {{3}} रोजी शाळेत उपस्थित आहे. शाळा: {{4}}. धन्यवाद. |
+| `perfectedu_late` | आदरणीय पालक, आपला पाल्य {{1}}, इयत्ता {{2}}, दिनांक {{3}} रोजी शाळेत उशिरा उपस्थित झाला/झाली आहे. शाळा: {{4}}. धन्यवाद. |
+| `perfectedu_notice` | आदरणीय पालक, विद्यार्थी {{1}} यांच्यासाठी शाळेची सूचना: {{2}} शाळा: {{3}}. अधिक माहितीसाठी शाळेशी संपर्क साधा. |
+| `perfectedu_result` | Header: **Document** (नमुना PDF अपलोड करा). मजकूर: आदरणीय पालक, आपला पाल्य {{1}}, इयत्ता {{2}} यांचे {{3}} परीक्षेचे निकाल पत्रक सोबत जोडले आहे. गुण: {{4}}. निकाल: {{5}}. शाळा: {{6}}. धन्यवाद. |
+
+Meta नमुना नाकारू शकते किंवा त्याची category बदलू शकते. Category नुसार दर बदलतो.
+
+## क. Vercel मध्ये
+
+www.perfectedu.co.in चा project → Settings → Environment Variables → Production:
+
+| नाव | किंमत |
+|---|---|
+| `WHATSAPP_TOKEN` | system user token (Sensitive निवडा) |
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID |
+| `WHATSAPP_SCHOOL_IDS` | `gbs-school` |
+| `WHATSAPP_ENABLED` | `true` (थांबवण्यासाठी `false`) |
+
+त्यानंतर Deployments → Redeploy.
+
+## ड. चाचणी
+
+1. एका चाचणी विद्यार्थ्याला पालक म्हणून स्वतःचा क्रमांक द्या.
+2. पालक → पालकांना संदेश पाठवा. "आपोआप WhatsApp: चालू" दिसले पाहिजे.
+3. फक्त त्या वर्गाची उपस्थिती अंतिम सबमिट करा आणि संदेश आला का ते पाहा.
+
+## नियम
+
+- पालकांची WhatsApp संदेशासाठी संमती प्रवेश अर्जावर घ्या आणि नोंद ठेवा.
+- "WhatsApp कडे दिले" म्हणजे Meta ने संदेश स्वीकारला. पालकाला पोहोचल्याची नोंद अजून software मध्ये येत नाही.
+- संदेश फक्त त्याच दिवसाच्या अंतिम सबमिट केलेल्या उपस्थितीसाठी जातात. एकच संदेश दोनदा जात नाही.

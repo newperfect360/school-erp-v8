@@ -71,5 +71,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/parent-messages.js": {
+      "maxDuration": 60
+    }
+  }
 }
