@@ -1,6 +1,7 @@
 import ClassDivisionSettings from "../components/ClassDivisionSettings";
 import { notify } from "../components/Feedback";
 import { useState } from "react";
+import { schoolForForms } from "../services/officialForms";
 import { readStored, writeStored } from "../storage";
 import {sharedOperationalEnabled} from '../backend/sharedReadCache';
 import {schoolFirebase} from '../backend/firebaseClient';
@@ -66,6 +67,9 @@ export default function Settings({ onSaved, onNavigate }) {
         {[['institutionNameEn','Institution Name English'],['schoolNameEn','School Name English'],['addressEn','School Address English'],['contactNumber','Contact Number']].map(([name,label])=><label key={name}>{label}<input name={name} value={settings[name]||''} onChange={change}/></label>)}<p>Official Marathi names are used until approved English names are entered. Institution, school and address are shared by all pages and documents.</p><label>मुख्याध्यापक नाव<input name="principal" placeholder="मुख्याध्यापक नाव" value={settings.principal} onChange={change} /></label>
         <label>Email<input name="email" placeholder="Email" value={settings.email} onChange={change} /></label>
         <label>Website<input name="website" placeholder="Website" value={settings.website} onChange={change} /></label>
+        <h3 className="form-full">दाखले व गुणनोंद वही</h3>
+        {[['pinCode','पिन कोड'],['recognitionNo','शाळा मान्यता क्र.'],['medium','माध्यम'],['board','बोर्ड'],['affiliationNo','संलग्नता क्र.']].map(([name,label])=><label key={name}>{label}<input name={name} placeholder={schoolForForms(settings)[name]} value={settings[name]||''} onChange={change}/></label>)}
+        {[['evaluationInternalRound','इति./भूगोल अंतर्गत गुण 9.5',[['floor','9 (सध्याच्या वहीप्रमाणे)'],['half-up','10']]],['evaluationAverageRound','वार्षिक सरासरी 45.5',[['half-up','46'],['floor','45']]],['evaluationPassPercent','उत्तीर्णतेसाठी प्रत्येक विषयात %',[['35','35'],['33','33'],['40','40']]]].map(([name,label,options])=><label key={name}>{label}<select name={name} value={settings[name]||options[0][0]} onChange={change}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>)}
         <label>WhatsApp API URL<input name="whatsappApiUrl" placeholder="WhatsApp API URL" value={settings.whatsappApiUrl} onChange={change} /></label>
         <p>Provider tokens must be configured in secure server environment variables. New secrets are not accepted in this browser form. Existing configuration has not been deleted.</p>
         <label>SMS API URL<input name="smsApiUrl" placeholder="SMS API URL" value={settings.smsApiUrl} onChange={change} /></label>

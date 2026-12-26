@@ -1,10 +1,13 @@
 import {studentReference} from './studentReference';
 import {resolveSchoolSettings} from './schoolIdentity';
 import { qrImage } from "../qr.js";
+import { escapeHtml } from "./html.js";
+import { OFFICIAL_LAYOUT, officialFields } from "./officialForms.js";
+export { escapeHtml };
 
 export const formatTypes = ["Bonafide Certificate", "Leaving Certificate", "Character Certificate", "Study Certificate", "Student ID Card", "Marksheet", "Annual Result", "Progress Card", "Parent Consent", "Educational Trip Form", "Trip Student List", "Sports Certificate", "Achievement Certificate", "Scholarship Form", "Admission Form", "Parent Meeting Form", "Attendance Register", "Homework Sheet", "Notices", "Circulars", "Letters", "General Register Extract"];
 export const formatFields = {
-  "Bonafide Certificate": ["reason"], "Leaving Certificate": ["reason", "last_class", "progress", "conduct"], "Character Certificate": ["conduct", "remarks"], "Study Certificate": ["study_period", "reason"], "Student ID Card": [],
+  "Bonafide Certificate": officialFields["Bonafide Certificate"], "Leaving Certificate": officialFields["Leaving Certificate"], "Character Certificate": ["conduct", "remarks"], "Study Certificate": ["study_period", "reason"], "Student ID Card": [],
   "Marksheet": ["exam", "remarks"], "Annual Result": ["exam", "remarks"], "Progress Card": ["exam", "progress", "remarks"],
   "Parent Consent": ["trip_name", "destination", "trip_date", "content"], "Educational Trip Form": ["trip_name", "destination", "trip_date", "teacher", "emergency_contact", "medical_note"], "Trip Student List": ["trip_name", "destination", "trip_date", "teacher"],
   "Sports Certificate": ["sport", "competition", "level", "achievement"], "Achievement Certificate": ["achievement", "competition", "remarks"], "Scholarship Form": ["scholarship", "eligibility", "documents", "deadline"],
@@ -12,7 +15,6 @@ export const formatFields = {
 };
 export const groupFormats = ["Trip Student List", "Attendance Register", "Homework Sheet", "Notices", "Circulars", "Letters"];
 export const placeholders = [...new Set(["student_name", "student_name_marathi", "gr_number", "admission_number", "roll_number", "standard", "division", "dob", "parent_name", "mobile", "institution_name", "school_name", "school_address", "academic_year", "issue_date", "certificate_number", "reason", "last_class", "progress", "conduct", "content", "photo", "school_logo", "qr", "subject_marks", "roster_table", "total", "percentage", "grade", "result", "remarks", ...Object.values(formatFields).flat()])];
-export const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 export const baseFormatCss = "body{font-family:Arial,'Noto Sans Devanagari',sans-serif;color:#203a55;padding:32px;line-height:1.65}header{text-align:center;border-bottom:2px solid #203a55;padding-bottom:16px}h1{font-size:24px}h2{text-align:center}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #cbd5df;padding:8px;text-align:left}img{max-width:100px;max-height:110px;object-fit:contain}header .institution{white-space:pre-line;font-size:13px;margin:4px 0}header h1{font-size:22px;line-height:1.55;margin:8px 0}header img{width:72px;height:78px;object-fit:contain}footer{margin-top:48px;display:flex;justify-content:space-between}.draft{color:#925b22;font-size:12px;text-align:center;border:1px dashed #ba9e70;padding:8px}.document{break-after:page}.document:last-child{break-after:auto}@media print{body{padding:12mm}}";
 export function defaultFormat(type) {
   const details = type === "Leaving Certificate" ? "<p>Leaving reason: {{reason}}</p><p>Last class: {{last_class}} · Progress: {{progress}} · Conduct: {{conduct}}</p>" : ["Marksheet", "Annual Result", "Progress Card"].includes(type) ? "{{subject_marks}}<p>Total: {{total}} · Percentage: {{percentage}} · Grade: {{grade}} · Result: {{result}}</p><p>{{remarks}}</p>" : type === "Student ID Card" ? "{{photo}}<p>Roll: {{roll_number}} · Parent contact: {{mobile}}</p><p>Emergency contact: {{emergency_contact}}</p>" : type === "Bonafide Certificate" ? "<p>This is to certify that {{student_name}} is enrolled in class {{standard}} / {{division}} during academic year {{academic_year}}.</p><p>Purpose: {{reason}}</p>" : "<p>{{content}}</p><p>Purpose / remarks: {{reason}}</p>";
@@ -33,7 +35,7 @@ export function defaultFormat(type) {
     "General Register Extract": "<p>Admission date: {{admission_date}} · Previous school: {{previous_school}}</p><p>Roll: {{roll_number}} · Academic year: {{academic_year}}</p><p>{{remarks}}</p>",
   };
   const identity = groupFormats.includes(type) ? "<p>Academic year: {{academic_year}}</p>" : "<p><b>{{student_name}}</b> / {{student_name_marathi}}</p><p>GR: {{gr_number}} · Admission: {{admission_number}} · Class: {{standard}} / {{division}}</p><p>DOB: {{dob}} · Parent: {{parent_name}}</p>";
-  return { type, name: type, approved: false, version: 1, css: baseFormatCss, html: `<header>{{school_logo}}<p class="institution">{{institution_name}}</p><h1>{{school_name}}</h1><p>{{school_address}}</p></header><h2>${type}</h2><p>No: {{certificate_number}} · Date: {{issue_date}}</p>${identity}${specialized[type] || details}<footer><div>{{qr}}<small>Internal record reference</small></div><p>Authorized school signature<br/>____________________</p></footer>` };
+  return { type, name: type, ...(officialFields[type] ? { layout: OFFICIAL_LAYOUT } : {}), approved: false, version: 1, css: baseFormatCss, html: `<header>{{school_logo}}<p class="institution">{{institution_name}}</p><h1>{{school_name}}</h1><p>{{school_address}}</p></header><h2>${type}</h2><p>No: {{certificate_number}} · Date: {{issue_date}}</p>${identity}${specialized[type] || details}<footer><div>{{qr}}<small>Internal record reference</small></div><p>Authorized school signature<br/>____________________</p></footer>` };
 }
 const allowedTags = new Set("HEADER FOOTER SECTION DIV P SPAN STRONG EM B I U H1 H2 H3 H4 H5 H6 TABLE TBODY THEAD TFOOT TR TD TH UL OL LI BR HR IMG SMALL".split(" "));
 export function sanitizeFormatHtml(html) {

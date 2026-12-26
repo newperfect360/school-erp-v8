@@ -22,9 +22,9 @@ portalGroups.splice(portalGroups.length-1,0,facilities);
 const staff=portalGroups.find(g=>g.en==='Staff'),scholarship=portalGroups.find(g=>g.en==='Scholarship');
 portalGroups.find(g=>g.en==='More').items.push(...staff.items,...scholarship.items);
 portalGroups.splice(portalGroups.indexOf(staff),1);portalGroups.splice(portalGroups.indexOf(scholarship),1);
-portalGroups.splice(4,0,{en:'Exam',mr:'परीक्षा',icon:'file',items:[item('Exams & Results','परीक्षा व निकाल','Results'),item('Marks Entry','गुण नोंद','Results'),format('Progress Cards','प्रगती पत्रके','Progress Card'),format('Annual Results','वार्षिक निकाल','Annual Result')]});
+portalGroups.splice(4,0,{en:'Exam',mr:'परीक्षा',icon:'file',items:[item('Exams & Results','परीक्षा व निकाल','Results'),item('Marks Entry','गुण नोंद','Results'),item('Class 9 Evaluation Register','९ वी मूल्यमापन गुणनोंद वही','Results',{view:'register'}),format('Progress Cards','प्रगती पत्रके','Progress Card'),format('Annual Results','वार्षिक निकाल','Annual Result')]});
 // Keep the primary school navigation in a stable administrative order.
-portalGroups.push({en:'Results',mr:'निकाल',icon:'chart',items:[item('Student Results','विद्यार्थी निकाल','Results'),format('Result Documents','निकाल कागदपत्रे','Progress Card')]});
+portalGroups.push({en:'Results',mr:'निकाल',icon:'chart',items:[item('Student Results','विद्यार्थी निकाल','Results'),item('Class 9 Evaluation Register','९ वी मूल्यमापन गुणनोंद वही','Results',{view:'register'}),format('Result Documents','निकाल कागदपत्रे','Progress Card')]});
 const primaryOrder=['About','Students','Academics','Attendance','Exam','Results','Sports','Educational Trip','Library','Parents','Certificates','Reports','More'];
 const scholarshipAgain=portalGroups.find(g=>g.en==='Scholarship'),more=portalGroups.find(g=>g.en==='More');
 if(scholarshipAgain&&more){more.items.push(...scholarshipAgain.items);portalGroups.splice(portalGroups.indexOf(scholarshipAgain),1);}

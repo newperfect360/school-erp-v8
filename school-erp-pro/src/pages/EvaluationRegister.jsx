@@ -1,0 +1,87 @@
+import { useContext, useMemo, useRef, useState } from 'react';
+import { CommunicationSession } from '../backend/CommunicationSession';
+import { useSharedRecords } from '../backend/useSharedRecords';
+import { schoolFirebase } from '../backend/firebaseClient';
+import { createFirebaseRepository } from '../backend/firebaseRepository';
+import { academicYears, currentAcademicYear, normalizeYear } from '../services/academicYears';
+import { lifecycleActive } from '../services/studentLifecycle';
+import { PAPERS, GRADED, renderCover, renderPaper, renderRegister, renderSummary, renderTest, mark } from '../services/evaluationRegister';
+import { entryColumns, entryTotal, registerId, registerRules, reviewEntry, setCell, withRevision } from '../services/evaluationStore';
+import { officialCss, schoolForForms } from '../services/officialForms';
+import { resolveSchoolSettings } from '../services/schoolIdentity';
+import { documentHtml } from '../services/templates';
+import { PageHeading, EmptyState } from '../design/SchoolUI';
+import { notify } from '../components/Feedback';
+
+const paperOptions = [...PAPERS, ...GRADED].map(p => [p.id, p.name]);
+// A Firestore transaction may read a limited number of linked documents under the
+// security rules, so a class is saved in small, independently audited batches.
+const BATCH = 5;
+const rollOrder = (a, b) => String(a.rollNo || '').localeCompare(String(b.rollNo || ''), undefined, { numeric: true }) || String(a.studentName).localeCompare(String(b.studentName), 'mr');
+
+export default function EvaluationRegister({ settings = {}, onNavigate }) {
+  const actor = useContext(CommunicationSession);
+  const [students] = useSharedRecords('students', 'erp_pro_students');
+  const [saved, saveLocal, connection] = useSharedRecords('exams', 'erp_pro_evaluation_registers', { kind: 'evaluation_register' });
+  const classes = [...new Set(students.map(s => s.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const [year, setYear] = useState(currentAcademicYear), [className, setClassName] = useState(() => classes.find(c => /^(9|९)/.test(c)) || '9'), [division, setDivision] = useState(''), [teacher, setTeacher] = useState(''), [phone, setPhone] = useState('');
+  const [paper, setPaper] = useState('mar'), [sem, setSem] = useState(0), [drafts, setDrafts] = useState({}), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [preview, setPreview] = useState('');
+  const frame = useRef(null), rules = registerRules(settings), dirty = Object.keys(drafts).length > 0;
+  const divisions = [...new Set(students.filter(s => s.className === className).map(s => s.division).filter(Boolean))].sort();
+  const rows = useMemo(() => {
+    const inYear = saved.filter(r => r.academicYear === year), used = new Set();
+    const list = students.filter(s => lifecycleActive(s) && s.className === className && (!division || s.division === division) && (!normalizeYear(s.academicYear) || normalizeYear(s.academicYear) === year)).map(s => {
+      const id = registerId(year, s.id), record = inYear.find(r => r.id === id); used.add(id);
+      return { ...(record || { id, marks: {}, tests: [] }), studentId: s.id, studentName: s.student_name_mr || s.name, grNo: s.grNo || '', rollNo: s.rollNo || '', className: s.className, division: s.division || '', academicYear: year, editable: true };
+    });
+    // Records of students who were promoted or left stay printable, but are not editable here.
+    return [...list, ...inYear.filter(r => !used.has(r.id) && r.className === className && (!division || r.division === division)).map(r => ({ ...r, editable: false }))].sort(rollOrder);
+  }, [students, saved, year, className, division]);
+  const columns = entryColumns(paper, sem), current = row => drafts[row.id] || row, open = academicYears().some(y => y.id === year && y.status === 'Open');
+  const change = (row, column, value) => { setDrafts(old => ({ ...old, [row.id]: setCell(old[row.id] || row, paper, column, value) })); setPreview(''); };
+  const guard = action => value => { if (dirty && !window.confirm('जतन न केलेले गुण काढून टाकायचे का?')) return; setDrafts({}); setReason(''); setPreview(''); action(value); };
+  const save = async () => {
+    if (busy) return;
+    const reviewed = rows.filter(row => drafts[row.id]).map(row => ({ row, draft: drafts[row.id], ...reviewEntry(row, drafts[row.id], paper, sem) }));
+    const errors = reviewed.flatMap(r => r.errors), changed = reviewed.filter(r => r.changes.length);
+    if (errors.length) return notify(errors.slice(0, 3).join(' | '));
+    if (!changed.length) { setDrafts({}); return notify('कोणताही बदल नाही.'); }
+    if (changed.some(r => r.corrections.length) && !reason.trim()) return notify('आधी जतन केलेले गुण बदलण्याचे कारण लिहा.');
+    const at = new Date().toISOString(), records = changed.map(({ draft, corrections }) => { const { editable: _editable, ...record } = draft; return withRevision({ ...record, kind: 'evaluation_register' }, corrections, { reason, actor: actor?.uid, at }); });
+    setBusy(true);
+    try {
+      if (connection.shared) {
+        const repo = createFirebaseRepository(schoolFirebase()); await repo.membership();
+        for (let i = 0; i < records.length; i += BATCH) {
+          const part = records.slice(i, i + BATCH);
+          await repo.mutateMany(part.map(({ __version, ...data }) => ({ collection: 'exams', id: data.id, classId: `${data.className}:${data.division}`, expectedVersion: __version || 0, mutationId: crypto.randomUUID(), data })));
+          setDrafts(old => Object.fromEntries(Object.entries(old).filter(([id]) => !part.some(r => r.id === id))));
+        }
+      } else {
+        const ids = new Set(records.map(r => r.id));
+        if (!await saveLocal([...saved.filter(r => !ids.has(r.id)), ...records])) return;
+      }
+      setDrafts({}); setReason(''); notify(`${records.length} विद्यार्थ्यांचे गुण जतन झाले.`);
+    } catch (error) { notify(error.message + ' जतन न झालेले गुण स्क्रीनवर ठेवले आहेत.'); } finally { setBusy(false); }
+  };
+  const show = kind => {
+    if (dirty) return notify('आधी गुण जतन करा.');
+    if (!rows.length) return notify('या वर्गात विद्यार्थी नाहीत.');
+    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
+    const body = { paper: () => paper === 'test' ? renderTest(list, sem, cls, rules) : renderPaper(paper, list, cls, rules), summary: () => renderSummary(list, cls, 'year', rules), cover: () => renderCover(list, cls, school, rules), all: () => renderRegister(list, cls, school, rules) }[kind]();
+    setPreview(documentHtml(body, officialCss));
+  };
+  return <div className="core-page"><PageHeading eyebrow="ACADEMIC PROGRESS" title="मूल्यमापन गुणनोंद वही" description="वर्गाचे सत्रनिहाय गुण एकदाच भरा. एकूण, सरासरी, क्रमांक आणि संकलित आढावा आपोआप तयार होतो." />
+    <section className="school-panel workflow-panel"><div className="form-grid">
+      <label>शैक्षणिक वर्ष<select aria-label="Register year" value={year} onChange={e => guard(setYear)(e.target.value)}>{[...new Set([year, ...academicYears().map(y => y.id)])].map(y => <option key={y}>{y}</option>)}</select></label>
+      <label>इयत्ता<select aria-label="Register class" value={className} onChange={e => guard(v => { setClassName(v); setDivision(''); })(e.target.value)}>{[...new Set([className, ...classes])].map(c => <option key={c}>{c}</option>)}</select></label>
+      <label>तुकडी<select aria-label="Register division" value={division} onChange={e => guard(setDivision)(e.target.value)}><option value="">सर्व</option>{divisions.map(d => <option key={d}>{d}</option>)}</select></label>
+      <label>विषय<select aria-label="Register subject" value={paper} onChange={e => guard(setPaper)(e.target.value)}>{paperOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}<option value="test">चाचणी परीक्षा</option></select></label>
+      <label>{paper === 'test' ? 'चाचणी' : 'सत्र'}<select aria-label="Register semester" value={sem} onChange={e => guard(v => setSem(Number(v)))(e.target.value)}>{(paper === 'test' ? ['चाचणी १', 'चाचणी २'] : ['प्रथम सत्र', 'द्वितीय सत्र']).map((name, i) => <option key={i} value={i}>{name}</option>)}</select></label>
+      <label>वर्गशिक्षक (मुखपृष्ठासाठी)<input value={teacher} onChange={e => setTeacher(e.target.value)} /></label><label>संपर्क नं.<input value={phone} onChange={e => setPhone(e.target.value)} /></label>
+    </div><p role="status">{connection.status}</p>{!open && <p>हे शैक्षणिक वर्ष बंद आहे. फक्त पाहता व छापता येईल.</p>}<p>अनुपस्थित असल्यास AB लिहा. रिकामी जागा म्हणजे गुण भरणे बाकी; ते शून्य धरले जात नाही.</p></section>
+    {rows.length ? <><div className="table-scroll"><table><thead><tr><th>हजेरी क्र.</th><th>विद्यार्थी</th>{columns.map(c => <th key={c.label}>{c.label} ({c.max})</th>)}<th>एकूण</th></tr></thead><tbody>{rows.map(row => { const record = current(row); return <tr key={row.id}><td>{row.rollNo}</td><td>{row.studentName}{!row.editable && ' (या वर्गातून गेलेले)'}{row.revisions?.length > 0 && <details><summary>बदलांचा इतिहास</summary>{row.revisions.map((v, i) => <p key={i}>{v.at.slice(0, 10)}: {v.reason} ({v.changes.map(c => `${c.label} ${c.before} → ${c.after || 'रिकामे'}`).join(', ')})</p>)}</details>}</td>{columns.map(c => { const value = c.get(record) ?? '', bad = mark(value, c.max).error; return <td key={c.label}><input style={{ width: 64, ...(bad ? { borderColor: '#a92e22', background: '#fdeceb' } : {}) }} aria-label={`${row.studentName} ${c.label}`} aria-invalid={!!bad} title={bad || undefined} disabled={!open || !row.editable || busy} value={value} onChange={e => change(row, c, e.target.value)} /></td>; })}<td><b>{entryTotal(record, paper, sem, rules) ?? ''}</b></td></tr>; })}</tbody></table></div>
+      <section className="school-panel workflow-panel">{rows.some(row => drafts[row.id] && reviewEntry(row, drafts[row.id], paper, sem).corrections.length) && <label>गुण बदलण्याचे कारण<input value={reason} onChange={e => setReason(e.target.value)} /></label>}<div className="import-actions"><button className="school-button" disabled={busy || !dirty} onClick={save}>{busy ? 'जतन होत आहे…' : 'गुण जतन करा'}</button><button className="school-button secondary" onClick={() => show('paper')}>हे पान</button><button className="school-button secondary" onClick={() => show('summary')}>संकलित आढावा</button><button className="school-button secondary" onClick={() => show('cover')}>मुखपृष्ठ</button><button className="school-button secondary" onClick={() => show('all')}>पूर्ण वही</button>{preview && <button className="school-button" onClick={() => frame.current?.contentWindow?.print()}>प्रिंट / PDF</button>}<button className="school-link" onClick={() => guard(() => onNavigate('Results'))()}>परीक्षा व निकाल</button></div></section></> : <EmptyState icon="chart" title="या वर्गात विद्यार्थी सापडले नाहीत" description="इयत्ता, तुकडी आणि शैक्षणिक वर्ष तपासा." />}
+    {preview && <iframe ref={frame} title="Evaluation register preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} />}
+  </div>;
+}

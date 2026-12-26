@@ -4,7 +4,8 @@ import identity from '../../../assets/school-identity.json';
 import logo from '../../../assets/school-logo.jpg?inline';
 
 export const officialIdentity = {...identity,logo};
-export function resolveSchoolSettings(saved={}) {
+export function resolveSchoolSettings(saved) {
+  saved=saved||{};
   if(saved.tenantId && saved.tenantId!=='gbs-school')return {...saved,schoolName:saved.schoolName||saved.schoolNameMr||saved.schoolNameEn||'',sansthaName:saved.sansthaName||saved.institutionNameMr||saved.institutionNameEn||'',address:saved.address||saved.addressMr||'',logo:saved.logo||''};
   const current=saved.identityRevision===identity.identityRevision;
   const schoolName=current?(saved.schoolName??saved.schoolNameMr??identity.schoolNameMr):identity.schoolNameMr;
