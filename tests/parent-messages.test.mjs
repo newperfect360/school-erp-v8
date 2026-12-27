@@ -44,3 +44,14 @@ test('result PDF is attached; bad input, missing numbers and other schools are r
   process.env.WHATSAPP_SCHOOL_IDS = 'other'; assert.equal((await call({ action: 'status' })).body.ready, false); assert.equal((await call({ kind: 'Notice', date: today, text: 'सूचना आहे', items: [{ studentId: 's1' }] })).code, 503); process.env.WHATSAPP_SCHOOL_IDS = 'gbs-school';
   assert.equal(parentOf({ fatherMobile: 'x', motherMobile: '+91 98765 43210' }).id, 'mother');
 });
+
+test('receipts and certificates go only when the saved record belongs to the student', async t => {
+  const w = world(t), pdf = Buffer.from('%PDF-1.4 x').toString('base64'), item = { studentId: 's1', pdf, filename: 'r.pdf', text: 'वार्षिक शुल्क मिळाले. पावती 1' };
+  Object.assign(w.docs, { 'fees/f1': { class_id: '9:A', data: { studentId: 's1', receipt: '1' } }, 'fees/f2': { class_id: '9:A', data: { studentId: 's2', receipt: '2' } }, 'fees/f3': { class_id: '9:A', data: { studentId: 's1', voidedAt: 'x' } }, 'certificates/c1': { class_id: '9:A', data: { studentId: 's1', draft: true } }, 'certificates/c2': { class_id: '9:A', data: { studentId: 's1', draft: false } } });
+  const send = async (kind, recordId) => (await call({ kind, date: today, items: [{ ...item, recordId }] })).body.results[0].state;
+  assert.equal(await send('Receipt', 'f2'), 'skipped'); assert.equal(await send('Receipt', 'f3'), 'skipped'); assert.equal(await send('Receipt'), 'skipped'); assert.equal(await send('Document', 'c1'), 'skipped'); assert.equal(w.sent.length, 0);
+  assert.equal(await send('Receipt', 'f1'), 'sent'); assert.equal(await send('Receipt', 'f1'), 'already'); assert.equal(await send('Document', 'c2'), 'sent');
+  assert.equal(w.sent[0].template.name, 'perfectedu_document'); assert.equal(w.sent[0].template.components[1].parameters[1].text, item.text);
+  assert.equal((await call({ kind: 'Dues', date: today, items: [{ studentId: 's1', text: 'शुल्क बाकी ₹ 700' }] })).body.results[0].state, 'sent'); assert.equal(w.sent[2].template.name, 'perfectedu_notice');
+  assert.equal((await call({ kind: 'Homework', date: today, items: [{ studentId: 's1' }] })).body.results[0].state, 'skipped');
+});

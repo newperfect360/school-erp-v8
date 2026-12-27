@@ -17,8 +17,8 @@ test('calendar: normal, Saturday, Sunday, holiday and special/exam override',()=
  assert.throws(()=>validateAutomation({...config(),overrides:{'2026-02-30':{...c.weekdays,reason:'Invalid override'}}}));
  assert.equal(daySchedule('2026-09-21',{...config(),holidays:{'2026-09-21':{closed:false,reason:'Holiday',reopenDate:'2026-09-22'}}}).closed,true);
 });
-test('all 34 parent and 3 staff templates produce Unicode Marathi and English',()=>{
- assert.equal(Object.keys(automationTemplates).length,37);
+test('all parent and staff templates produce Unicode Marathi and English',()=>{
+ assert.equal(Object.keys(automationTemplates).length,48);
  const fields={student_name:'Trial Student',school_name:'Test School',class:'8',division:'A',date:'2026-09-18',time:'08:15',reason:'Family reason',reopen_date:'2026-09-22',amount:'100',fee_type:'Tuition',receipt_no:'R-1',details:'School notice',due_date:'2026-09-23',days:3,percentage:60,staff_name:'Trial Teacher',designation:'Teacher',total:5,present:1,absent:1,late:1,leave:1,duty:1};
  for(const type of Object.keys(automationTemplates)){
   const mr=messageFor(type,fields,config(),'mr'),en=messageFor(type,fields,config(),'en');

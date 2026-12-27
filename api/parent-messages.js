@@ -10,6 +10,7 @@ export function parentOf(s) {
   return null;
 }
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const withPdf = ['Result', 'Receipt', 'Document'], personal = ['Receipt', 'Document', 'Dues', 'Homework'];
 const reply = (res, code, body) => res.status(code).json(body);
 
 export default async function handler(req, res) {
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
     if (!ready) return reply(res, 503, { error: 'WhatsApp API अजून सेट केलेली नाही.' });
     if (/^(read.?only|view.?only)$/i.test(member.role)) return reply(res, 403, { error: 'या खात्याला संदेश पाठवण्याचा अधिकार नाही.' });
     const { kind, date, items } = body;
-    if (!templates[kind] || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Array.isArray(items) || !items.length || items.length > (kind === 'Result' ? 1 : 5) || items.some(i => !safeId(i?.studentId))) return reply(res, 400, { error: 'संदेशाची माहिती अपूर्ण आहे.' });
+    if (!templates[kind] || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Array.isArray(items) || !items.length || items.length > (withPdf.includes(kind) ? 1 : 5) || items.some(i => !safeId(i?.studentId))) return reply(res, 400, { error: 'संदेशाची माहिती अपूर्ण आहे.' });
     const attendance = ['Present', 'Absent', 'Late'].includes(kind), text = kind === 'Notice' ? clean(body.text) : '';
     if (attendance && date !== indiaToday()) return reply(res, 400, { error: 'आपोआप संदेश फक्त आजच्या उपस्थितीसाठी जातात.' });
     if (kind === 'Notice' && text.length < 5) return reply(res, 400, { error: 'सूचना लिहा.' });
@@ -39,12 +40,18 @@ export default async function handler(req, res) {
         const mark = safeId(item.attendanceId) ? await store.get('attendance', item.attendanceId).catch(() => null) : null;
         if (!mark || mark.deleted || mark.data.studentId !== item.studentId || mark.data.date !== date || mark.data.status !== kind || !mark.data.submittedAt) return { state: 'skipped', reason: 'अंतिम उपस्थिती जुळत नाही' };
       }
+      const own = personal.includes(kind) ? clean(item.text) : text;
+      if (personal.includes(kind) && own.length < 5) return { state: 'skipped', reason: 'संदेश रिकामा आहे' };
+      if (kind === 'Receipt' || kind === 'Document') { // Only a saved, valid receipt or approved document of this student.
+        const saved = safeId(item.recordId) ? await store.get(kind === 'Receipt' ? 'fees' : 'certificates', item.recordId).catch(() => null) : null;
+        if (!saved || saved.deleted || saved.data.studentId !== item.studentId || saved.data.voidedAt || saved.data.draft) return { state: 'skipped', reason: 'जतन केलेली नोंद जुळत नाही' };
+      }
       const contact = parentOf(s); if (!contact) return { state: 'skipped', reason: 'पालकांचा वैध क्रमांक नाही' };
-      const pdf = kind === 'Result' ? Buffer.from(String(item.pdf || ''), 'base64') : null;
+      const pdf = withPdf.includes(kind) ? Buffer.from(String(item.pdf || ''), 'base64') : null;
       if (pdf && (pdf.length > 3e6 || pdf.subarray(0, 5).toString() !== '%PDF-')) return { state: 'skipped', reason: 'PDF योग्य नाही' };
-      const subject = attendance ? kind : createHash('sha256').update(kind === 'Result' ? `${item.exam}|${item.year}` : text).digest('hex').slice(0, 16), id = `auto_${date}_${kind === 'Result' ? 'result' : kind}_${subject}_${createHash('sha256').update(item.studentId).digest('hex').slice(0, 24)}`;
-      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school, text, exam: item.exam, marks: item.marks, result: item.result };
-      const data = { studentId: item.studentId, studentName: s.name, className: s.className || '', division: s.division || '', attendanceDate: date, parentName: contact.name, parentMobile: contact.mobile, contactType: contact.id, initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Automatic WhatsApp', type: kind, message: kind === 'Notice' ? text : kind, bulkKey: clean(item.key, 900), status: 'Sending', remark: '' };
+      const subject = attendance ? kind : createHash('sha256').update(kind === 'Result' ? `${item.exam}|${item.year}` : item.recordId && withPdf.includes(kind) ? item.recordId : own).digest('hex').slice(0, 16), id = `auto_${date}_${kind === 'Result' ? 'result' : kind}_${subject}_${createHash('sha256').update(item.studentId).digest('hex').slice(0, 24)}`;
+      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school, text: own, exam: item.exam, marks: item.marks, result: item.result };
+      const data = { studentId: item.studentId, studentName: s.name, className: s.className || '', division: s.division || '', attendanceDate: date, parentName: contact.name, parentMobile: contact.mobile, contactType: contact.id, initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Automatic WhatsApp', type: kind, message: own || kind, bulkKey: clean(item.key, 900), status: 'Sending', remark: '' };
       const old = await store.get('communication_logs', id);
       if (old && old.data.status !== 'Failed') return { state: 'already' };
       const claim = await store.writeLog(id, row.class_id, old, data); if (!claim) return { state: 'already' };

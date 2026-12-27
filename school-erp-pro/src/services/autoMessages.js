@@ -19,7 +19,7 @@ export async function saveAutoKinds(kinds) {
   await repo.mutate({ collection: 'settings', id: 'attendance-automation', classId: '', expectedVersion: old?.version || 0, data: { ...(old?.data || {}), autoWhatsApp: kinds }, mutationId: crypto.randomUUID() });
 }
 export async function sendAutomatically({ kind, date, items, text, schoolName, onProgress = () => {} }) {
-  const size = kind === 'Result' ? 1 : 5, all = [];
+  const size = ['Result', 'Receipt', 'Document'].includes(kind) ? 1 : 5, all = [];
   for (let i = 0; i < items.length; i += size) {
     const part = await Promise.all(items.slice(i, i + size).map(async item => item.prepare ? { ...item, ...await item.prepare(), prepare: undefined } : item));
     try { all.push(...(await post({ kind, date, text, schoolName, items: part })).results); }
