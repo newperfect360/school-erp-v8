@@ -301,3 +301,7 @@
 .pe-logo{flex:none;display:block}.brand-link{display:inline-flex;align-items:center;gap:8px}
 .pe-home .pe-mark svg.pe-logo{width:100%;height:100%}.pe-home .pe-mark{overflow:hidden}
 .portal-design .login-school-brand{display:flex;align-items:center;gap:12px}.portal-design .login-school-brand .pe-logo{margin-left:-8px}
+.portal-design .portal-main button.share-parent{display:inline-flex;align-items:center;gap:6px;border-color:#1c7a4d;background:#fff;color:#17653f;font-weight:600}
+.portal-design .portal-main button.share-parent:hover{background:#e8f4ed}
+.portal-design .portal-main a.share-chat{display:inline-flex;align-items:center;min-height:36px;padding:5px 12px;margin:2px 6px;border-radius:6px;background:#17653f;color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.share-note{padding:12px 14px;border-radius:8px;background:#fff6e0;color:#6b4a00;font-size:15px;line-height:1.6}

@@ -14,8 +14,21 @@ import { pdfFromJpegs, sharePdf } from '../services/pdf';
 import { canvasJpeg, drawResultCard, examNames, examRows, resultFileName, resultSummary } from '../services/resultCard';
 import { lifecycleActive } from '../services/studentLifecycle';
 import { localDate, readStored, writeStored } from '../storage';
+import { feeDues, money } from '../services/campus';
+import { currentAcademicYear } from '../services/academicYears';
+import { receiptFile, receiptPdf } from '../services/receiptPdf';
+import { htmlToPdf } from '../services/htmlPdf';
+import { documentHtml, sanitizeFormatHtml } from '../services/templates';
+import { uiText } from '../design/marathiUi';
 
-const kinds = [['Absent', 'अनुपस्थित'], ['Present', 'उपस्थित'], ['Late', 'उशिरा'], ['Notice', 'सूचना'], ['Result', 'निकाल पत्रक']];
+const kinds = [['Absent', 'अनुपस्थित'], ['Present', 'उपस्थित'], ['Late', 'उशिरा'], ['Notice', 'सूचना'], ['Result', 'निकाल पत्रक'], ['Receipt', 'शुल्क पावती'], ['Dues', 'शुल्क बाकी'], ['Homework', 'गृहपाठ'], ['Document', 'दाखले']];
+const moreText = {
+  Receipt: ['[Fee] [Amount] received for [Student Name]. Receipt [Receipt], [Date]. - [School]', '[Student Name], इयत्ता [Class] यांचे [Fee] [Amount] मिळाले. पावती क्र. [Receipt], दिनांक [Date]. - [School]'],
+  Dues: ['Fee due for [Student Name], Class [Class]: [Due] ([Fee]). Please contact the school office. - [School]', '[Student Name], इयत्ता [Class] यांचे शुल्क बाकी [Due] आहे ([Fee]). कृपया शाळेच्या कार्यालयाशी संपर्क साधा. - [School]'],
+  Homework: ['Homework for [Student Name], Class [Class], [Date]: [Homework] - [School]', '[Student Name], इयत्ता [Class] - [Date] चा गृहपाठ: [Homework] - [School]'],
+  Document: ['[Document] of [Student Name], number [Receipt]. - [School]', '[Student Name] यांचे [Document] सोबत जोडले आहे. क्रमांक [Receipt]. - [School]'],
+};
+const pdfKinds = ['Result', 'Receipt', 'Document'];
 const resultText = ['Result sheet of [Student Name], Class [Class], [Exam]: [Marks] ([Percentage]%), [Result]. - [School]', '[Student Name], इयत्ता [Class] यांचे [Exam] निकाल पत्रक. एकूण गुण: [Marks] ([Percentage]%), निकाल: [Result]. - [School]'];
 const showDate = value => value.split('-').reverse().join('/');
 
@@ -23,23 +36,36 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
   const { t, language } = useLanguage(), actor = useContext(CommunicationSession);
   const [auto, setAuto] = useState(false), [kindsOn, setKindsOn] = useState(autoKinds), [autoNote, setAutoNote] = useState(''), [marks] = useSharedRecords('attendance', 'erp_pro_attendance_records');
   useEffect(() => { let live = true; autoReady().then(value => live && setAuto(value)); return () => { live = false; }; }, []);
+  const [fees] = useSharedRecords('fees', 'erp_pro_fee_ledger'), [structure] = useSharedRecords('fees', 'erp_pro_fee_structure', { kind: 'fee_structure' }), [concessions] = useSharedRecords('fees', 'erp_pro_fee_concessions', { kind: 'fee_concession' }), [homework] = useSharedRecords('homework', 'erp_pro_homework', { kind: 'homework', aliases: { homework: 'details' } }), [documents] = useSharedRecords('certificates', 'erp_pro_certificates');
   const [students] = useSharedRecords('students', 'erp_pro_students'), [results] = useSharedRecords('results', 'erp_pro_results');
   const workflow = readStored('erp_pro_message_settings', defaultWorkflow), mr = language === 'mr' ? 1 : 0;
-  const template = kind => workflow.templates?.[kind]?.[mr ? 'mr' : 'en'] || (kind === 'Result' ? resultText[mr] : kind === 'Notice' ? '' : messageTemplates[kind][mr]);
+  const template = kind => (moreText[kind] && moreText[kind][mr]) || workflow.templates?.[kind]?.[mr ? 'mr' : 'en'] || (kind === 'Result' ? resultText[mr] : kind === 'Notice' ? '' : messageTemplates[kind][mr]);
   const [kind, setKind] = useState(initialKind), [message, setMessage] = useState(template(initialKind)), [className, setClass] = useState(initialClass), [division, setDivision] = useState(initialDivision);
   const [date, setDate] = useState(initialDate || localDate()), [onlyIds, setOnlyIds] = useState(initialStudentIds), [history, setHistory] = useState(() => readStored(communicationKeys.history, [])), [testMobile, setTestMobile] = useState(''), [busy, setBusy] = useState('');
   const year = initialYear || settings.academicYear || '2026-27', exams = [...new Set(results.filter(r => !r.archivedAt).map(r => r.exam))], [exam, setExam] = useState(initialExam || exams[0] || 'Unit Test');
   const enabled = channel => (workflow.channels || defaultWorkflow.channels).some(c => c.id === channel && c.enabled);
   const active = students.filter(lifecycleActive), attendance = readStored('erp_pro_attendance', {})[date] || {}, schoolName = settings.schoolName || '';
-  const people = active.filter(s => (!className || s.className === className) && (!division || s.division === division) && (!onlyIds || onlyIds.includes(s.id)) && (kind === 'Notice' || (kind === 'Result' ? examRows(results, s, exam, year).length : attendance[s.id] === kind)));
+  // What this message is about for one student: a receipt or document of the chosen date, the homework, or the dues.
+  const dues = kind === 'Dues' ? new Map(feeDues({ students: active, ledger: fees, structure, concessions, year: currentAcademicYear(), today: localDate() }).map(d => [d.student.id, d])) : null;
+  const subjects = s => kind === 'Receipt' ? fees.filter(f => f.studentId === s.id && f.receipt && !f.voidedAt && f.date === date) : kind === 'Document' ? documents.filter(d => d.studentId === s.id && d.html && !d.draft && d.issueDate === date) : kind === 'Homework' ? homework.filter(h => !h.archivedAt && h.date === date && h.className === s.className && (!h.division || h.division === s.division)) : kind === 'Dues' ? (dues.get(s.id)?.due > 0 ? [dues.get(s.id)] : []) : [];
+  const everyone = kind === 'Document' ? students.filter(s => !s.archivedAt || documents.some(d => d.studentId === s.id && d.issueDate === date)) : active;
+  const people = everyone.filter(s => (!className || s.className === className) && (!division || s.division === division) && (!onlyIds || onlyIds.includes(s.id)) && (kind === 'Notice' || (moreText[kind] ? subjects(s).length : kind === 'Result' ? examRows(results, s, exam, year).length : attendance[s.id] === kind)));
   const textFor = s => {
     const values = { 'Student Name': mr ? s.student_name_mr || s.name : s.name, Class: [s.className, s.division].filter(Boolean).join('/'), Date: showDate(date), School: schoolName, Exam: mr ? examNames[exam] || exam : exam };
     if (kind === 'Result') { const r = resultSummary(examRows(results, s, exam, year)); Object.assign(values, { Marks: `${r.total}/${r.max}`, Percentage: r.percentage, Result: mr ? r.resultMr : r.pass ? 'Pass' : 'Fail' }); }
+    if (moreText[kind]) { const item = subjectOf(s); if (!item) return '';
+      if (kind === 'Receipt') Object.assign(values, { Fee: item.type, Amount: money(item.paid), Receipt: item.receipt });
+      if (kind === 'Document') Object.assign(values, { Document: uiText(item.reason), Receipt: item.certificateNo });
+      if (kind === 'Dues') Object.assign(values, { Due: money(item.due), Fee: item.heads.filter(h => h.due > 0).map(h => h.type).join(', ') });
+      if (kind === 'Homework') Object.assign(values, { Homework: subjects(s).map(h => `${h.subject}: ${h.homework}${h.dueDate ? ` (${showDate(h.dueDate)} पर्यंत)` : ''}`).join('; ') }); }
     return message.replace(/\[([^\]]+)\]/g, (all, key) => String(values[key] ?? all));
   };
   // The demo never contacts the made-up numbers: it needs the tester's own number.
   const demo = !!actor?.development, contactOf = s => { const contact = parentContacts(s, s.primaryNotificationContact || 'father').find(c => c.mobile); return demo && contact ? { ...contact, mobile: normalizeParentMobile(testMobile) } : contact; };
-  const keyOf = s => ['parent-send', kind, kind === 'Result' ? `${year}|${exam}` : date, kind === 'Notice' ? message.trim() : '', s.id].join('|'), done = s => history.find(h => h.bulkKey === keyOf(s));
+  const keyFor = (s, id) => ['parent-send', kind, kind === 'Result' ? `${year}|${exam}` : date, kind === 'Notice' ? message.trim() : id, s.id].join('|'), sentKey = key => history.find(h => h.bulkKey === key);
+  // Two receipts on one day go one after the other.
+  const subjectOf = s => { const list = subjects(s); return pdfKinds.includes(kind) ? list.find(item => !sentKey(keyFor(s, item.id))) || list.at(-1) : list[0]; };
+  const keyOf = s => keyFor(s, pdfKinds.includes(kind) && moreText[kind] ? subjectOf(s)?.id || '' : ''), done = s => sentKey(keyOf(s));
   const next = people.find(s => !done(s) && contactOf(s)?.mobile);
   const problem = !message.trim() ? t('Write the message first.', 'आधी संदेश लिहा.') : demo && !normalizeParentMobile(testMobile) ? t('Enter your own mobile number for the demo.', 'Demo साठी आधी तुमचा स्वतःचा मोबाइल क्रमांक टाका.') : '';
   const log = (s, channel, status) => {
@@ -52,7 +78,8 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
   const sendPdf = async s => {
     if (problem) return notify(problem); setBusy(s.id);
     try {
-      const canvas = await drawResultCard({ student: s, settings, rows: examRows(results, s, exam, year), exam, year }), how = await sharePdf(pdfFromJpegs([await canvasJpeg(canvas)]), resultFileName(s, exam), { mobile: contactOf(s).mobile, text: textFor(s) });
+      const item = subjectOf(s), blob = kind === 'Receipt' ? await receiptPdf(item, s, settings, fees) : kind === 'Document' ? await htmlToPdf(documentHtml(`<section class="document">${sanitizeFormatHtml(item.html)}</section>`, item.css)) : pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings, rows: examRows(results, s, exam, year), exam, year }))]);
+      const how = await sharePdf(blob, kind === 'Receipt' ? receiptFile(item) : kind === 'Document' ? `${item.certificateNo}.pdf` : resultFileName(s, exam), { mobile: contactOf(s).mobile, text: textFor(s) });
       if (how) log(s, 'pdf', how === 'download' ? 'PDF downloaded for manual attachment' : 'PDF share requested');
       if (how === 'download') notify('PDF डाउनलोड झाली. WhatsApp मध्ये पालकाच्या chat ला ती जोडा.');
       if (how === 'share') notify('WhatsApp मध्ये योग्य पालक निवडला आहे याची खात्री करा.');
@@ -70,10 +97,10 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
   const textForNotice = () => message.replaceAll('[Date]', showDate(date)).replaceAll('[School]', schoolName);
   const toggle = async id => { const old = kindsOn, next = old.includes(id) ? old.filter(k => k !== id) : [...old, id]; setKindsOn(next); try { await saveAutoKinds(next); notify('सेटिंग जतन झाली.'); } catch (error) { setKindsOn(old); notify(error.message); } };
   const link = (s, channel, className, children) => <a className={className} href={communicationLink(channel, contactOf(s)?.mobile, textFor(s), navigator.userAgent) || undefined} target={channel === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer" onClick={e => open(e, s, channel)}>{children}</a>;
-  const main = kind === 'Result' ? 'pdf' : enabled('whatsapp') ? 'whatsapp' : 'sms', sent = people.filter(done).length, classes = [...new Set(active.map(s => s.className))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const main = pdfKinds.includes(kind) ? 'pdf' : enabled('whatsapp') ? 'whatsapp' : 'sms', sent = people.filter(done).length, classes = [...new Set(active.map(s => s.className))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   return <div className="core-page parent-messages">
     <PageHeading eyebrow={t('PARENTS', 'पालक')} title={t('Message parents', 'पालकांना संदेश')} description={t('Choose what to send. WhatsApp or SMS opens with the message ready for each parent; you press Send.', 'काय पाठवायचे ते निवडा. प्रत्येक पालकासाठी WhatsApp किंवा SMS संदेशासह उघडते; तिथे Send दाबा.')} />
-    <div className="message-kinds" role="group" aria-label="Message type">{kinds.map(([id, label]) => <button key={id} aria-pressed={kind === id} onClick={() => { setKind(id); setMessage(template(id)); setOnlyIds(undefined); }}>{t(id, label)}</button>)}</div>
+    <div className="message-kinds" role="group" aria-label="Message type">{kinds.filter(([id]) => ({ Receipt: ["Fees"], Dues: ["Fees"], Homework: ["Homework"], Document: ["Formats", "Certificates"] }[id] || [""]).some(page => !page || actor?.modules?.includes(page))).map(([id, label]) => <button key={id} aria-pressed={kind === id} onClick={() => { setKind(id); setMessage(template(id)); setOnlyIds(undefined); }}>{t(id, label)}</button>)}</div>
     <section className="school-panel workflow-panel"><div className="form-grid">
       <label>{t('Class', 'इयत्ता')}<select aria-label="Message class" value={className} onChange={e => { setClass(e.target.value); setDivision(''); }}><option value="">{t('All classes', 'सर्व वर्ग')}</option>{classes.map(c => <option key={c}>{c}</option>)}</select></label>
       <label>{t('Division', 'तुकडी')}<select aria-label="Message division" value={division} onChange={e => setDivision(e.target.value)}><option value="">{t('All divisions', 'सर्व तुकड्या')}</option>{[...new Set(active.filter(s => !className || s.className === className).map(s => s.division).filter(Boolean))].map(d => <option key={d}>{d}</option>)}</select></label>
@@ -81,15 +108,15 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
       {demo && <label>{t('Your mobile (demo)', 'तुमचा मोबाइल (demo साठी)')}<input aria-label="Demo mobile" inputMode="tel" placeholder="98XXXXXXXX" value={testMobile} onChange={e => setTestMobile(e.target.value)} /></label>}
     </div><label className="message-text">{t('Message', 'संदेश')}<textarea aria-label="Message text" rows={4} value={message} placeholder={kind === 'Notice' ? t('Type the notice here', 'सूचना येथे लिहा. उदा. उद्या शाळेला सुट्टी आहे.') : ''} onChange={e => setMessage(e.target.value)} /></label>
       {people[0] && message.trim() && <p className="message-sample"><b>{t('Example', 'उदाहरण')}:</b> {textFor(people[0])}</p>}</section>
-    <section className={`school-panel auto-panel ${auto ? 'is-on' : ''}`}><h2>{t('Automatic WhatsApp', 'आपोआप WhatsApp')} <span>{auto ? t('On', 'चालू') : t('Not set up', 'सेट केलेले नाही')}</span></h2>
+    {!moreText[kind] && <section className={`school-panel auto-panel ${auto ? 'is-on' : ''}`}><h2>{t('Automatic WhatsApp', 'आपोआप WhatsApp')} <span>{auto ? t('On', 'चालू') : t('Not set up', 'सेट केलेले नाही')}</span></h2>
       {auto ? <><p>{t('After Final Submit of today’s attendance, these messages go by themselves:', 'आजची उपस्थिती अंतिम सबमिट झाली की हे संदेश आपोआप जातात:')}</p><div className="auto-kinds">{kinds.slice(0, 3).map(([id, label]) => <label key={id}><input type="checkbox" disabled={!admin} checked={kindsOn.includes(id)} onChange={() => toggle(id)} />{t(id, label)}</label>)}</div><button className="school-button" disabled={!!busy || !waiting.length} onClick={sendAll}>{t('Send all now', 'सर्वांना आत्ता पाठवा')} ({waiting.length})</button></> : <p>{autoAvailable ? t('The school’s WhatsApp Business API keys are not on the server yet. Until then use the list below.', 'शाळेच्या WhatsApp Business API ची माहिती server वर भरलेली नाही. तोपर्यंत खालील यादीतून संदेश पाठवा.') : t('This demo never sends messages by itself.', 'Demo मधून आपोआप संदेश जात नाहीत.')}</p>}
-      {autoNote && <p role="status" className="auto-note">{autoNote}</p>}</section>
+      {autoNote && <p role="status" className="auto-note">{autoNote}</p>}</section>}
     {onlyIds && <button className="message-all" onClick={() => setOnlyIds(undefined)}>{t('Show all students', 'सर्व विद्यार्थी दाखवा')}</button>}
     {people.length ? <section className="school-panel message-list"><header><div><h2>{t('Parents', 'पालक')}: {people.length}</h2><p>{t('Opened', 'उघडलेले संदेश')}: {sent} / {people.length}</p></div>
       {next ? main === 'pdf' ? <button className="school-button" disabled={!!busy} onClick={() => sendPdf(next)}>{busy ? t('Preparing…', 'तयार होत आहे…') : `${t('Next PDF', 'पुढील PDF')}: ${studentDisplayName(next, language)}`}</button> : link(next, main, 'school-button', `${t('Next', 'पुढील')} ${main === 'sms' ? 'SMS' : 'WhatsApp'}: ${studentDisplayName(next, language)}`) : <strong className="message-finished">{sent ? t('All opened', 'सर्व संदेश उघडले') : problem || t('No valid parent numbers', 'पालकांचे वैध क्रमांक नाहीत')}</strong>}</header>
       <ul>{people.map(s => { const contact = contactOf(s); return <li key={s.id} className={done(s) ? 'is-done' : ''}><div><strong>{studentDisplayName(s, language)}</strong><p>{s.className}/{s.division || '—'} · {contact ? `${{ father: t('Father', 'वडील'), mother: t('Mother', 'आई') }[contact.id] || contact.label} ${contact.mobile || ''}` : <b className="no-number">{t('No valid number', 'वैध क्रमांक नाही')}</b>}</p></div>{done(s) && <span className="school-status success"><Icon name="check" size={14} />{t('Opened', 'उघडला')}</span>}
-        {contact ? <div className="message-actions">{kind === 'Result' && <button disabled={!!busy} onClick={() => sendPdf(s)}>{busy === s.id ? '…' : 'PDF'}</button>}{enabled('whatsapp') && link(s, 'whatsapp', 'message-link', 'WhatsApp')}{enabled('sms') && link(s, 'sms', 'message-link', 'SMS')}</div> : <button onClick={() => onNavigate('Students', { studentId: s.id })}>{t('Add number', 'क्रमांक जोडा')}</button>}</li>; })}</ul></section>
-      : <section className="school-panel message-empty"><Icon name="message" size={28} /><p>{kind === 'Result' ? t('No saved marks for this exam and class.', 'या परीक्षेचे गुण अजून जतन केलेले नाहीत.') : kind === 'Notice' ? t('No students in this class.', 'या वर्गात विद्यार्थी नाहीत.') : t('No student has this attendance status on this date. Final-submit attendance first.', 'या दिनांकाला अशी अंतिम उपस्थिती नोंद नाही. आधी उपस्थिती अंतिम सबमिट करा.')}</p><button onClick={() => onNavigate(kind === 'Result' ? 'Results' : 'Attendance')}>{kind === 'Result' ? t('Enter marks', 'गुण नोंदवा') : t('Open attendance', 'उपस्थिती उघडा')}</button></section>}
+        {contact ? <div className="message-actions">{pdfKinds.includes(kind) && <button disabled={!!busy} onClick={() => sendPdf(s)}>{busy === s.id ? '…' : 'PDF'}</button>}{enabled('whatsapp') && link(s, 'whatsapp', 'message-link', 'WhatsApp')}{enabled('sms') && link(s, 'sms', 'message-link', 'SMS')}</div> : <button onClick={() => onNavigate('Students', { studentId: s.id })}>{t('Add number', 'क्रमांक जोडा')}</button>}</li>; })}</ul></section>
+      : <section className="school-panel message-empty"><Icon name="message" size={28} /><p>{moreText[kind] ? { Receipt: 'या दिनांकाची पावती नाही. वर दुसरी तारीख निवडा.', Dues: 'या वर्गात शुल्क बाकी नाही. बाकी मोजण्यासाठी आधी शुल्क रचना भरा.', Homework: 'या दिनांकाचा गृहपाठ नोंदवलेला नाही.', Document: 'या दिनांकाला दिलेला मंजूर दाखला नाही.' }[kind] : kind === 'Result' ? t('No saved marks for this exam and class.', 'या परीक्षेचे गुण अजून जतन केलेले नाहीत.') : kind === 'Notice' ? t('No students in this class.', 'या वर्गात विद्यार्थी नाहीत.') : t('No student has this attendance status on this date. Final-submit attendance first.', 'या दिनांकाला अशी अंतिम उपस्थिती नोंद नाही. आधी उपस्थिती अंतिम सबमिट करा.')}</p><button onClick={() => onNavigate(...({ Result: ['Results'], Receipt: ['Fees'], Dues: ['Campus', { view: 'feeStructure' }], Homework: ['Homework'], Document: ['Formats'] }[kind] || ['Attendance']))}>{moreText[kind] ? { Receipt: 'शुल्क उघडा', Dues: 'शुल्क रचना', Homework: 'गृहपाठ उघडा', Document: 'दाखले उघडा' }[kind] : kind === 'Result' ? t('Enter marks', 'गुण नोंदवा') : t('Open attendance', 'उपस्थिती उघडा')}</button></section>}
     <p className="message-note">{t('“Opened” means the message was opened on this device. Delivery is not confirmed.', '“उघडला” म्हणजे संदेश या फोनवर उघडला. तो पोहोचल्याची खात्री WhatsApp किंवा SMS मध्येच दिसते.')}</p>
   </div>;
 }

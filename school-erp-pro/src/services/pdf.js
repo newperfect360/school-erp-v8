@@ -7,9 +7,9 @@ export function pdfFromJpegs(pages) {
   add('%PDF-1.4\n');
   object(1, '<</Type/Catalog/Pages 2 0 R>>');
   object(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
-  pages.forEach(({ bytes, width, height }, i) => {
-    const page = 3 + i * 3, content = 'q 595.28 0 0 841.89 0 0 cm /P Do Q';
-    object(page, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</P ${page + 2} 0 R>>>>/Contents ${page + 1} 0 R>>`);
+  pages.forEach(({ bytes, width, height, natural }, i) => {
+    const page = 3 + i * 3, tall = natural ? Math.round(595.28 * height / width * 100) / 100 : 841.89, content = `q 595.28 0 0 ${tall} 0 0 cm /P Do Q`;
+    object(page, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 ${tall}]/Resources<</XObject<</P ${page + 2} 0 R>>>>/Contents ${page + 1} 0 R>>`);
     object(page + 1, `<</Length ${content.length}>>stream\n${content}\nendstream`);
     object(page + 2, `<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${bytes.length}>>stream\n`, bytes, '\nendstream');
   });
