@@ -1,3 +1,4 @@
+import {marathiMessages} from './marathiMessages.js';
 // Marathi for screen text that is written directly in the pages. English is the key.
 const text=`
 + Add User|+ वापरकर्ता जोडा
@@ -843,7 +844,9 @@ platformName|प्लॅटफॉर्मचे नाव
 supportEmail|मदत ईमेल
 Platform settings saved.|सेटिंग्ज जतन झाल्या.
 School inspection|शाळेच्या नोंदी`;
-export const marathiUi=new Map(text.trim().split('\n').map(line=>{const at=line.indexOf('|');return [line.slice(0,at),line.slice(at+1)];}));
+const pairs=block=>block.trim().split('\n').map(line=>{const at=line.indexOf('|');return [line.slice(0,at),line.slice(at+1)];});
+export const marathiUi=new Map(pairs(text+marathiMessages).filter(([en])=>!en.includes('{0}')));
+const filled=pairs(marathiMessages).filter(([en])=>en.includes('{0}')).map(([en,mr])=>[new RegExp('^'+en.split(/\{\d\}/).map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('(.+?)')+'$'),[...en.matchAll(/\{(\d)\}/g)].map(m=>m[1]),mr]);
 const patterns=[[/^(\d+) attendance entries$/,'$1 उपस्थिती नोंदी'],[/^Showing (\d+) matches\. Narrow the search for more students\.$/,'$1 विद्यार्थी दिसत आहेत. अजून शोधण्यासाठी नाव लिहा.'],[/^Prepare (whatsapp|sms|audio) for selected \((\d+)\)$/,(_,c,n)=>`निवडलेल्यांसाठी ${({whatsapp:'WhatsApp',sms:'SMS',audio:'ध्वनी'})[c]} (${n})`]];
 let current='mr';
 export const setUiLanguage=language=>{current=language;};
@@ -852,5 +855,6 @@ export function uiText(value){
  const key=value.trim(),found=marathiUi.get(key);
  if(found!==undefined)return value.replace(key,()=>found);
  for(const [pattern,to] of patterns)if(pattern.test(key))return key.replace(pattern,to);
+ for(const [pattern,order,mr] of filled){const m=key.match(pattern);if(m)return mr.replace(/\{(\d)\}/g,(_,n)=>uiText(m[order.indexOf(n)+1]));}
  return value;
 }

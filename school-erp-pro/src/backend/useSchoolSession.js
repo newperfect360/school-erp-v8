@@ -24,10 +24,12 @@ export default function useSchoolSession() {
         if(current!==generation)return;
         const member=currentMember;
         if(!schoolReady||!member?.active||!Array.isArray(member.modules)||member.passwordSetupComplete!==true){setSession(null);setStatus('Connecting to verify your school and permissions.');return;}
-        setSession({uid:user.uid,email:user.email,schoolId:client.schoolId,udise:school?.udise||'',school,schoolRole:['SUPER_ADMIN','SCHOOL_SUPER_ADMIN','Super Admin'].includes(member.role)?'SCHOOL_SUPER_ADMIN':member.role,role:schoolRole(member.role),modules:member.modules,resources:member.resources||[]});setStatus('');
+        // The same verified session is kept, so an unchanged update never reloads the page being filled in.
+        const verified={uid:user.uid,email:user.email,schoolId:client.schoolId,udise:school?.udise||'',school,schoolRole:['SUPER_ADMIN','SCHOOL_SUPER_ADMIN','Super Admin'].includes(member.role)?'SCHOOL_SUPER_ADMIN':member.role,role:schoolRole(member.role),modules:member.modules,resources:member.resources||[]};setSession(old=>old&&JSON.stringify(old)===JSON.stringify(verified)?old:verified);setStatus('');
       };
-      if(school)stopSchool=onSnapshot(doc(client.db,'schools',school.id),{includeMetadataChanges:true},snapshot=>{schoolReady=!snapshot.metadata.fromCache&&snapshot.data()?.status==='ACTIVE';publish();},()=>{schoolReady=false;publish();setStatus('School access could not be verified.');});
-      stopMember=onSnapshot(doc(client.db,'schools',client.schoolId,'members',user.uid),{includeMetadataChanges:true},snapshot=>{currentMember=snapshot.metadata.fromCache?null:snapshot.data();publish();},()=>{currentMember=null;publish();setStatus('School membership could not be verified.');});
+      // A short network break (cached answer) keeps a verified person signed in. A server answer still ends access at once.
+      if(school)stopSchool=onSnapshot(doc(client.db,'schools',school.id),{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache&&schoolReady)return;schoolReady=!snapshot.metadata.fromCache&&snapshot.data()?.status==='ACTIVE';publish();},()=>{schoolReady=false;publish();setStatus('School access could not be verified.');});
+      stopMember=onSnapshot(doc(client.db,'schools',client.schoolId,'members',user.uid),{includeMetadataChanges:true},snapshot=>{if(snapshot.metadata.fromCache&&currentMember)return;currentMember=snapshot.metadata.fromCache?null:snapshot.data();publish();},()=>{currentMember=null;publish();setStatus('School membership could not be verified.');});
     });
     return () => { generation++;stopMember();stopSchool();stopAuth(); };
   }, []);

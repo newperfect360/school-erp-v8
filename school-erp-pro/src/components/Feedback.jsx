@@ -1,9 +1,10 @@
 import { Component, useEffect, useState } from 'react';
 import Icon from './Icon';
+import { uiText } from '../design/marathiUi';
 
 export function notify(message) {
-  const type = /नाही|चुकी|भरा|तपासा|असावा|आधीच|wrong|failed/i.test(message) ? 'error' : /save|जतन|यशस्वी/i.test(message) ? 'success' : 'info';
-  window.dispatchEvent(new CustomEvent('erp-feedback', { detail: { message, type, id: Date.now() } }));
+  const type = /नाही|चुकी|भरा|तपासा|असावा|आधीच|wrong|failed|required|cannot|must|invalid|already|choose|select/i.test(message) ? 'error' : /save|जतन|यशस्वी/i.test(message) ? 'success' : 'info';
+  window.dispatchEvent(new CustomEvent('erp-feedback', { detail: { message: uiText(message), type, id: Date.now() } }));
 }
 
 export default function Feedback() {

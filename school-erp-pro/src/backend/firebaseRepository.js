@@ -4,6 +4,16 @@ import {ref,uploadBytes,getBlob} from 'firebase/storage';
 import {collections,validateMutation,conflictError} from './recordProtocol.js';
 
 const admin=member=>['Admin','SCHOOL_ADMIN','Super Admin','SUPER_ADMIN','SCHOOL_SUPER_ADMIN'].includes(member.role);
+/** The database rules may look up at most 20 documents per request, and every saved row needs several.
+ *  Rows of one student stay together (for example a leaving certificate and the student record). */
+export function saveGroups(mutations){
+ const byOwner=new Map();
+ for(const m of mutations){const key=m.collection==='students'?m.id:m.data.studentId||m.collection+'/'+m.id;byOwner.set(key,[...(byOwner.get(key)||[]),m]);}
+ const groups=[];let open=[];
+ for(const rows of byOwner.values()){if(open.length+rows.length>2&&open.length){groups.push(open);open=[];}open.push(...rows);if(open.length>=2){groups.push(open);open=[];}}
+ if(open.length)groups.push(open);
+ return groups;
+}
 const globalCollections=['academic_years','notifications','settings'];
 export function createFirebaseRepository({db,storage,auth,schoolId,firestoreSdk=defaultFirestoreSdk}){
  const {collection,doc,getDoc,getDocs,query,where,onSnapshot,runTransaction,serverTimestamp}=firestoreSdk;
@@ -26,11 +36,20 @@ export function createFirebaseRepository({db,storage,auth,schoolId,firestoreSdk=
  async function read(name,id){if(!collections.includes(name)||!member)throw Error('Load school membership first.');const snapshot=await getDoc(record(name,id));if(!snapshot.exists()||snapshot.data().deleted)throw Error('Linked school record is unavailable.');return snapshot.data();}
  async function mutate(input){return (await mutateMany([input]))[0];}
  async function mutateMany(inputs){
-  if(!Array.isArray(inputs)||!inputs.length||inputs.length>100)throw Error('Review 1-100 changes per atomic save.');
+  if(!Array.isArray(inputs)||!inputs.length||inputs.length>5000)throw Error('Review 1-5000 changes per save.');
   // Firestore refuses undefined fields, so optional blanks are dropped before saving.
   const mutations=inputs.map(input=>{const checked=validateMutation(input);return {...checked,data:JSON.parse(JSON.stringify(checked.data))};}),uid=user().uid;
   if(!member||member.uid!==uid)throw Error('School membership must be refreshed.');
   if(new Set(mutations.map(m=>m.collection+'/'+m.id)).size!==mutations.length)throw Error('Duplicate record in transaction.');
+  const groups=saveGroups(mutations),results=new Map();
+  if(groups.length===1)return commit(groups[0],uid);
+  let next=0,failed=null;
+  const worker=async()=>{while(next<groups.length&&!failed){const group=groups[next++];try{(await commit(group,uid)).forEach((row,i)=>results.set(group[i],row));}catch(error){failed=error;}}};
+  await Promise.all(Array.from({length:Math.min(5,groups.length)},worker));
+  if(failed)throw Error(`${mutations.length} पैकी ${results.size} नोंदी जतन झाल्या. उरलेल्यांसाठी पुन्हा जतन करा. (${failed.message})`);
+  return mutations.map(m=>results.get(m));
+ }
+ async function commit(mutations,uid){
   return runTransaction(db,async transaction=>{
    const changes=[],grOwners=new Map();
    for(const mutation of mutations){

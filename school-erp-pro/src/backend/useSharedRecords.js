@@ -43,7 +43,7 @@ export function useSharedRecords(collection,localKey,options={}) {
   try{
    const repo=repository.current,updates=typeof next==='function'?next(rows):next;
    if(!Array.isArray(updates)||new Set(updates.map(row=>row.id)).size!==updates.length)throw Error('Every record needs one unique ID.');
-   const changed=[];
+   const changed=[],classes=new Map(),classOf=id=>{if(!classes.has(id))classes.set(id,repo.read('students',id).then(row=>row.class_id));return classes.get(id);};
    for(const item of updates){
     const {__version,...data}=item,previous=records.current.get(item.id);
     for(const [label,key]of Object.entries(JSON.parse(aliasKey))){data[key]=data[label]??data[key]??"";if(label!==key)delete data[label];}
@@ -52,10 +52,11 @@ export function useSharedRecords(collection,localKey,options={}) {
     if(before){if(kind&&!before.kind)before.kind=kind;for(const [label,key]of Object.entries(JSON.parse(aliasKey))){before[key]=before[key]??before[label]??"";if(label!==key)delete before[label];}}
     if(!previous||stable(before)!==stable(data)){
      let classId=typeof data.className==='string'&&typeof data.division==='string'?data.className+':'+data.division:previous?.class_id||'';
-     if(data.studentId)classId=(await repo.read('students',data.studentId)).class_id;
+     if(data.studentId){classId=classOf(data.studentId);classId.catch(()=>{});}
      changed.push({collection,id:item.id,classId,expectedVersion:__version??0,data,mutationId:crypto.randomUUID()});
     }
    }
+   for(const change of changed)change.classId=await change.classId;
    for(const previous of rows)if(!updates.some(row=>row.id===previous.id)){const original=records.current.get(previous.id);if(!original||original.version!==previous.__version)throw Error('Record changed. Refresh and review before deleting.');changed.push({collection,id:previous.id,classId:original.class_id,expectedVersion:previous.__version,data:original.data,deleted:true,mutationId:crypto.randomUUID()});}
    if(changed.length)await repo.mutateMany(changed);
    setStatus('Saved to the school database.');return true;

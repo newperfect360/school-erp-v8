@@ -1,7 +1,14 @@
 import { createContext, useContext, useEffect } from "react";
 import { useStoredState } from "../storage";
 import { marathiLabels } from "./messages";
-import { setUiLanguage } from "./marathiUi";
+import { setUiLanguage, uiText } from "./marathiUi";
+
+if (typeof window !== "undefined" && !window.__perfectEduDialogs) {
+  window.__perfectEduDialogs = true;
+  const ask = window.confirm.bind(window), write = window.prompt.bind(window);
+  window.confirm = message => ask(uiText(message));
+  window.prompt = (message, value) => write(uiText(message), value);
+}
 
 const LanguageContext = createContext({ language: "mr", t: (en, mr) => mr || en });
 
