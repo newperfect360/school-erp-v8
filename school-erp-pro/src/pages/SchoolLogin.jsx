@@ -1,3 +1,4 @@
+import BrandMark from '../design/BrandMark';
 import { useState } from "react";
 import {developmentEnabled,developmentLogin} from '@development-auth';
 import { signIn, forgotPassword, resetPassword, authMessage } from "../backend/productionAuth";
@@ -31,7 +32,7 @@ export default function SchoolLogin({ settings, status }) {
   };
   return <div className="academic-login">
     <aside className="login-campus">
-      <div className="login-school-brand"><div><strong>PerfectEdu</strong><span>www.perfectedu.co.in</span><span>School Management Platform</span></div></div>
+      <div className="login-school-brand"><BrandMark size={58} boxed={false}/><div><strong>PerfectEdu</strong><span>www.perfectedu.co.in</span><span>School Management Platform</span></div></div>
       <div className="campus-message"><span className="academic-eyebrow">{t("ONE SCHOOL. A WORLD OF POSSIBILITIES.", "एक शाळा. असंख्य शक्यता.")}</span><h1>{t("A little more time", "शिक्षणासाठी वेळ.")}<br /><em>{t("for what matters.", "प्रगतीसाठी साथ.")}</em></h1><p>{t("Bring your school day together. More connection, less paperwork, and every student in focus.", "शाळेचे प्रत्येक काम एकाच ठिकाणी. अधिक संवाद, कमी कागदपत्रे आणि प्रत्येक विद्यार्थ्याच्या प्रगतीकडे लक्ष.")}</p></div>
       <CampusIllustration />
       <div className="campus-caption"><span>{t("Learning · Growing · Together", "शिकूया · घडूया · एकत्र")}</span><span>PerfectEdu</span></div>

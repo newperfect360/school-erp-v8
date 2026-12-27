@@ -1,3 +1,4 @@
+import BrandMark from '../design/BrandMark';
 import {useEffect} from 'react';
 import {useLanguage} from '../design/language';
 import './legal-page.css';
@@ -29,5 +30,5 @@ export const legalPath=path=>Object.hasOwn(pages,path.replace(/^\/|\/$/g,''));
 export default function LegalPage({path}){
  const {t,language,setLanguage}=useLanguage(),key=path.replace(/^\/|\/$/g,''),page=pages[key];
  useEffect(()=>{document.title=`${language==='mr'?page.mr:page.en} | PerfectEdu`;},[language,page]);
- return <div className="legal-page"><header><a href="/">PerfectEdu</a><nav><button lang={language==='mr'?'en':'mr'} onClick={()=>setLanguage(language==='mr'?'en':'mr')}>{language==='mr'?'English':'मराठी'}</button><a href="/login">{t('School Login','शाळा प्रवेश')}</a></nav></header><main><h1>{t(page.en,page.mr)}</h1>{key!=='download-app'&&<p className="legal-date">{t('Last updated: 27 December 2026','शेवटचा बदल: २७ डिसेंबर २०२६')}</p>}{page.sections.map(([en,mr,textEn,textMr])=><section key={en}><h2>{t(en,mr)}</h2><p>{t(textEn,textMr)}</p></section>)}</main><footer>{Object.entries(pages).filter(([id])=>id!==key).map(([id,p])=><a key={id} href={'/'+id}>{t(p.en,p.mr)}</a>)}</footer></div>;
+ return <div className="legal-page"><header><a href="/" className="brand-link"><BrandMark size={38} boxed={false}/>PerfectEdu</a><nav><button lang={language==='mr'?'en':'mr'} onClick={()=>setLanguage(language==='mr'?'en':'mr')}>{language==='mr'?'English':'मराठी'}</button><a href="/login">{t('School Login','शाळा प्रवेश')}</a></nav></header><main><h1>{t(page.en,page.mr)}</h1>{key!=='download-app'&&<p className="legal-date">{t('Last updated: 27 December 2026','शेवटचा बदल: २७ डिसेंबर २०२६')}</p>}{page.sections.map(([en,mr,textEn,textMr])=><section key={en}><h2>{t(en,mr)}</h2><p>{t(textEn,textMr)}</p></section>)}</main><footer>{Object.entries(pages).filter(([id])=>id!==key).map(([id,p])=><a key={id} href={'/'+id}>{t(p.en,p.mr)}</a>)}</footer></div>;
 }

@@ -298,3 +298,6 @@
 .portal-design .academic-login-form .login-help.text-button{width:auto;min-height:40px;padding:6px 10px;border-color:transparent;background:none;font-size:15px;color:#17497a;white-space:nowrap}
 .login-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 24px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid #e0e6ec}.login-legal a{color:#17497a;font-size:15px;font-weight:600;line-height:2;text-decoration:none}.login-legal a:hover{text-decoration:underline}
 .pe-home nav.pe-policies{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-start}.pe-home nav.pe-policies a{font-weight:600;line-height:2}
+.pe-logo{flex:none;display:block}.brand-link{display:inline-flex;align-items:center;gap:8px}
+.pe-home .pe-mark svg.pe-logo{width:100%;height:100%}.pe-home .pe-mark{overflow:hidden}
+.portal-design .login-school-brand{display:flex;align-items:center;gap:12px}.portal-design .login-school-brand .pe-logo{margin-left:-8px}
