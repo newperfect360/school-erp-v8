@@ -3,7 +3,6 @@ import {developmentEnabled,developmentLogin} from '@development-auth';
 import { signIn, forgotPassword, resetPassword, authMessage } from "../backend/productionAuth";
 import {identifySchool,tenantAuthEnabled} from '../backend/tenantAuth';
 import Icon from "../components/Icon";
-import { DownloadAppCard } from './DownloadApp';
 import { academicYear, useLanguage } from "../design/language";
 import { CampusIllustration, LanguageSwitch } from "../design/SchoolUI";
 
@@ -51,6 +50,6 @@ export default function SchoolLogin({ settings, status }) {
         <div className="login-academic-year"><Icon name="calendar" size={17} />{t("Academic year", "शैक्षणिक वर्ष")} <strong>{academicYear(settings)}</strong></div>
       </form>
       <div className="login-bottomline"><p>PerfectEdu · www.perfectedu.co.in</p><a href="/platform-admin/login">Platform Admin</a></div>
-    <DownloadAppCard/></main>
+    <p className="login-legal"><a href="/download-app">{t('Use on your phone','फोनवर वापरा')}</a><a href="/privacy">{t('Privacy Policy','गोपनीयता धोरण')}</a><a href="/terms">{t('Terms','अटी')}</a></p></main>
   </div>;
 }

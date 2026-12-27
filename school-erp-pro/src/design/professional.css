@@ -295,3 +295,6 @@
 .all-menus-empty{padding:30px 10px;text-align:center;color:#4f6074}
 @media(max-width:700px){.portal-design .portal-bottom button{min-width:0;padding:6px 2px}}
 .portal-design .all-menus-search input:focus,.portal-design .all-menus-search input:focus-visible{outline:0!important}.all-menus-search:focus-within{outline:3px solid #e0b35c;outline-offset:1px}
+.portal-design .academic-login-form .login-help.text-button{width:auto;min-height:40px;padding:6px 10px;border-color:transparent;background:none;font-size:15px;color:#17497a;white-space:nowrap}
+.login-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 24px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid #e0e6ec}.login-legal a{color:#17497a;font-size:15px;font-weight:600;line-height:2;text-decoration:none}.login-legal a:hover{text-decoration:underline}
+.pe-home nav.pe-policies{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-start}.pe-home nav.pe-policies a{font-weight:600;line-height:2}

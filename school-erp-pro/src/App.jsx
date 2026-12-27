@@ -1,3 +1,4 @@
+import { useLanguage } from "./design/language";
 import {sharedOperationalEnabled} from './backend/sharedReadCache';
 import {useSharedDataGate} from "./backend/useSharedDataGate";
 import {CommunicationSession} from "./backend/CommunicationSession";
@@ -53,6 +54,7 @@ const pages = { Campus, AcademicYears, EmergencyContacts, Lifecycle: StudentLife
 const defaults = {};
 
 export default function App() {
+  useLanguage(); // every page is drawn again when the language changes
   const [settings,setSettings]=useState(()=>readStored("schoolSettings",defaults));
   const [pageVersion,setPageVersion]=useState(0);
   const {session,status,logout}=useSchoolSession();

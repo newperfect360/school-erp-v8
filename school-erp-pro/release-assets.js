@@ -32,11 +32,6 @@ export default function releaseAssets() {
     name: 'school-release-assets',
     configureServer: mount,
     configurePreviewServer: mount,
-    generateBundle() {
-      for (const name of Object.keys(assets)) {
-        const path = resolve(releaseDir, name);
-        if (existsSync(path)) this.emitFile({ type: 'asset', fileName: `downloads/android/${name}`, source: readFileSync(path) });
-      }
-    },
+    // The old debug APK is a local test file. It is never published with the website.
   };
 }

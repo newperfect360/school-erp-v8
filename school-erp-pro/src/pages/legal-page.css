@@ -1,0 +1,8 @@
+.legal-page{min-height:100vh;background:#f5f7f9;color:#1d2f42;font-family:"Noto Sans Devanagari","Nirmala UI",Inter,"Segoe UI",sans-serif}
+.legal-page header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 24px;background:#102e50;color:#fff}
+.legal-page header a{color:#fff;text-decoration:none;font-weight:600}.legal-page header>a{font-size:20px}
+.legal-page nav{display:flex;align-items:center;gap:18px}.legal-page nav button{min-height:40px;padding:6px 14px;border:1px solid #7f97b0;border-radius:6px;background:transparent;color:#fff;font-weight:600}
+.legal-page main{max-width:760px;margin:0 auto;padding:40px 24px 24px}
+.legal-page h1{margin:0;font-size:30px;line-height:1.35;color:#102e50}.legal-date{margin:8px 0 0;color:#56677a;font-size:15px}
+.legal-page section{margin-top:28px}.legal-page h2{margin:0 0 6px;font-size:19px;line-height:1.45;color:#102e50}.legal-page section p{margin:0;font-size:16px;line-height:1.75}
+.legal-page footer{display:flex;flex-wrap:wrap;gap:10px 26px;max-width:760px;margin:24px auto 0;padding:22px 24px 40px;border-top:1px solid #d6dee6}.legal-page footer a{color:#17497a;font-weight:600;line-height:2}
