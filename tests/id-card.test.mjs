@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   renderIdCard, renderIdCardSheet, idCardCss, romanClass,
@@ -91,7 +92,7 @@ test('print CSS is mm-exact: 50x80mm card, 3x3=9 per A4 sheet', () => {
   assert.ok(idCardCss.includes('html, body { margin: 0; padding: 0; }'), 'no body-margin drift');
   assert.match(idCardCss, /@media print \{[\s\S]*\.idc-page \{ margin: 0 auto; \}/);
   // Photo shrunk and QR enlarged (>=11mm, scannable) so header, fields, sign, QR and footer fit the 80mm card.
-  assert.match(idCardCss, /\.idc-photo \{ width: 13mm; height: 16mm;/);
+  assert.match(idCardCss, /\.idc-photo \{ width: 17mm; height: 22mm;/);
   assert.match(idCardCss, /\.idc-qr \{ width: 13mm; height: 13mm;/);
 });
 
@@ -186,4 +187,14 @@ test('GBS identity defaults only for gbs-school; other tenants use their setting
   const bare = renderIdCard(student(), { tenantId: 'other-school' });
   assert.ok(!bare.includes('GURUBAKSHSING') && !bare.includes('idc-school-pill'), 'no borrowed identity');
   assert.ok(renderIdCard(student(), { tenantId: 'gbs-school' }).includes('LATE GURUBAKSHSING SABARWAL'));
+});
+
+test('ID card: PEN never prints as GR, school emblem, photo fit, Sawangi address', async () => {
+  const { displayGrNo } = await import('../school-erp-pro/src/services/grNumber.js');
+  assert.equal(displayGrNo({ grNo: '22587859957' }), '-');
+  assert.equal(displayGrNo({ grNo: '22587859957', admissionNo: '1420' }), '1420');
+  const src = readFileSync(new URL('../school-erp-pro/src/services/idCard.js', import.meta.url), 'utf8');
+  assert.match(src, /schoolLogoFor\(settings\)/);
+  assert.match(src, /width: 17mm; height: 22mm; object-fit: cover; object-position: center top/);
+  assert.match(src, /Naigaon \(Bhikapur\), Sawangi/);
 });

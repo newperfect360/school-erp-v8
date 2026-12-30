@@ -16,3 +16,7 @@ test('school marksheet: trust on top, school header, no board branding', () => {
 test('marks in words + subject codes logic present', () => {
   assert.match(src, /marksInWords/); assert.match(src, /subjectCode/); assert.match(src, /resultGrade/);
 });
+test('marksheet sample structure: index no, seat, dob words, subject names', () => {
+  for (const t of ['SCHOOL INDEX NO.','SEAT NO.','56.09.025','56.01.091','SCIENCE & TECHNOLOGY','HEALTH & PHYSICAL EDUCATION','dobInWords','This is to certify that'])
+    assert.ok(src.includes(t), `missing ${t}`);
+});
