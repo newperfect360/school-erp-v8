@@ -61,6 +61,60 @@ export const audienceLabel = (audience, language = 'mr') => {
   return a.classes.map(c => (language === 'mr' ? `इयत्ता ${c}` : `Class ${c}`)).join(', ');
 };
 
+// Staff always receive activity photos too — Headmaster, every teacher and
+// non-teaching staff — whatever the parent audience is. Staff records live
+// in the teachers collection (kind teacher/staff; other kinds there are
+// registers like staff_attendance and never recipients). UDISE imports carry
+// masked mobiles only, so a staff member without a filled mobile/WhatsApp
+// number is reported as missing, never guessed from the masked value.
+const inactiveStaffStatuses = ['Archived', 'Inactive', 'Left', 'Retired', 'Transferred', 'Suspended', 'School Left'];
+export const isActiveStaff = s => !!s && !s.archivedAt && s.active !== false
+  && !inactiveStaffStatuses.includes(s.status)
+  && ['', 'teacher', 'staff'].includes(String(s.kind || ''));
+
+export const isHeadmaster = s => /headmaster|principal|मुख्याध्यापक/i.test(`${s?.designation || ''} ${s?.role || ''}`);
+
+// The one staff number a message goes to: WhatsApp field preferred.
+export function staffContactOf(s) {
+  if (!s) return null;
+  for (const [id, value] of [['whatsapp', s.whatsapp], ['whatsapp', s.whatsappMobile], ['mobile', s.mobile]]) {
+    const mobile = normalizeMobile(value);
+    if (mobile) return { id, mobile };
+  }
+  return null;
+}
+
+// All active staff with a usable number, one message per number (two staff
+// sharing a number receive the photos once). Headmaster first, then by name,
+// so server-side slicing of this list is stable between batches.
+export function selectStaffRecipients(staff) {
+  const active = (staff || []).filter(isActiveStaff)
+    .sort((a, b) => (isHeadmaster(b) - isHeadmaster(a))
+      || String(a.name || '').localeCompare(String(b.name || ''))
+      || String(a.id || '').localeCompare(String(b.id || '')));
+  const byMobile = new Map(), missing = [];
+  for (const s of active) {
+    const contact = staffContactOf(s);
+    if (!contact) {
+      missing.push({ id: s.id, name: s.name || '', designation: s.designation || '', staffType: s.staffType || '' });
+      continue;
+    }
+    const existing = byMobile.get(contact.mobile);
+    if (existing) { existing.staffIds.push(s.id); existing.staffNames.push(s.name || ''); }
+    else byMobile.set(contact.mobile, {
+      recipientType: 'staff', mobile: contact.mobile, contactType: contact.id,
+      staffId: s.id, staffName: s.name || '', designation: s.designation || '', staffType: s.staffType || '',
+      headmaster: isHeadmaster(s), staffIds: [s.id], staffNames: [s.name || ''],
+    });
+  }
+  const recipients = [...byMobile.values()];
+  return {
+    recipients, recipientCount: recipients.length, staffTotal: active.length,
+    missing, missingCount: missing.length,
+    sharedNumberStaff: active.length - missing.length - recipients.length,
+  };
+}
+
 // Recipients for an audience: active students in the audience, one message
 // per parent number. Siblings sharing a number receive the photos once; the
 // representative student (first seen) carries the log record.
@@ -77,7 +131,7 @@ export function selectRecipients(students, audience) {
       if (!existing.classes.includes(String(s.className))) existing.classes.push(String(s.className));
     } else {
       byMobile.set(contact.mobile, {
-        mobile: contact.mobile, parentName: contact.name, contactType: contact.id,
+        recipientType: 'parent', mobile: contact.mobile, parentName: contact.name, contactType: contact.id,
         studentId: s.id, studentName: s.student_name_mr || s.name || '', className: String(s.className ?? ''), division: s.division || '',
         studentIds: [s.id], classes: [String(s.className ?? '')],
       });
@@ -91,6 +145,37 @@ export function selectRecipients(students, audience) {
     withoutNumberCount: withoutNumber.length,
     withoutNumberIds: withoutNumber.map(s => s.id),
     sharedNumberStudents: inAudience.length - withoutNumber.length - recipients.length,
+  };
+}
+
+// Everyone who receives an activity: parents of the chosen audience PLUS all
+// active staff, deduped across both by number — a teacher who is also a
+// parent in the audience gets each photo once. The parent record carries the
+// log for a shared number, marked recipientTypes ['parent', 'staff'].
+export function selectActivityRecipients(students, staff, audience) {
+  const parents = selectRecipients(students, audience);
+  const staffSelection = selectStaffRecipients(staff);
+  const byMobile = new Map();
+  for (const r of parents.recipients) byMobile.set(r.mobile, { ...r, recipientTypes: ['parent'] });
+  let sharedParentStaff = 0;
+  for (const r of staffSelection.recipients) {
+    const existing = byMobile.get(r.mobile);
+    if (existing) {
+      sharedParentStaff += 1;
+      existing.recipientTypes.push('staff');
+      existing.staffId = r.staffId; existing.staffName = r.staffName; existing.designation = r.designation;
+    } else byMobile.set(r.mobile, { ...r, recipientTypes: ['staff'] });
+  }
+  const recipients = [...byMobile.values()];
+  return {
+    recipients, recipientCount: recipients.length,
+    parents, parentCount: parents.recipientCount,
+    staff: staffSelection, staffCount: staffSelection.recipientCount,
+    staffMissing: staffSelection.missing, staffMissingCount: staffSelection.missingCount,
+    sharedParentStaff,
+    audienceStudents: parents.audienceStudents,
+    withoutNumberCount: parents.withoutNumberCount,
+    sharedNumberStudents: parents.sharedNumberStudents,
   };
 }
 
@@ -166,7 +251,7 @@ export const activityStatusLabel = (status, language = 'mr') => ({
   draft: ['Draft', 'मसुदा'],
   sending: ['Sending…', 'पाठवत आहे…'],
   queued: ['Queued — WhatsApp not set up yet', 'रांगेत आहे — WhatsApp अजून सेट नाही'],
-  sent: ['Sent to parents', 'पालकांना पाठवले'],
+  sent: ['Sent to parents & staff', 'पालक व कर्मचाऱ्यांना पाठवले'],
   partial: ['Partly sent — retry pending', 'काही पाठवले — उरलेले पुन्हा प्रयत्न करा'],
   failed: ['Failed — retry', 'अयशस्वी — पुन्हा प्रयत्न करा'],
 }[status] || [status, status])[language === 'mr' ? 1 : 0];

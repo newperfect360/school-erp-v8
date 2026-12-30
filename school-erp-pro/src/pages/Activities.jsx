@@ -10,20 +10,23 @@ import { smallImage } from '../services/smallImage';
 import { activitySendAvailable, activitySummary, activityWhatsAppStatus, sendActivityPhotos } from '../services/activitySend';
 import {
   ACTIVITY_CLASSES, MAX_ACTIVITY_PHOTOS, activityCaption, activityStatus, activityStatusLabel,
-  audienceLabel, normalizeAudience, selectRecipients, showDate, validateActivityInput,
+  audienceLabel, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
 } from '../../../shared/activityPhotos.js';
 import './Activities.css';
 
 // Daily program/activity photos. Flow: fill title/date/caption, choose the
-// audience (whole school or classes 8-12), then upload JPG photos — as soon
-// as the upload completes the photos go to those parents automatically.
-// There is deliberately no separate Send button; only a retry for
-// queued/failed messages in the history below.
+// parent audience (whole school or classes 8-12), then upload JPG photos —
+// as soon as the upload completes the photos go automatically to those
+// parents AND always to the Headmaster, all teachers and non-teaching staff
+// (whatever the parent audience). There is deliberately no separate Send
+// button; only a retry for queued/failed messages in the history below.
 export default function Activities({ settings = {} }) {
   const { t, language } = useLanguage();
   const actor = useContext(CommunicationSession);
   const admin = ['Super Admin', 'Admin'].includes(actor?.role);
   const [students] = useSharedRecords('students', 'erp_pro_students');
+  const [teachers] = useSharedRecords('teachers', 'erp_pro_teachers');
+  const [staffRegister] = useSharedRecords('teachers', 'erp_pro_staff', { kind: 'staff' });
   const [activities, saveActivities, activitiesConnection] = useSharedRecords('settings', 'erp_pro_activities', { kind: 'activity' });
   const [photos, savePhotos] = useSharedRecords('settings', 'erp_pro_activity_photos', { kind: 'activity_photo' });
   const [form, setForm] = useState({ title: '', date: localDate(), description: '' });
@@ -40,7 +43,8 @@ export default function Activities({ settings = {} }) {
   useEffect(() => { let live = true; activityWhatsAppStatus().then(value => live && setWhatsapp(value)); return () => { live = false; }; }, []);
 
   const audience = useMemo(() => normalizeAudience({ wholeSchool, classes }), [wholeSchool, classes]);
-  const preview = useMemo(() => selectRecipients(students, audience), [students, audience]);
+  const staffRows = useMemo(() => [...teachers, ...staffRegister], [teachers, staffRegister]);
+  const preview = useMemo(() => selectActivityRecipients(students, staffRows, audience), [students, staffRows, audience]);
   const schoolName = settings.schoolName || '';
   const photosById = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   const history = [...activities].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 30);
@@ -55,26 +59,33 @@ export default function Activities({ settings = {} }) {
     return saveActivitiesRef.current(rows.map(a => a.id === id ? { ...a, ...patch } : a));
   }
 
-  async function dispatch(activity, recipientIds) {
-    // Automatic dispatch right after upload (and for manual retry). When
-    // WhatsApp is not configured the server queues every message with a
-    // clear reason; in local/demo mode nothing leaves this device.
-    if (!recipientIds.length) return { counts: { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: 0, total: 0 }, mode: 'none', queueReason: t('No parent numbers for this audience yet.', 'या गटासाठी पालकांचे क्रमांक अजून नाहीत.') };
+  async function dispatch(activity, plan) {
+    // Automatic dispatch right after upload (and for manual retry). Parents
+    // of the audience plus all staff. When WhatsApp is not configured the
+    // server queues every message with a clear reason; in local/demo mode
+    // nothing leaves this device.
+    if (!plan.totalRecipients) return { counts: { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: 0, total: 0 }, mode: 'none', queueReason: t('No parent or staff numbers yet.', 'पालक किंवा कर्मचाऱ्यांचे क्रमांक अजून नाहीत.') };
     if (!activitySendAvailable) {
-      const counts = { sent: 0, queued: recipientIds.length * activity.photoCount, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: 0, total: recipientIds.length * activity.photoCount };
+      const counts = { sent: 0, queued: plan.totalRecipients * activity.photoCount, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: 0, total: plan.totalRecipients * activity.photoCount };
       return { counts, mode: 'queued', queueReason: t('Demo/local mode — WhatsApp is not connected here.', 'Demo/local mode — येथे WhatsApp जोडलेले नाही.') };
     }
     return sendActivityPhotos({
-      activityId: activity.id, photoCount: activity.photoCount, studentIds: recipientIds, schoolName,
+      activityId: activity.id, photoCount: activity.photoCount, studentIds: plan.studentIds, staffCount: plan.staffCount, schoolName,
       onProgress: p => setProgress({ activityId: activity.id, stage: p.mode === 'queued' ? 'queueing' : 'sending', done: p.done, total: p.total, counts: p.counts }),
     });
   }
 
-  async function finishDispatch(activity, recipientIds) {
+  const planOf = selection => ({
+    studentIds: selection.parents.recipients.map(r => r.studentId),
+    staffCount: selection.staffCount,
+    totalRecipients: selection.recipientCount,
+  });
+
+  async function finishDispatch(activity, plan) {
     try {
-      const { counts, mode, queueReason } = await dispatch(activity, recipientIds);
+      const { counts, mode, queueReason } = await dispatch(activity, plan);
       const status = activityStatus(counts);
-      const saved = await updateActivity(activity.id, { status, sendCounts: counts, sendMode: mode, sendNote: queueReason || '', recipientCount: recipientIds.length, lastAttemptAt: new Date().toISOString() });
+      const saved = await updateActivity(activity.id, { status, sendCounts: counts, sendMode: mode, sendNote: queueReason || '', recipientCount: plan.totalRecipients, parentRecipientCount: plan.studentIds.length, staffRecipientCount: plan.staffCount, lastAttemptAt: new Date().toISOString() });
       setProgress({ activityId: activity.id, stage: 'done', counts, mode });
       notify(activitySummary(counts, mode) + (saved ? '' : ' ' + t('Counts could not be saved to history; per-parent logs are saved.', 'संख्या इतिहासात जतन झाली नाही; पालकनिहाय नोंदी जतन आहेत.')));
       return true;
@@ -97,9 +108,12 @@ export default function Activities({ settings = {} }) {
     if (bad) return notify(t('Choose JPG photos under 15 MB each.', 'प्रत्येकी 15 MB पेक्षा लहान JPG फोटो निवडा.'));
     const messages = preview.recipientCount * files.length;
     const queuedNote = whatsapp?.activityReady ? '' : `\n${t('WhatsApp is not set up yet, so messages will stay queued (not sent) until it is configured.', 'WhatsApp अजून सेट नाही, त्यामुळे संदेश रांगेत राहतील (पाठवले जाणार नाहीत). सेट झाल्यावर पुन्हा प्रयत्न करा.')}`;
+    const missingNote = preview.staffMissingCount
+      ? `\n${t(`Staff without a number (will not receive): ${preview.staffMissing.map(s => s.name).join(', ')}. Fill numbers on the Teachers page.`, `क्रमांक नसलेले कर्मचारी (फोटो जाणार नाहीत): ${preview.staffMissing.map(s => s.name).join(', ')}. शिक्षक पानावर क्रमांक भरा.`)}`
+      : '';
     const ask = language === 'mr'
-      ? `${files.length} फोटो अपलोड झाल्यावर आपोआप ${audienceLabel(audience, 'mr')}च्या ${preview.recipientCount} पालकांना जातील (एकूण ${messages} फोटो संदेश).${queuedNote}\nअपलोड करू का?`
-      : `After upload, ${files.length} photo(s) will automatically go to ${preview.recipientCount} parents (${audienceLabel(audience, 'en')}, ${messages} photo messages).${queuedNote}\nUpload now?`;
+      ? `${files.length} फोटो अपलोड झाल्यावर आपोआप ${audienceLabel(audience, 'mr')}च्या ${preview.parentCount} पालकांना आणि मुख्याध्यापक व सर्व ${preview.staffCount} कर्मचाऱ्यांना जातील (एकूण ${messages} फोटो संदेश).${missingNote}${queuedNote}\nअपलोड करू का?`
+      : `After upload, ${files.length} photo(s) will automatically go to ${preview.parentCount} parents (${audienceLabel(audience, 'en')}) and to the Headmaster and all ${preview.staffCount} staff (${messages} photo messages).${missingNote}${queuedNote}\nUpload now?`;
     if (!window.confirm(ask)) return;
 
     setBusy('upload');
@@ -117,7 +131,9 @@ export default function Activities({ settings = {} }) {
         id: activityId, title: form.title.trim(), date: form.date, description: form.description.trim(),
         wholeSchool: audience.wholeSchool, classes: audience.classes,
         photoIds: photoRows.map(p => p.id), photoCount: photoRows.length,
-        recipientCount: preview.recipientCount, audienceStudentCount: preview.audienceStudents, withoutNumberCount: preview.withoutNumberCount,
+        recipientCount: preview.recipientCount, parentRecipientCount: preview.parentCount, staffRecipientCount: preview.staffCount,
+        staffMissingCount: preview.staffMissingCount, staffMissingNames: preview.staffMissing.map(s => s.name).filter(Boolean),
+        audienceStudentCount: preview.audienceStudents, withoutNumberCount: preview.withoutNumberCount,
         status: 'sending', sendCounts: { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: messages, total: messages },
         createdAt: new Date().toISOString(), createdBy: actor?.uid || 'local-review',
       };
@@ -127,8 +143,8 @@ export default function Activities({ settings = {} }) {
       }
       setForm({ title: '', date: localDate(), description: '' });
       // Upload complete -> send/queue automatically, no extra button.
-      setProgress({ activityId, stage: whatsapp?.activityReady ? 'sending' : 'queueing', done: 0, total: preview.recipientCount });
-      await finishDispatch(activity, preview.recipients.map(r => r.studentId));
+      setProgress({ activityId, stage: whatsapp?.activityReady ? 'sending' : 'queueing', done: 0, total: preview.parentCount + preview.staffCount });
+      await finishDispatch(activity, planOf(preview));
     } catch (error) {
       setProgress(null);
       notify(error.message);
@@ -137,11 +153,11 @@ export default function Activities({ settings = {} }) {
 
   async function retry(activity) {
     if (busy) return;
-    const current = selectRecipients(students, activity);
-    if (!current.recipientCount) return notify(t('No parent numbers for this audience yet. Add mobile/WhatsApp numbers in Student Master.', 'या गटासाठी पालकांचे क्रमांक नाहीत. विद्यार्थी मास्टरमध्ये मोबाइल/WhatsApp क्रमांक भरा.'));
+    const current = selectActivityRecipients(students, staffRows, activity);
+    if (!current.recipientCount) return notify(t('No parent or staff numbers yet. Add mobile/WhatsApp numbers in Student Master and on the Teachers page.', 'पालक किंवा कर्मचाऱ्यांचे क्रमांक नाहीत. विद्यार्थी मास्टरमध्ये व शिक्षक पानावर मोबाइल/WhatsApp क्रमांक भरा.'));
     setBusy(activity.id);
-    setProgress({ activityId: activity.id, stage: 'sending', done: 0, total: current.recipientCount });
-    try { await finishDispatch(activity, current.recipients.map(r => r.studentId)); }
+    setProgress({ activityId: activity.id, stage: 'sending', done: 0, total: current.parentCount + current.staffCount });
+    try { await finishDispatch(activity, planOf(current)); }
     finally { setBusy(''); }
   }
 
@@ -159,8 +175,8 @@ export default function Activities({ settings = {} }) {
   const stageText = p => ({
     compressing: t(`Preparing photos… ${p.done}/${p.total}`, `फोटो तयार होत आहेत… ${p.done}/${p.total}`),
     saving: t('Saving photos…', 'फोटो जतन होत आहेत…'),
-    sending: t(`Sending to parents automatically… ${p.done ?? 0}/${p.total ?? ''}`, `पालकांना आपोआप पाठवत आहे… ${p.done ?? 0}/${p.total ?? ''}`),
-    queueing: t(`Queueing for parents… ${p.done ?? 0}/${p.total ?? ''}`, `पालकांसाठी रांगेत ठेवत आहे… ${p.done ?? 0}/${p.total ?? ''}`),
+    sending: t(`Sending to parents & staff automatically… ${p.done ?? 0}/${p.total ?? ''}`, `पालक व कर्मचाऱ्यांना आपोआप पाठवत आहे… ${p.done ?? 0}/${p.total ?? ''}`),
+    queueing: t(`Queueing for parents & staff… ${p.done ?? 0}/${p.total ?? ''}`, `पालक व कर्मचाऱ्यांसाठी रांगेत ठेवत आहे… ${p.done ?? 0}/${p.total ?? ''}`),
     done: activitySummary(p.counts || {}, p.mode),
     error: t('Sending stopped midway. Use Retry below.', 'पाठवणे मध्येच थांबले. खाली पुन्हा प्रयत्न करा.'),
   })[p.stage] || '';
@@ -177,8 +193,8 @@ export default function Activities({ settings = {} }) {
   return <div className="core-page activities-page">
     <PageHeading
       eyebrow={t('SCHOOL LIFE', 'शालेय जीवन')}
-      title={t('Activity photos for parents', 'पालकांसाठी उपक्रम फोटो')}
-      description={t('Upload daily program photos; they go to the chosen parents on WhatsApp automatically after upload.', 'रोजच्या कार्यक्रमाचे फोटो अपलोड करा; अपलोड झाल्यावर ते निवडलेल्या पालकांना WhatsApp वर आपोआप जातील.')}
+      title={t('Activity photos for parents & staff', 'पालक व कर्मचाऱ्यांसाठी उपक्रम फोटो')}
+      description={t('Upload daily program photos; after upload they go on WhatsApp automatically to the chosen parents and always to the Headmaster, all teachers and non-teaching staff.', 'रोजच्या कार्यक्रमाचे फोटो अपलोड करा; अपलोड झाल्यावर ते निवडलेल्या पालकांना आणि नेहमी मुख्याध्यापक, सर्व शिक्षक व शिक्षकेतर कर्मचाऱ्यांना WhatsApp वर आपोआप जातील.')}
     />
 
     <section className={`school-panel auto-panel ${whatsapp?.activityReady ? 'is-on' : ''}`}>
@@ -199,7 +215,7 @@ export default function Activities({ settings = {} }) {
       <label className="message-text">{t('Description / caption', 'वर्णन / मजकूर')}<textarea aria-label="Activity description" rows={3} value={form.description} placeholder={t('What happened in the program?', 'कार्यक्रमात काय झाले?')} onChange={e => setForm({ ...form, description: e.target.value })} disabled={!!busy} /></label>
 
       <fieldset className="activity-audience">
-        <legend>{t('Send photos to', 'फोटो कोणाला पाठवायचे')}</legend>
+        <legend>{t('Parent audience (Headmaster and all staff always receive photos too)', 'पालकांचा गट (मुख्याध्यापक व सर्व कर्मचाऱ्यांना फोटो नेहमी जातील)')}</legend>
         <label><input type="radio" name="activity-audience" checked={wholeSchool} onChange={() => setWholeSchool(true)} disabled={!!busy} />{t('Whole school', 'संपूर्ण शाळा')}</label>
         <label><input type="radio" name="activity-audience" checked={!wholeSchool} onChange={() => setWholeSchool(false)} disabled={!!busy} />{t('Selected classes', 'निवडक इयत्ता')}</label>
         <div className="activity-classes">
@@ -208,13 +224,18 @@ export default function Activities({ settings = {} }) {
       </fieldset>
 
       <div className="activity-preview" role="status">
-        <p><strong>{t('Parents who will receive photos', 'फोटो मिळणारे पालक')}: {preview.recipientCount}</strong>
+        <p><strong>{t('Parents who will receive photos', 'फोटो मिळणारे पालक')}: {preview.parentCount}</strong>
+          {' · '}<strong>{t('Staff who will receive photos (Headmaster, teachers, non-teaching — always)', 'फोटो मिळणारे कर्मचारी (मुख्याध्यापक, शिक्षक, शिक्षकेतर — नेहमी)')}: {preview.staffCount}</strong>
           {' · '}{t('Students in audience', 'गटातील विद्यार्थी')}: {preview.audienceStudents}
           {preview.withoutNumberCount > 0 && <> · <b className="no-number">{t('Without a valid parent number', 'वैध पालक क्रमांक नाही')}: {preview.withoutNumberCount}</b></>}
           {preview.sharedNumberStudents > 0 && <> · {t('Siblings on one number (sent once)', 'एकाच क्रमांकावर भावंडे (एकदाच जाईल)')}: {preview.sharedNumberStudents}</>}
+          {preview.sharedParentStaff > 0 && <> · {t('Staff who are also parents here (sent once)', 'पालकही असलेले कर्मचारी (एकदाच जाईल)')}: {preview.sharedParentStaff}</>}
         </p>
+        {preview.staffMissingCount > 0 && <p className="activity-staff-missing"><b className="no-number">{t('Staff without a mobile/WhatsApp number — photos will not reach them', 'मोबाईल/WhatsApp क्रमांक नसलेले कर्मचारी — फोटो त्यांना जाणार नाहीत')} ({preview.staffMissingCount}):</b>{' '}
+          {preview.staffMissing.map(s => s.designation ? `${s.name} (${s.designation})` : s.name).join(', ')}
+          {' — '}{t('fill their numbers on the Teachers page, then use Retry.', 'शिक्षक पानावर त्यांचे क्रमांक भरा, मग पुन्हा प्रयत्न करा.')}</p>}
         <p className="message-sample"><b>{t('Caption preview', 'मजकूर पूर्वावलोकन')}:</b> {activityCaption({ schoolName, title: form.title || t('Program title', 'कार्यक्रमाचे शीर्षक'), date: form.date, description: form.description })}</p>
-        <p className="activity-auto-note"><Icon name="spark" size={15} /> {t('After upload, photos go to parents automatically — no separate Send button.', 'Upload झाल्यावर फोटो आपोआप पालकांना जातील — वेगळे Send बटण नाही.')}</p>
+        <p className="activity-auto-note"><Icon name="spark" size={15} /> {t('After upload, photos go to parents and all staff automatically — no separate Send button.', 'Upload झाल्यावर फोटो आपोआप पालक व सर्व कर्मचाऱ्यांना जातील — वेगळे Send बटण नाही.')}</p>
       </div>
 
       <label className="school-button activity-upload">
@@ -244,8 +265,12 @@ export default function Activities({ settings = {} }) {
           </div>
           <div className="activity-card-body">
             <strong>{activity.title}</strong>
-            <p>{showDate(activity.date)} · {audienceLabel(activity, language)} · {activity.photoCount} {t('photos', 'फोटो')} · {activity.recipientCount ?? 0} {t('parents', 'पालक')}
-              {activity.withoutNumberCount > 0 && <> · {t('without number', 'क्रमांक नाही')}: {activity.withoutNumberCount}</>}</p>
+            <p>{showDate(activity.date)} · {audienceLabel(activity, language)} · {activity.photoCount} {t('photos', 'फोटो')}
+              {activity.parentRecipientCount != null
+                ? <> · {activity.parentRecipientCount} {t('parents', 'पालक')} · {activity.staffRecipientCount ?? 0} {t('staff', 'कर्मचारी')}</>
+                : <> · {activity.recipientCount ?? 0} {t('parents', 'पालक')}</>}
+              {activity.withoutNumberCount > 0 && <> · {t('parents without number', 'क्रमांक नसलेले पालक')}: {activity.withoutNumberCount}</>}
+              {activity.staffMissingCount > 0 && <> · {t('staff without number', 'क्रमांक नसलेले कर्मचारी')}: {(activity.staffMissingNames || []).join(', ') || activity.staffMissingCount}</>}</p>
             {activity.description && <p>{activity.description}</p>}
             <p><span className={`school-status activity-status-${status}`}>{activityStatusLabel(status, language)}</span>{countsLine(counts) && <> · {countsLine(counts)}</>}</p>
             {activity.sendNote && status !== 'sent' && <p className="activity-note">{activity.sendNote}</p>}
@@ -255,7 +280,7 @@ export default function Activities({ settings = {} }) {
             </div>}
           </div>
         </article>;
-      })}</div> : <EmptyState icon="spark" title={t('No activities yet', 'अद्याप उपक्रम नाहीत')} description={t('Upload the first program photos above; they will reach parents automatically.', 'वर पहिल्या कार्यक्रमाचे फोटो अपलोड करा; ते पालकांना आपोआप जातील.')} />}
+      })}</div> : <EmptyState icon="spark" title={t('No activities yet', 'अद्याप उपक्रम नाहीत')} description={t('Upload the first program photos above; they will reach parents and staff automatically.', 'वर पहिल्या कार्यक्रमाचे फोटो अपलोड करा; ते पालक व कर्मचाऱ्यांना आपोआप जातील.')} />}
     </section>
   </div>;
 }

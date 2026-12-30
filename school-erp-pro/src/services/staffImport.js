@@ -8,7 +8,7 @@ export const staffFields = [
   "employeeId", "udiseTeacherCode", "stateStaffCode", "staffType", "name", "designation",
   "subject", "appointedForSubject", "appointedLevel", "classTaught", "classTeacher",
   "gender", "dobYear", "category", "qualification", "degree", "professionalQualification",
-  "mobile", "mobileMasked", "email", "natureOfAppointment", "joiningDate",
+  "mobile", "whatsapp", "mobileMasked", "email", "natureOfAppointment", "joiningDate",
   "serviceJoiningDate", "languages", "address",
 ];
 
@@ -17,6 +17,7 @@ const aliases = {
   designation: ["designation", "post", "postname", "पद"],
   subject: ["subject", "subjects", "विषय"],
   mobile: ["mobile", "mobileno", "मोबाईल"],
+  whatsapp: ["whatsapp", "whatsappno", "whatsappnumber"],
   email: ["email", "emailid"],
   joiningDate: ["joiningdate", "dojpresentschool"],
   udiseTeacherCode: ["udiseteachercode", "staffnationalcode"],
@@ -40,6 +41,10 @@ export function normalizeStaffRow(row) {
     staff.mobile = "";
   } else if (staff.mobile) {
     staff.mobile = staff.mobile.replace(/\D/g, "").slice(-10);
+  }
+  if (staff.whatsapp) {
+    const digits = staff.whatsapp.replace(/\D/g, "").slice(-10);
+    staff.whatsapp = /^[6-9]\d{9}$/.test(digits) ? digits : "";
   }
   return staff;
 }

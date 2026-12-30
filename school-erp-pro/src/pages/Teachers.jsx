@@ -4,8 +4,12 @@ import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
 import {parseStaffFile,mergeStaff} from '../services/staffImport';
 import { useLanguage } from "../design/language";
+import { normalizeMobile, staffContactOf } from "../../../shared/activityPhotos.js";
 
-const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',email:'',address:'',photo:''};
+const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:''};
+// Activity photos go to every staff member on WhatsApp, so mobile/WhatsApp
+// must be real 10-digit Indian numbers (UDISE imports only have masked ones).
+const tenDigit = value => normalizeMobile(value) ? normalizeMobile(value).slice(3) : '';
 
 export default function Teachers() {
   const { t } = useLanguage();
@@ -37,9 +41,11 @@ export default function Teachers() {
   const saveTeacher = async () => {
     if (imageLoading) { notify("फोटो तयार होत आहे. क्षणभर थांबा."); return; }
     if (!form.name.trim()) { notify("शिक्षक नाव भरा"); return; }
-    if (form.mobile && !/^\d{10}$/.test(form.mobile)) { notify("मोबाईल नंबर 10 अंकांचा असावा"); return; }
+    if (form.mobile && !tenDigit(form.mobile)) { notify("मोबाईल नंबर 10 अंकांचा असावा (6-9 ने सुरू होणारा)"); return; }
+    if (form.whatsapp && !tenDigit(form.whatsapp)) { notify("WhatsApp नंबर 10 अंकांचा असावा (6-9 ने सुरू होणारा)"); return; }
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { notify("Email चुकीचा आहे"); return; }
-    if (!await setTeachers(form.id ? teachers.map(row=>row.id===form.id?{...row,...form}:row) : [...teachers, { ...form, id: crypto.randomUUID() }])) return;
+    const record = { ...form, mobile: tenDigit(form.mobile), whatsapp: tenDigit(form.whatsapp) };
+    if (!await setTeachers(form.id ? teachers.map(row=>row.id===form.id?{...row,...record}:row) : [...teachers, { ...record, id: crypto.randomUUID() }])) return;
 
     setForm(blankForm);
 
@@ -82,6 +88,7 @@ export default function Teachers() {
   };
 
   const visibleTeachers = teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
+  const missingNumberCount = teachers.filter(row=>!staffContactOf(row)).length;
 
   return (
     <div className="page module-page">
@@ -109,7 +116,9 @@ export default function Teachers() {
 
           <label>{t("UDISE Teacher Code", "UDISE शिक्षक कोड")}<input name="udiseTeacherCode" value={form.udiseTeacherCode||''} onChange={handleChange} /></label>
 
-          <label>मोबाईल<input type="tel" inputMode="numeric" name="mobile" value={form.mobile} onChange={handleChange} /></label>
+          <label>मोबाईल<input type="tel" inputMode="numeric" name="mobile" value={form.mobile||''} onChange={handleChange} placeholder="10 अंकी क्रमांक" /></label>
+
+          <label>WhatsApp<input type="tel" inputMode="numeric" name="whatsapp" value={form.whatsapp||''} onChange={handleChange} placeholder={t("10-digit; activity photos go here", "10 अंकी; उपक्रम फोटो यावर जातील")} /></label>
 
           <label>Email<input type="email" name="email" value={form.email} onChange={handleChange} /></label>
 
@@ -134,7 +143,9 @@ export default function Teachers() {
       <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,...row})=>row),'teachers.xlsx')}>Export Excel</button>
 
 
-      <p role="status">{connection.status}</p><h3 className="list-heading">जतन केलेल्या नोंदी <span>{teachers.length}</span></h3>{teachers.length === 0 ? <div className="empty-state"><strong>अद्याप नोंदी नाहीत</strong><span>वरील form वापरून पहिली नोंद तयार करा.</span></div> : !visibleTeachers.length && <div className="empty-state"><strong>{t("No staff match your search", "शोधाशी जुळणाऱ्या नोंदी नाहीत")}</strong><span>{t("Clear the search to see every record.", "सर्व नोंदी पाहण्यासाठी शोध काढा.")}</span><button onClick={()=>setQuery('')}>{t("Clear search", "शोध काढा")}</button></div>}
+      <p role="status">{connection.status}</p>
+      {missingNumberCount > 0 && <p role="alert">{t(`${missingNumberCount} staff have no mobile/WhatsApp number yet — activity photos cannot reach them. Edit each record and fill the 10-digit number.`, `${missingNumberCount} कर्मचाऱ्यांचा मोबाईल/WhatsApp क्रमांक अजून भरलेला नाही — उपक्रम फोटो त्यांना जाणार नाहीत. प्रत्येक नोंद Edit करून 10 अंकी क्रमांक भरा.`)}</p>}
+      <h3 className="list-heading">जतन केलेल्या नोंदी <span>{teachers.length}</span></h3>{teachers.length === 0 ? <div className="empty-state"><strong>अद्याप नोंदी नाहीत</strong><span>वरील form वापरून पहिली नोंद तयार करा.</span></div> : !visibleTeachers.length && <div className="empty-state"><strong>{t("No staff match your search", "शोधाशी जुळणाऱ्या नोंदी नाहीत")}</strong><span>{t("Clear the search to see every record.", "सर्व नोंदी पाहण्यासाठी शोध काढा.")}</span><button onClick={()=>setQuery('')}>{t("Clear search", "शोध काढा")}</button></div>}
 
       {!!visibleTeachers.length && <div className="table-scroll"><table>
         <thead>
@@ -146,25 +157,27 @@ export default function Teachers() {
             <th>वर्गशिक्षक</th>
             <th>पात्रता</th>
             <th>मोबाईल</th>
+            <th>WhatsApp</th>
             <th>Email</th>
             <th>Actions</th>
           </tr>
         </thead>
 
         <tbody>
-          {visibleTeachers.map((t) => (
-            <tr key={t.id}>
+          {visibleTeachers.map((row) => (
+            <tr key={row.id}>
               <td>
-                {t.photo ? <img src={t.photo} alt={t.name} width="50" height="60" /> : "-"}
+                {row.photo ? <img src={row.photo} alt={row.name} width="50" height="60" /> : "-"}
               </td>
-              <td>{t.name}</td>
-              <td>{t.designation}</td>
-              <td>{t.subject}</td>
-              <td>{t.classTeacher||'-'}</td>
-              <td>{[t.qualification,t.degree,t.professionalQualification].filter(Boolean).join(' · ')}</td>
-              <td>{t.mobile}</td>
-              <td>{t.email}</td>
-              <td><button onClick={()=>{setForm({...t});formRef.current?.scrollIntoView({behavior:"smooth",block:"start"});}}>Edit</button><button onClick={async()=>{if(window.confirm(`Delete teacher ${t.name}? Related historical records will be retained.`)){if(await setTeachers(teachers.filter(row=>row.id!==t.id)) && form.id===t.id)setForm(blankForm);}}}>Delete</button></td>
+              <td>{row.name}</td>
+              <td>{row.designation}</td>
+              <td>{row.subject}</td>
+              <td>{row.classTeacher||'-'}</td>
+              <td>{[row.qualification,row.degree,row.professionalQualification].filter(Boolean).join(' · ')}</td>
+              <td>{row.mobile || (row.mobileMasked ? `${row.mobileMasked} (${t("masked", "झाकलेला")})` : '-')}</td>
+              <td>{row.whatsapp || (staffContactOf(row) ? '-' : <b className="no-number">{t("Number missing", "क्रमांक नाही")}</b>)}</td>
+              <td>{row.email}</td>
+              <td><button onClick={()=>{setForm({...blankForm,...row});formRef.current?.scrollIntoView({behavior:"smooth",block:"start"});}}>Edit</button><button onClick={async()=>{if(window.confirm(`Delete teacher ${row.name}? Related historical records will be retained.`)){if(await setTeachers(teachers.filter(other=>other.id!==row.id)) && form.id===row.id)setForm(blankForm);}}}>Delete</button></td>
             </tr>
           ))}
         </tbody>

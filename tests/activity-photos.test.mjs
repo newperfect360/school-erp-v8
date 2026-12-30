@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import handler from '../api/activity-photos.js';
 import {
   activityCaption, activityStatus, activityTemplateValues, normalizeAudience,
-  parentContactOf, selectRecipients, statusCounts, validateActivityInput,
+  parentContactOf, selectActivityRecipients, selectRecipients, selectStaffRecipients,
+  staffContactOf, statusCounts, validateActivityInput,
 } from '../shared/activityPhotos.js';
 
 const students = [
@@ -32,6 +33,41 @@ test('recipient selection: audience, dedupe by number, missing numbers, inactive
   assert.deepEqual(normalizeAudience({ wholeSchool: false, classes: ['10', '9', '9', '7', 'x'] }), { wholeSchool: false, classes: ['9', '10'] });
   assert.equal(parentContactOf({ fatherMobile: 'bad', motherMobile: '9876543210', primaryNotificationContact: 'mother' }).id, 'mother');
   assert.equal(parentContactOf({ mobile: '123' }), null);
+});
+
+const staff = [
+  { id: 'hm', kind: 'teacher', name: 'A Head', designation: 'Headmaster', staffType: 'Teaching', whatsapp: '9822000001' },
+  { id: 't1', kind: 'teacher', name: 'B Teacher', designation: 'Teacher', staffType: 'Teaching', mobile: '9876543210' }, // also parent of s1/s2
+  { id: 't2', kind: 'teacher', name: 'C Peon', designation: 'Peon', staffType: 'Non-teaching', whatsapp: '+91 98220 00002' },
+  { id: 't3', kind: 'teacher', name: 'D Missing', designation: 'Teacher', staffType: 'Teaching', mobile: '', mobileMasked: '******0003' },
+  { id: 't4', kind: 'teacher', name: 'E Gone', designation: 'Teacher', mobile: '9822000004', status: 'Archived' },
+  { id: 'att1', kind: 'staff_attendance', name: 'F Register', mobile: '9822000005' },
+];
+
+test('staff always included: headmaster first, missing excluded, parent=staff deduped', () => {
+  const selection = selectStaffRecipients(staff);
+  assert.equal(selection.staffTotal, 4); // archived + attendance register excluded
+  assert.equal(selection.recipientCount, 3);
+  assert.equal(selection.recipients[0].staffId, 'hm');
+  assert.deepEqual(selection.missing.map(s => s.name), ['D Missing']);
+  assert.equal(staffContactOf({ whatsapp: 'bad', mobile: '9822000009' }).id, 'mobile');
+  assert.equal(staffContactOf({ mobileMasked: '******0003' }), null);
+
+  // Class audience: staff still all included, shared parent/staff number once.
+  const class9 = selectActivityRecipients(students, staff, { wholeSchool: false, classes: ['9'] });
+  assert.equal(class9.parentCount, 2);
+  assert.equal(class9.staffCount, 3);
+  assert.equal(class9.recipientCount, 4); // 2 parents + headmaster + peon
+  assert.equal(class9.sharedParentStaff, 1);
+  assert.equal(class9.staffMissingCount, 1);
+  const shared = class9.recipients.find(r => r.mobile === '+919876543210');
+  assert.deepEqual(shared.recipientTypes, ['parent', 'staff']);
+  assert.equal(shared.staffName, 'B Teacher');
+
+  const whole = selectActivityRecipients(students, staff, { wholeSchool: true });
+  assert.equal(whole.parentCount, 3);
+  assert.equal(whole.staffCount, 3);
+  assert.equal(whole.recipientCount, 5);
 });
 
 test('caption starts with the school name; template values and validation', () => {
@@ -82,6 +118,7 @@ function world(t, { role = 'Admin', restrictFirstSender = false } = {}) {
     'students/s2': { class_id: '9:A', data: students[1] },
     'students/s3': { class_id: '10:A', data: students[2] },
     'students/s5': { class_id: '9:A', data: students[4] },
+    ...Object.fromEntries(staff.map(s => [`teachers/${s.id}`, { class_id: '', data: s }])),
   };
   const sent = [], media = [], logs = [];
   const json = (status, body) => new Response(JSON.stringify(body), { status });
@@ -96,7 +133,13 @@ function world(t, { role = 'Admin', restrictFirstSender = false } = {}) {
         if (key.startsWith('communication_logs/')) logs.push(w.update.fields.data.mapValue.fields);
         return json(200, { writeResults: [{ updateTime: 't' }, {}] });
       }
-      const key = decodeURIComponent(url.split('/schools/gbs-school/')[1]), d = docs[key];
+      const path = decodeURIComponent(url.split('/schools/gbs-school/')[1]);
+      if (path.startsWith('teachers?')) { // listDocuments, as store.list calls it
+        const documents = Object.entries(docs).filter(([key]) => key.startsWith('teachers/'))
+          .map(([key, d]) => ({ name: `projects/demo/databases/(default)/documents/schools/gbs-school/${key}`, fields: d.raw || enc(d).mapValue.fields, updateTime: 't' }));
+        return json(200, { documents });
+      }
+      const d = docs[path];
       return d ? json(200, { fields: d.raw || enc(d).mapValue.fields, updateTime: 't' }) : json(404, {});
     }
     assert.equal(init.headers.Authorization, 'Bearer server-secret');
@@ -134,6 +177,40 @@ test('photos go once per parent number as image-header template, school name fir
   assert.equal(w.sent.length, 4); // retry never resends accepted photos
 });
 
+test('staff get photos whatever the class audience; parent=staff number sent once', async t => {
+  const w = world(t);
+  // Activity audience is class 9 only. Client sends parent batch, then a
+  // staff slice offset — staff records/numbers come from the server list,
+  // and a forged client staff list in the body is ignored.
+  const parents = await call({ activityId: 'act1', studentIds: ['s1', 's5'], staff: [{ name: 'Forged', mobile: '9000000000' }] });
+  assert.equal(parents.body.parentRecipients, 2);
+  assert.equal(parents.body.staffTotalRecipients, 3);
+  assert.equal(parents.body.staffMissingCount, 1);
+  assert.deepEqual(parents.body.staffMissingNames, ['D Missing']);
+  assert.equal(w.sent.length, 4);
+
+  const staffCall = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });
+  assert.equal(staffCall.code, 200);
+  assert.equal(staffCall.body.staffRecipients, 3); // headmaster, teacher-parent, peon
+  // Headmaster + peon are new (2 photos each); B Teacher already got them as
+  // a parent on the same number, so those two are 'already', not resent.
+  assert.deepEqual(staffCall.body.counts, { sent: 4, queued: 0, failed: 0, already: 2, skipped: 0, unconfirmed: 0, sending: 0, total: 6 });
+  assert.equal(w.sent.length, 8);
+  assert.ok(!w.sent.some(m => m.body.to === '919000000000')); // forged number never used
+  assert.ok(staffCall.body.results.every(r => r.recipientType === 'staff'));
+  const staffLog = w.logs.find(l => l.recipientType?.stringValue === 'staff');
+  assert.ok(staffLog.staffName.stringValue);
+  assert.equal(staffLog.studentId.stringValue, '');
+  const sharedLog = w.logs.find(l => l.recipientTypes?.arrayValue?.values?.length === 2);
+  assert.ok(sharedLog); // parent log marked parent+staff
+  assert.ok(w.sent.every(m => m.body.template.components[1].parameters[0].text.startsWith('नमुना विद्यालय')));
+
+  const retry = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });
+  assert.equal(retry.body.counts.already, 6);
+  assert.equal(w.sent.length, 8);
+  assert.equal((await call({ activityId: 'act1', studentIds: [], staffOffset: -1 })).code, 400);
+});
+
 test('not configured: queued with reason, never sent; retry after setup sends', async t => {
   const w = world(t);
   delete process.env.WHATSAPP_ACTIVITY_TEMPLATE;
@@ -145,11 +222,17 @@ test('not configured: queued with reason, never sent; retry after setup sends', 
   assert.ok(queued.body.queueReason.includes('template'));
   assert.equal(w.sent.length, 0);
   assert.equal(w.logs.at(-1).status.stringValue, 'Queued');
+  const staffQueued = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });
+  assert.equal(staffQueued.body.counts.queued, 6); // staff queued too, shared number once in logs
+  assert.equal(w.sent.length, 0);
 
   process.env.WHATSAPP_ACTIVITY_TEMPLATE = 'perfectedu_activity';
   const retried = await call({ activityId: 'act1', studentIds: ['s1', 's5'] });
   assert.equal(retried.body.counts.sent, 4);
-  assert.equal(w.sent.length, 4);
+  const staffRetried = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });
+  assert.equal(staffRetried.body.counts.sent, 4);
+  assert.equal(staffRetried.body.counts.already, 2);
+  assert.equal(w.sent.length, 8);
 
   process.env.WHATSAPP_ENABLED = 'false';
   const off = await call({ action: 'status' });
