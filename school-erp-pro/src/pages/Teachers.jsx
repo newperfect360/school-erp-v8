@@ -4,6 +4,7 @@ import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
 import {parseStaffFile,mergeStaff} from '../services/staffImport';
 import { useLanguage } from "../design/language";
+import { withStaffFallback } from "../services/staffFallback";
 import { normalizeMobile, staffContactOf } from "../../../shared/activityPhotos.js";
 
 const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:'',signature:''};
@@ -88,12 +89,13 @@ export default function Teachers() {
     }
   };
 
-  const visibleTeachers = teachers.filter(row=>(typeFilter==='All'||(row.staffType||'Teaching')===typeFilter)&&Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
-  const missingNumberCount = teachers.filter(row=>!staffContactOf(row)).length;
+  const displayTeachers = teachers.map(withStaffFallback);
+  const visibleTeachers = displayTeachers.filter(row=>(typeFilter==='All'||(row.staffType||'Teaching')===typeFilter)&&Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
+  const missingNumberCount = displayTeachers.filter(row=>!staffContactOf(row)).length;
 
   return (
     <div className="page module-page">
-      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>शिक्षक व्यवस्थापन</h2><p>शिक्षक व शिक्षकेतर कर्मचाऱ्यांची पूर्ण माहिती — मोबाईल, Email, फोटो, सही, वर्गशिक्षक</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
+      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>कर्मचारी माहिती</h2><p>शिक्षक व शिक्षकेतर कर्मचाऱ्यांची पूर्ण माहिती — मोबाईल, Email, फोटो, सही, वर्गशिक्षक</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
 
       <section className="workflow-panel" ref={formRef}><div className="panel-title"><h3>{form.id ? t("Edit record", "नोंद बदला") : "नवीन नोंद"}</h3><span>माहिती भरून खालील Save बटण वापरा</span></div><div className="form-grid">
 
@@ -125,7 +127,7 @@ export default function Teachers() {
 
           <label>पत्ता<input name="address" value={form.address} onChange={handleChange} /></label>
 
-          <label>फोटो<input ref={photoInput} type="file" name="photo" accept="image/*" onChange={handleChange} /></label>
+          <label>कर्मचारी फोटो जोडा / बदला<input ref={photoInput} type="file" name="photo" accept="image/*" onChange={handleChange} /></label>{form.photo && <img src={form.photo} width="70" height="84" alt="कर्मचारी फोटो" />}
           <label>{t("Signature image (for bonafide/TC)", "सहीचा फोटो (बोनाफाईड/TC साठी)")}<input type="file" name="signature" accept="image/png,image/jpeg,image/webp" onChange={handleChange} /></label>{form.signature && <img src={form.signature} width="140" alt={t("Signature", "सही")} />}
 
       </div></section>
@@ -176,7 +178,7 @@ export default function Teachers() {
           {visibleTeachers.map((row) => (
             <tr key={row.id}>
               <td>
-                {row.photo ? <img src={row.photo} alt={row.name} width="50" height="60" /> : "-"}
+                {row.photo ? <img src={row.photo} alt={row.name} width="50" height="60" /> : <button onClick={()=>{setForm({...blankForm,...row});formRef.current?.scrollIntoView({behavior:'smooth'});setTimeout(()=>photoInput.current?.click(),400);}}>फोटो जोडा</button>}
               </td>
               <td>{row.name}</td>
               <td>{row.designation}</td>

@@ -26,7 +26,7 @@ export function useLanguage() { return useContext(LanguageContext); }
 
 // Presentation adapters only. Reading a translated value never mutates the source.
 export function studentDisplayName(student, language) {
-  return (language === "mr" ? student.student_name_mr || student.name_mr : student.student_name_en) || student.name || student.student_name_en || "—";
+  return (language === "mr" ? (student.student_name_mr || student.name_mr || "").replace(/कुसारे/g,"कसारे") : student.student_name_en) || student.name || student.student_name_en || "—";
 }
 
 export function academicYear(settings = {}, date = new Date()) {
