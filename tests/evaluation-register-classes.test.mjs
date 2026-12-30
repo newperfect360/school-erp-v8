@@ -1,0 +1,20 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { configForClass, calcStudent, renderRegister, renderSummary } from '../school-erp-pro/src/services/evaluationRegister.js';
+import { entryColumns } from '../school-erp-pro/src/services/evaluationStore.js';
+const full = (config) => { const marks = {}; for (const p of [...config.papers, ...config.graded]) marks[p.id] = [0,1].map(s => ({ p: p.sem[s].map(([,m])=>String(m)), ...(p.written?{w:String(p.written)}:{}) })); return { name:'चाचणी', roll:'1', marks, tests:[{p:config.testHeads.map(()=>'20')},{p:config.testHeads.map(()=>'20')}] }; };
+test('class configs 8 placeholder, 9/10 board, 11/12 arts', () => {
+  assert.equal(configForClass('8').samplePending, true);
+  assert.equal(configForClass('९').totalMax, 600); assert.equal(configForClass('10').totalMax, 600);
+  assert.deepEqual(configForClass('11').papers.map(p=>p.name), ['मराठी','हिंदी','इंग्रजी','इतिहास','भूगोल','राज्यशास्त्र','समाजशास्त्र']);
+  assert.equal(configForClass('12').totalMax, 700);
+});
+test('full marks total/percent per class', () => {
+  for (const c of ['9','10','11','12']) { const cfg=configForClass(c), r=calcStudent(full(cfg),'year',undefined,cfg); assert.equal(r.total, cfg.totalMax, c); assert.equal(r.percent, 100); assert.equal(r.result,'उत्तीर्ण'); }
+});
+test('render register + summary + entry columns class-wise', () => {
+  for (const c of ['10','11','12']) { const cfg=configForClass(c), html=renderRegister([full(cfg)], {class:c,year:'2026-27'}, {}, undefined, cfg);
+    assert.match(html, /संकलित आढावा/); assert.match(html, new RegExp(cfg.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))); }
+  assert.match(renderRegister([], {class:'8',year:'2026-27'}), /sample copy/);
+  assert.ok(entryColumns('pol',0,configForClass('11')).length>0);
+  assert.equal(entryColumns('pol',0,configForClass('9')).length,0);
+});

@@ -1,24 +1,24 @@
-import { mark, calcSem, PAPERS, GRADED, TEST_HEADS, TEST_MAX, RULES } from './evaluationRegister.js';
+import { mark, calcSem, CLASS_CONFIGS, RULES } from './evaluationRegister.js';
 
 export const registerId = (year, studentId) => `evaluation-${year}-${studentId}`;
 export const registerRules = settings => ({ ...RULES, internalRound: settings.evaluationInternalRound || RULES.internalRound, averageRound: settings.evaluationAverageRound || RULES.averageRound, passPercent: Number(settings.evaluationPassPercent) || RULES.passPercent });
 const text = value => String(value ?? '').trim();
 /** Columns for one paper + semester, or for one unit test. */
-export function entryColumns(paperId, sem) {
-  if (paperId === 'test') return TEST_HEADS.map((label, i) => ({ label, max: TEST_MAX, get: r => r.tests?.[sem]?.p?.[i], path: ['tests', sem, i] }));
-  const paper = [...PAPERS, ...GRADED].find(p => p.id === paperId);
+export function entryColumns(paperId, sem, config = CLASS_CONFIGS[9]) {
+  if (paperId === 'test') return config.testHeads.map((label, i) => ({ label, max: config.testMax, get: r => r.tests?.[sem]?.p?.[i], path: ['tests', sem, i] }));
+  const paper = config.byId[paperId]; if (!paper) return [];
   return [...paper.sem[sem].map(([label, max], i) => ({ label, max, get: r => r.marks?.[paperId]?.[sem]?.p?.[i], path: ['marks', sem, i] })), ...(paper.written ? [{ label: 'लेखी गुण', max: paper.written, get: r => r.marks?.[paperId]?.[sem]?.w, path: ['marks', sem, 'w'] }] : [])];
 }
-export function setCell(record, paperId, column, value) {
-  const [group, sem, slot] = column.path, count = entryColumns(paperId, sem).filter(c => c.path[2] !== 'w').length;
+export function setCell(record, paperId, column, value, config) {
+  const [group, sem, slot] = column.path, count = entryColumns(paperId, sem, config).filter(c => c.path[2] !== 'w').length;
   const blank = () => ({ p: Array(count).fill('') }), pair = group === 'tests' ? record.tests : record.marks?.[paperId], next = [0, 1].map(i => ({ ...blank(), ...(pair?.[i] || {}) }));
   next[sem] = slot === 'w' ? { ...next[sem], w: value } : { ...next[sem], p: Array.from({ length: count }, (_, i) => (i === slot ? value : next[sem].p[i] ?? '')) };
   return group === 'tests' ? { ...record, tests: next } : { ...record, marks: { ...record.marks, [paperId]: next } };
 }
-export const entryTotal = (record, paperId, sem, rules) => paperId === 'test' ? (() => { const v = entryColumns('test', sem).map(c => mark(c.get(record), c.max).v); return v.includes(null) ? null : v.reduce((a, b) => a + b, 0); })() : calcSem([...PAPERS, ...GRADED].find(p => p.id === paperId), sem, record.marks?.[paperId]?.[sem], rules).total;
+export const entryTotal = (record, paperId, sem, rules, config = CLASS_CONFIGS[9]) => paperId === 'test' ? (() => { const v = entryColumns('test', sem, config).map(c => mark(c.get(record), c.max).v); return v.includes(null) ? null : v.reduce((a, b) => a + b, 0); })() : config.byId[paperId] ? calcSem(config.byId[paperId], sem, record.marks?.[paperId]?.[sem], rules).total : null;
 /** Review draft against saved record. Overwriting an existing mark needs a reason and keeps history. */
-export function reviewEntry(saved, draft, paperId, sem) {
-  const columns = entryColumns(paperId, sem), changes = [], errors = [];
+export function reviewEntry(saved, draft, paperId, sem, config) {
+  const columns = entryColumns(paperId, sem, config), changes = [], errors = [];
   for (const c of columns) {
     const before = text(c.get(saved || {})), after = text(c.get(draft)), checked = mark(after, c.max);
     if (checked.error) errors.push(`${draft.studentName}, ${c.label}: ${checked.error}`);
