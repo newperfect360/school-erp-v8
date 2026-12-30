@@ -10,6 +10,7 @@ const sections = [
   ['02', 'Enrollment details', ['className','division','rollNo','grNo','admissionNo','admissionDate','academicYear','photoNumber','status']],
   ['03', 'Address & additional information', ['address','address_mr','previousSchool','category','scholarship','sports','healthNotes','aadhaar','father_name_mr','mother_name_mr']],
   ['04', 'Leaving certificate details', ['saralId','nationality','motherTongue','religion','caste','subcaste','birthPlace','birthTaluka','birthDistrict','birthState','birthCountry','admissionClass']],
+  ['05', 'UDISE details', ['pen','apaarId','apaarStatus','minorityGroup','contactEmail','pincode','mediumOfInstruction','academicStream','previousYearStatus','isRepeater','cwsn','bplBeneficiary','distanceFromSchool','heightCm','weightKg','aadhaarValidationStatus','entryStatus','mobileMaskedLast4','alternateMobileMaskedLast4']],
 ];
 const certificateLabels = {saralId:'Student ID (SARAL)|स्टुडंट्स आय डी (सरल)',nationality:'Nationality|राष्ट्रीयत्व',motherTongue:'Mother Tongue|मातृभाषा',religion:'Religion|धर्म',caste:'Caste|जात',subcaste:'Sub-caste|पोटजात',birthPlace:'Birth Place|जन्मस्थळ (गाव/शहर)',birthTaluka:'Birth Taluka|जन्म तालुका',birthDistrict:'Birth District|जन्म जिल्हा',birthState:'Birth State|जन्म राज्य',birthCountry:'Birth Country|जन्म देश',admissionClass:'Class at Admission|प्रवेश इयत्ता'};
 const labels = Object.fromEntries(studentColumns.map(([label,key]) => [key,label]));

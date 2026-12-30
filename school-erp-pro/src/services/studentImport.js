@@ -2,7 +2,9 @@ import { bilingualStudent } from "./bilingualStudent.js";
 import { normalizeStudentRow } from "./excel.js";
 
 export const canonical = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ");
-export const updateFields = ["emergencyName","emergencyRelation","fatherWhatsapp","motherWhatsapp","photoNumber", "father_name_mr", "mother_name_mr", "address_mr","mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact", "address", "className", "division", "rollNo", "scholarship", "sports", "academicYear", "fatherName", "motherName", "guardianName", "alternateName", "healthNotes", "student_name_mr"];
+// UDISE / TC fields that may be bulk-filled onto existing students (blank cells never erase data).
+export const udiseFields = ["saralId","nationality","motherTongue","subcaste","birthPlace","birthTaluka","birthDistrict","birthState","birthCountry","admissionClass","pen","apaarId","apaarStatus","minorityGroup","contactEmail","pincode","mediumOfInstruction","academicStream","previousYearStatus","isRepeater","cwsn","bplBeneficiary","distanceFromSchool","heightCm","weightKg","aadhaarValidationStatus","entryStatus","mobileMaskedLast4","alternateMobileMaskedLast4"];
+export const updateFields = [...udiseFields, "emergencyName","emergencyRelation","fatherWhatsapp","motherWhatsapp","photoNumber", "father_name_mr", "mother_name_mr", "address_mr","mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact", "address", "className", "division", "rollNo", "scholarship", "sports", "academicYear", "fatherName", "motherName", "guardianName", "alternateName", "healthNotes", "student_name_mr"];
 export function normalizeDate(value) {
   const input = String(value ?? "").trim();
   if (!input) return "";
@@ -23,7 +25,10 @@ export function normalizeMobile(value) {
   if (/^\+[1-9]\d{7,14}$/.test(digits)) return digits;
   return null;
 }
-const identityKeys = student => [student.grNo && `gr:${canonical(student.grNo)}`, student.admissionNo && `ad:${canonical(student.admissionNo)}`, student.name && normalizeDate(student.dob) && `person:${canonical(student.name)}:${normalizeDate(student.dob)}`].filter(Boolean);
+// GR and PEN share keys: students imported from UDISE carry their PEN as grNo,
+// so a later UDISE update file must match them by pen alone (and vice versa).
+const identityKeys = student => [...new Set([student.grNo, student.pen].filter(Boolean).map(canonical))].flatMap(id => [`gr:${id}`, `pen:${id}`])
+  .concat([student.admissionNo && `ad:${canonical(student.admissionNo)}`, student.name && normalizeDate(student.dob) && `person:${canonical(student.name)}:${normalizeDate(student.dob)}`].filter(Boolean));
 
 export function reviewStudentImport(rows, mapping, existing, { mode = "create", fields = updateFields, overrides = {} } = {}) {
   const targets = Object.values(mapping).filter(Boolean);
@@ -47,9 +52,9 @@ export function reviewStudentImport(rows, mapping, existing, { mode = "create", 
     const duplicate = matches.length === 1 ? matches[0] : null;
     if (matches.length > 1) errors.push("Conflicting identifiers match multiple students. Review manually.");
     if (duplicate?.archivedAt) errors.push("Matched student is archived. Restore and review the record first.");
-    if (mode === "update" && !duplicate) errors.push("Update requires one existing GR/admission or name + DOB match.");
+    if (mode === "update" && !duplicate) errors.push("Update requires one existing GR/PEN/admission or name + DOB match.");
     if (!duplicate && mode === "create") for (const key of ["name", "grNo", "className"]) if (!student[key]) errors.push(`${key} is required.`);
-    if (!student.grNo && !student.admissionNo && !(student.name && student.dob)) errors.push("Provide GR, admission number, or name and DOB for identity matching.");
+    if (!student.grNo && !student.pen && !student.admissionNo && !(student.name && student.dob)) errors.push("Provide GR, PEN, admission number, or name and DOB for identity matching.");
     if (student.mobile && existing.some(item => !matches.includes(item) && normalizeMobile(item.mobile) === student.mobile)) warnings.push("Shared parent mobile: possible siblings. Never used for automatic matching.");
     const changes = duplicate ? fields.filter(key => updateFields.includes(key) && student[key] !== undefined && student[key] !== "" && String(student[key]) !== String(duplicate[key] ?? "")).map(key => ({ field: key, before: duplicate[key] ?? "", after: student[key] })) : [];
     return { rowNumber: row.__row || index + 2, index, student, duplicate, errors, warnings, changes };

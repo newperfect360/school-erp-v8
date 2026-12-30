@@ -11,6 +11,15 @@ export const studentColumns = [
   ["Alternate Mobile", "alternateMobile"], ["WhatsApp Number", "whatsapp"], ["Father WhatsApp", "fatherWhatsapp"], ["Mother WhatsApp", "motherWhatsapp"], ["Address", "address"], ["Emergency Contact Name", "emergencyName"], ["Emergency Relation", "emergencyRelation"], ["Emergency Mobile", "emergencyContact"],
   ["Previous School", "previousSchool"], ["Student Category", "category"], ["Scholarship Details", "scholarship"], ["Sports Details", "sports"],
   ["Health Notes", "healthNotes"], ["Aadhaar Reference", "aadhaar"], ["Student Status", "status"],
+  // UDISE / leaving-certificate (TC) fields — stored on the student record and editable in StudentForm.
+  ["SARAL ID", "saralId"], ["Nationality", "nationality"], ["Mother Tongue", "motherTongue"], ["Sub-caste", "subcaste"],
+  ["Birth Place", "birthPlace"], ["Birth Taluka", "birthTaluka"], ["Birth District", "birthDistrict"], ["Birth State", "birthState"], ["Birth Country", "birthCountry"],
+  ["Class at Admission", "admissionClass"], ["PEN", "pen"], ["APAAR ID", "apaarId"], ["APAAR Status", "apaarStatus"],
+  ["Minority Group", "minorityGroup"], ["Contact Email", "contactEmail"], ["Pincode", "pincode"], ["Medium of Instruction", "mediumOfInstruction"],
+  ["Academic Stream", "academicStream"], ["Previous Year Status", "previousYearStatus"], ["Is Repeater", "isRepeater"], ["CWSN", "cwsn"],
+  ["BPL Beneficiary", "bplBeneficiary"], ["Distance from School", "distanceFromSchool"], ["Height (cm)", "heightCm"], ["Weight (kg)", "weightKg"],
+  ["Aadhaar Validation Status", "aadhaarValidationStatus"], ["UDISE Entry Status", "entryStatus"],
+  ["Parent Mobile Last 4", "mobileMaskedLast4"], ["Alternate Mobile Last 4", "alternateMobileMaskedLast4"],
 ];
 
 const aliases = {
@@ -22,7 +31,7 @@ const aliases = {
   student_name_mr: ["marathiname", "studentnamemarathi", "विद्यार्थीनावमराठी"],
   name: ["studentfullname", "fullname", "studentname", "name", "विद्यार्थीपूर्णनाव", "विद्यार्थीनाव"],
   className: ["standard", "class", "classname", "इयत्ता"],
-  division: ["division", "विभाग", "तुकडी"],
+  division: ["division", "section", "विभाग", "तुकडी"],
   rollNo: ["rollnumber", "rollno", "roll", "रोलनंबर"],
   grNo: ["grnumber", "grno", "generalregister", "gr", "जीआरनंबर"],
   dob: ["dateofbirth", "dob", "birthdate", "जन्मदिनांक"],
@@ -31,10 +40,40 @@ const aliases = {
   gender: ["gender", "लिंग"],
   bloodGroup: ["bloodgroup", "रक्तगट"],
   aadhaar: ["aadhaarreference", "aadhaar", "आधार"],
+  // Raw UDISE+ SDMS export headers (normalised: lower-case, spaces/underscores removed).
+  saralId: ["saralid", "studentidsaral"],
+  nationality: ["nationality", "studentisindiannational"],
+  motherTongue: ["mothertongue"],
+  subcaste: ["subcaste", "subcast"],
+  birthPlace: ["birthplace", "placeofbirth"],
+  birthTaluka: ["birthtaluka"],
+  birthDistrict: ["birthdistrict"],
+  birthState: ["birthstate"],
+  birthCountry: ["birthcountry"],
+  admissionClass: ["admissionclass", "classatadmission"],
+  pen: ["studentpen", "pen"],
+  apaarId: ["apaarid", "apaaridmasked"],
+  apaarStatus: ["apaarstatus"],
+  minorityGroup: ["minoritygroup"],
+  contactEmail: ["contactemailid", "contactemail", "email"],
+  pincode: ["pincode"],
+  mediumOfInstruction: ["mediumofinstruction"],
+  academicStream: ["academicstream", "stream"],
+  previousYearStatus: ["statusofstudentinpreviousacademicyear", "previousyearstatus"],
+  isRepeater: ["isrepeater", "repeater"],
+  cwsn: ["cwsn"],
+  bplBeneficiary: ["bplbeneficiary"],
+  distanceFromSchool: ["distanceofstudentsresidence", "distancefromschool"],
+  heightCm: ["heightincms", "heightcm", "height"],
+  weightKg: ["weightinkgs", "weightkg", "weight"],
+  aadhaarValidationStatus: ["aadhaarvalidationstatus"],
+  entryStatus: ["entrystatus", "udiseentrystatus"],
+  mobileMaskedLast4: ["mobilemaskedlast4"],
+  alternateMobileMaskedLast4: ["alternatemobilemaskedlast4"],
 };
 
 const clean = (value) => String(value ?? "").trim();
-const key = (value) => clean(value).toLowerCase().replace(/[\s_./-]+/g, "");
+const key = (value) => clean(value).toLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, "");
 
 export function mapHeaders(headers) {
   return headers.reduce((mapping, header) => {

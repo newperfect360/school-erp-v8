@@ -66,4 +66,5 @@ export const marathiLabels = {
   "Enrollment details": "प्रवेश माहिती",
   "Address & additional information": "पत्ता व इतर माहिती",
   "Leaving certificate details": "शाळा सोडल्याच्या दाखल्याची माहिती",
+  "UDISE details": "UDISE माहिती",
 };
