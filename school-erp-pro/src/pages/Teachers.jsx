@@ -2,21 +2,16 @@ import { notify } from "../components/Feedback";
 import { useRef, useState } from "react";
 import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
+import {parseStaffFile,mergeStaff} from '../services/staffImport';
+
+const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',email:'',address:'',photo:''};
 
 export default function Teachers() {
   const [imageLoading, setImageLoading] = useState(false);
   const photoInput = useRef(null);
   const [teachers, setTeachers, connection] = useSharedRecords("teachers","erp_pro_teachers");
   const [query,setQuery]=useState('');
-  const [form, setForm] = useState({
-    name: "",
-    designation: "",
-    subject: "",
-    mobile: "",
-    email: "",
-    address: "",
-    photo: "",
-  });
+  const [form, setForm] = useState(blankForm);
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -36,26 +31,25 @@ export default function Teachers() {
 
   const saveTeacher = async () => {
     if (imageLoading) { notify("फोटो तयार होत आहे. क्षणभर थांबा."); return; }
-    if (!form.name.trim() || !form.mobile || !form.subject.trim()) {
-      notify("शिक्षक नाव, मोबाईल आणि विषय भरा");
-      return;
-    }
-
-    if (!/^\d{10}$/.test(form.mobile)) { notify("मोबाईल नंबर 10 अंकांचा असावा"); return; }
+    if (!form.name.trim()) { notify("शिक्षक नाव भरा"); return; }
+    if (form.mobile && !/^\d{10}$/.test(form.mobile)) { notify("मोबाईल नंबर 10 अंकांचा असावा"); return; }
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { notify("Email चुकीचा आहे"); return; }
     if (!await setTeachers(form.id ? teachers.map(row=>row.id===form.id?{...row,...form}:row) : [...teachers, { ...form, id: crypto.randomUUID() }])) return;
 
-    setForm({
-      name: "",
-      designation: "",
-      subject: "",
-      mobile: "",
-      email: "",
-      address: "",
-      photo: "",
-    });
+    setForm(blankForm);
 
     notify("शिक्षक Save झाले");
+  };
+
+  const importStaff = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    try {
+      const rows = await parseStaffFile(file);
+      const { staff, added, updated, skipped } = mergeStaff(teachers, rows);
+      if (!window.confirm(`${rows.length} नोंदी: ${added} नवीन, ${updated} update, ${skipped} वगळल्या. Import करायचे का?`)) return;
+      if (await setTeachers(staff)) notify(`Staff import झाला: ${added} नवीन, ${updated} update`);
+    } catch (err) { notify(err.message || "Import अयशस्वी"); }
   };
 
   return (
@@ -70,6 +64,18 @@ export default function Teachers() {
 
           <label>विषय<input name="subject" value={form.subject} onChange={handleChange} /></label>
 
+          <label>वर्गशिक्षक (इयत्ता)<input name="classTeacher" value={form.classTeacher||''} onChange={handleChange} /></label>
+
+          <label>शैक्षणिक पात्रता<input name="qualification" value={form.qualification||''} onChange={handleChange} /></label>
+
+          <label>पदवी<input name="degree" value={form.degree||''} onChange={handleChange} /></label>
+
+          <label>व्यावसायिक पात्रता<input name="professionalQualification" value={form.professionalQualification||''} onChange={handleChange} /></label>
+
+          <label>शाळेत रुजू दिनांक<input type="date" name="joiningDate" value={form.joiningDate||''} onChange={handleChange} /></label>
+
+          <label>UDISE Teacher Code<input name="udiseTeacherCode" value={form.udiseTeacherCode||''} onChange={handleChange} /></label>
+
           <label>मोबाईल<input name="mobile" value={form.mobile} onChange={handleChange} /></label>
 
           <label>Email<input name="email" value={form.email} onChange={handleChange} /></label>
@@ -82,8 +88,9 @@ export default function Teachers() {
 
 
       <button disabled={imageLoading||connection.busy} onClick={saveTeacher}>Save Teacher</button>
-      {form.id && <button onClick={()=>setForm({name:'',designation:'',subject:'',mobile:'',email:'',address:'',photo:''})}>Cancel edit</button>}
+      {form.id && <button onClick={()=>setForm(blankForm)}>Cancel edit</button>}
       <label>Search teachers<input aria-label="Search teachers" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="file-action">Excel Import<input type="file" accept=".xlsx,.xls,.csv" onChange={importStaff} /></label>
       <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,...row})=>row),'teachers.xlsx')}>Export Excel</button>
 
 
@@ -96,6 +103,8 @@ export default function Teachers() {
             <th>नाव</th>
             <th>पद</th>
             <th>विषय</th>
+            <th>वर्गशिक्षक</th>
+            <th>पात्रता</th>
             <th>मोबाईल</th>
             <th>Email</th>
             <th>Actions</th>
@@ -111,9 +120,11 @@ export default function Teachers() {
               <td>{t.name}</td>
               <td>{t.designation}</td>
               <td>{t.subject}</td>
+              <td>{t.classTeacher||'-'}</td>
+              <td>{[t.qualification,t.degree,t.professionalQualification].filter(Boolean).join(' · ')}</td>
               <td>{t.mobile}</td>
               <td>{t.email}</td>
-              <td><button onClick={()=>setForm({...t})}>Edit</button><button onClick={async()=>{if(window.confirm(`Delete teacher ${t.name}? Related historical records will be retained.`)){if(await setTeachers(teachers.filter(row=>row.id!==t.id)) && form.id===t.id)setForm({name:'',designation:'',subject:'',mobile:'',email:'',address:'',photo:''});}}}>Delete</button></td>
+              <td><button onClick={()=>setForm({...t})}>Edit</button><button onClick={async()=>{if(window.confirm(`Delete teacher ${t.name}? Related historical records will be retained.`)){if(await setTeachers(teachers.filter(row=>row.id!==t.id)) && form.id===t.id)setForm(blankForm);}}}>Delete</button></td>
             </tr>
           ))}
         </tbody>
