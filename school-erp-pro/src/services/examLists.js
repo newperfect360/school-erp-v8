@@ -35,7 +35,7 @@ function header(settings, exam, subject, title) {
     <p><b>विषय:</b> ${esc(subject.subject || '')} · <b>इयत्ता:</b> ${esc(exam.className || '')}${exam.division ? `/${esc(exam.division)}` : ''}
     ${subject.date ? ` · <b>दिनांक:</b> ${esc(formatExamDate(subject.date))}` : ''}
     ${subject.startTime ? ` · <b>वेळ:</b> ${esc(formatExamTime(subject.startTime))}${subject.endTime ? `–${esc(formatExamTime(subject.endTime))}` : ''}` : ''}</p>
-  </div>${qr ? `<div class="el-qr"><img src="${qr}" alt="पडताळणी QR"><small>पडताळणीसाठी QR स्कॅन करा</small></div>` : ''}</header>`;
+  </div>${qr ? `<div class="el-qr"><img src="${qr}" alt="पडताळणी QR"></div>` : ''}</header>`;
 }
 
 const footer = labels => `<footer class="el-sign">${labels.map(l => `<span>${esc(l)}</span>`).join('')}</footer>`;

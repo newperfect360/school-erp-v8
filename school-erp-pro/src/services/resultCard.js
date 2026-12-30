@@ -5,6 +5,8 @@ import { buildVerifyUrl } from './verifyQr.js';
 import { aggregateResults, gradeFor } from './results.js';
 import { resolveSchoolSettings } from './schoolIdentity.js';
 import { schoolLogoFor } from './schoolLogo.js';
+import { fixMarathiSurname } from './bilingualStudent.js';
+import { dateWords } from './officialForms.js';
 
 export const examNames = { 'Unit Test': 'घटक चाचणी', 'Unit Test 1': 'घटक चाचणी १', 'Unit Test 2': 'घटक चाचणी २', Semester: 'सत्र परीक्षा', 'Annual Exam': 'वार्षिक परीक्षा' };
 const parts = { Practical: 'प्रात्यक्षिक', Internal: 'अंतर्गत' };
@@ -68,8 +70,8 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   const px = W - 76 - 165; rect(px, 76, 165, 205, '#fff', line, 2);
   if (photo) picture(photo, px + 4, 80, 157, 197, true); else { text('विद्यार्थ्याचे', px + 82, 170, { size: 20, color: soft, align: 'center' }); text('छायाचित्र', px + 82, 200, { size: 20, color: soft, align: 'center' }); }
   // candidate
-  const nameMr = student.student_name_mr || student.name_mr, nameEn = student.student_name_en || student.name;
-  const mother = student.mother_name_mr || student.motherName || student.mother_name_en || '';
+  const nameMr = fixMarathiSurname(student.student_name_mr || student.name_mr || ''), nameEn = student.student_name_en || student.name;
+  const mother = [student.motherName || student.mother_name_en, fixMarathiSurname(student.mother_name_mr || '')].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' / ');
   text('उमेदवाराचे संपूर्ण नाव / Candidate’s Full Name:', 84, 432, { size: 23, color: soft });
   text(nameEn || nameMr || '—', W/2, 472, { size: 36, weight: 700, color: ink, align: 'center', max: 1000 });
   if (nameMr && nameMr !== nameEn) text(nameMr, W/2, 506, { size: 26, weight: 600, color: navy, align: 'center', max: 1000 });
@@ -81,7 +83,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
     ['केंद्र क्रमांक\nCENTRE', 'NAIGAON'],
     ['माध्य.शाळा सांकेतिकांक\nSCHOOL INDEX NO.', schoolIndexNo(student)],
     ['परीक्षा\nEXAM', `${examNames[exam] || exam} ${year}`],
-    ['अनुक्रमांक / GR क्र.\nSERIAL NO.', displayGrNo(student)]];
+    ['अनुक्रमांक / GR क्र.\nSERIAL NO.', displayGrNo(student)], ['PEN नंबर\nPEN (UDISE)', student.pen || '—']];
   const iw = (W - 168) / info.length, iy = 566;
   info.forEach(([label, value], i) => { const x = 84 + i * iw; rect(x, iy, iw, 92, i % 2 ? '#f7ecd2' : '#e8eef7', line);
     label.split('\n').forEach((l, j) => text(l, x + iw/2, iy + 28 + j * 24, { size: 17, weight: 700, color: soft, align: 'center', max: iw - 10 }));
@@ -113,7 +115,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   strip('टक्केवारी / Percentage', `${Number(summary.percentage).toFixed(2)}    एकूण गुण / Total Marks: ${summary.max}  ${summary.total}  (${marksInWords(summary.total)})`, y); y += 50;
   strip('निकाल / Result', summary.pass ? 'PASS / उत्तीर्ण' : 'FAIL / अनुत्तीर्ण', y); y += 50;
   const dob = /^\d{4}-\d{2}-\d{2}$/.test(student.dob || '') ? student.dob.split('-').reverse().join('/') : (student.dob || '—');
-  strip('जन्म दिनांक / Date of Birth', dobInWords(student.dob) ? `${dob} (${dobInWords(student.dob)})` : dob, y); y += 50;
+  strip('जन्म दिनांक / Date of Birth', dobInWords(student.dob) ? `${dob} (दिनांक ${dateWords(student.dob)} / ${dobInWords(student.dob)})` : dob, y); y += 50;
   strip('जन्म ठिकाण / Place of Birth', String(student.birthPlace || '—').toUpperCase(), y); y += 58;
   // certificate statement
   rect(84, y, W - 168, 196, 'rgba(255,255,255,.72)', gold, 2);
@@ -125,7 +127,6 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text(summary.pass ? `has passed the above examination in Grade ${resultGrade(summary.percentage).split(' /')[0]}.` : 'has not passed the above examination.', W/2, y + 192, { size: 22, weight: 600, align: 'center', max: 980 });
   // QR, date, signatures
   if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 84, H - 262, 190, 190); c.imageSmoothingEnabled = true; }
-  text('पडताळणीसाठी QR स्कॅन करा', 179, H - 52, { size: 18, color: soft, align: 'center' });
   text(`दिनांक / Date: ${issueDate}`, 310, H - 230, { size: 22 });
   text('हे शाळेचे स्वतःचे गुणपत्रक आहे.', 310, H - 196, { size: 19, color: soft });
   [['वर्गशिक्षक / Class Teacher', 560], ['मुख्याध्यापक / Headmaster', 950]].forEach(([label, x]) => {

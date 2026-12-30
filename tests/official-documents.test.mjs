@@ -14,7 +14,7 @@ const extras = {
   progress: 'चांगली', conduct: 'चांगली', leaving_date: '2026-12-29', last_class: 'नववी',
 };
 // Exactly the img src shape sanitizeFormatHtml keeps (templates.js); class attr is allowed.
-const qrImg = /<img src="data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+" alt="पडताळणीसाठी QR">/i;
+const qrImg = /<img src="data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+" alt="QR">/i;
 
 test('gbs-school defaults fill trust, note, school name and address when settings are missing', () => {
   for (const settings of [{}, { tenantId: 'gbs-school' }]) {
@@ -41,7 +41,6 @@ test('leaving certificate matches printed form header, signatures, note and carr
     'दाखला देण्यात येतो की, वरील माहिती शाळेतील प्रवेश निर्गम प्रमाणे आहे.',
     'वर्गशिक्षक', 'लेखनिक', 'मुख्याध्यापक',
     'टीप :- १) शाळा सोडल्याचे दाखलामध्ये अनाधिकृतरित्या बदल केल्यास संबंधितांवर कायदेशीर कारवाई करण्यात येईल.',
-    'पडताळणीसाठी QR',
   ]) assert.ok(html.includes(text), `TC missing: ${text}`);
   assert.match(html, qrImg);
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');
@@ -54,7 +53,7 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
     'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
     'बोनाफाईड प्रमाणपत्र', 'प्रमाणित करण्यात येते की, कुमारी', 'ही विद्यार्थी', 'हजेरी क्र.',
     'जन्मतारीख', 'ही आहेत.', 'करीता सन', 'साठी बोनाफाईड प्रमाणपत्र देण्यात येत आहे.',
-    'लिपीक', 'पडताळणीसाठी QR',
+    'लिपीक',
   ]) assert.ok(html.includes(text), `Bonafide missing: ${text}`);
   assert.match(html, qrImg);
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');

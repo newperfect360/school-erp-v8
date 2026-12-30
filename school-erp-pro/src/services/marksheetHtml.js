@@ -4,6 +4,7 @@ import { aggregateResults } from "./results.js";
 import { qrImage } from "../qr.js";
 import { buildVerifyUrl } from "./verifyQr.js";
 import { dateWords } from "./officialForms.js";
+import { fixMarathiSurname } from "./bilingualStudent.js";
 
 const examNames={'Annual Exam':'वार्षिक परीक्षा','Semester':'सत्र परीक्षा'};
 const CODES=[[/marathi|मराठी/i,'01'],[/hindi|हिंदी/i,'15'],[/english|इंग्रजी/i,'17'],[/math|गणित/i,'71'],[/science|विज्ञान/i,'72'],[/social|समाज/i,'73'],[/physical|शारीरिक/i,'P1']];
@@ -13,7 +14,7 @@ const schoolIndexNo=s=>Number(s?.className)>=11?'56.01.091':'56.09.025';
 const ONES=['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];const TENS=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
 const marksInWords=v=>{const n=Math.round(Number(v));if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?' '+ONES[n%10]:'');if(n<1000)return ONES[Math.floor(n/100)]+' HUNDRED'+(n%100?' AND '+marksInWords(n%100):'');return String(n);};
 const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
-const dobInWords=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${marksInWords(+m[3])} ${MONTHS[+m[2]-1]} TWO THOUSAND ${marksInWords(+m[1]%100)}`:'';};
+const dobInWords=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return '';const y=+m[1];return `${marksInWords(+m[3])} ${MONTHS[+m[2]-1]} ${y>=2000?'TWO THOUSAND'+(y%100?' '+marksInWords(y%100):''):marksInWords(y)}`;};
 const resultGrade=p=>p>=75?'DISTINCTION':p>=60?'FIRST':p>=45?'SECOND':p>=35?'PASS':'—';
 const img=(src,cls,alt)=>/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(src||'')?`<img class="${cls}" src="${src}" alt="${esc(alt)}">`:'';
 const DEFAULT_SUBJECTS=['मराठी','हिंदी','इंग्रजी','गणित','विज्ञान व तंत्रज्ञान','समाजशास्त्र','आरोग्य व शारीरिक शिक्षण'];
@@ -24,11 +25,11 @@ export function renderMarksheetHtml(student,settings,rows=[],extras={}){
  const qr=qrImage(buildVerifyUrl({school:s,doc:'गुणपत्रक',student,date:extras.issue_date,extra:`${exam} ${year}`}));
  const photo=student.photo||student.photoUrl||'';
  return `<div class="ms"><header>${img(s.logo,'ms-logo','शाळा लोगो')}<div class="ms-h"><p>${esc(s.sansthaName||'')}</p><h1>${esc(s.schoolName||'')}</h1><p>${esc(String(s.address||'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर').replace(/ता\.?\s*जि\.?\s*औरंगाबाद/g,'ता. जि. छत्रपती संभाजीनगर').replace(/औरंगाबाद(?=\s*$)/,'छत्रपती संभाजीनगर'))} · UDISE: ${esc(s.udise||'27190113523')}</p><h2>गुणपत्रक तथा प्रमाणपत्र / STATEMENT OF MARKS CUM CERTIFICATE</h2><p>${esc(examNames[exam]||exam)} · ${esc(year)}</p></div><span class="ms-right">${img(qr,'ms-qr','पडताळणी QR')}${photo?img(photo,'ms-photo','विद्यार्थ्याचा फोटो'):'<span class="ms-photo ms-empty">फोटो</span>'}</span></header>
- <table class="ms-info"><tr><td>विद्यार्थी / CANDIDATE</td><td><b>${esc(student.student_name_en||student.name||'')}</b><br><b>${esc(student.student_name_mr||student.name_mr||'')}</b></td><td>आईचे नाव / MOTHER</td><td>${esc(student.motherName||'')}<br>${esc(student.mother_name_mr||'')}</td></tr>
+ <table class="ms-info"><tr><td>विद्यार्थी / CANDIDATE</td><td><b>${esc(student.student_name_en||student.name||'')}</b><br><b>${esc(fixMarathiSurname(student.student_name_mr||student.name_mr||''))}</b></td><td>आईचे नाव / MOTHER</td><td>${esc(student.motherName||'')}<br>${esc(fixMarathiSurname(student.mother_name_mr||''))}</td></tr>
  <tr><td>इयत्ता/तुकडी</td><td>${esc(student.className)}/${esc(student.division||'A')}</td><td>हजेरी क्र.</td><td>${esc(student.rollNo||'')}</td></tr>
  <tr><td>GR नंबर</td><td>${esc(displayGrNo(student))}</td><td>PEN नंबर (UDISE)</td><td>${esc(student.pen||student.penNumber||'')}</td></tr>
  <tr><td>शाळा सांकेतिकांक</td><td>${schoolIndexNo(student)}</td><td>UDISE</td><td>${esc(s.udise||'27190113523')}</td></tr>
- <tr><td>जन्मतारीख / DOB</td><td>${esc(student.dob||'')}</td><td>अक्षरी / IN WORDS</td><td>दिनांक ${esc(dateWords(student.dob))}<br>${esc(dobInWords(student.dob))}</td></tr></table>
+ <tr><td>जन्मतारीख / DOB</td><td>${esc(String(student.dob||'').split('-').reverse().join('/'))}</td><td>अक्षरी / IN WORDS</td><td>दिनांक ${esc(dateWords(student.dob))}<br>${esc(dobInWords(student.dob))}</td></tr></table>
  <table class="ms-marks"><thead><tr><th>CODE</th><th>SUBJECT / विषय</th><th>MAX</th><th>OBTAINED</th><th>IN WORDS</th></tr></thead><tbody>
  ${list.map(r=>`<tr><td>${subjectCode(r.subject)}</td><td>${esc(subjectDisplayName(r.subject))}${r.component&&r.component!=='Theory'?` (${esc(r.component)})`:''}</td><td>${esc(r.maxMarks??'')}</td><td>${r.obtainedMarks===''||r.obtainedMarks==null?'—':String(r.obtainedMarks).padStart(3,'0')}</td><td>${r.obtainedMarks===''||r.obtainedMarks==null?'':esc(marksInWords(r.obtainedMarks))}</td></tr>`).join('')}
  </tbody></table>
