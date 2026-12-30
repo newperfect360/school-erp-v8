@@ -9,7 +9,7 @@ export const SCHOOL_GAMES = [
   "मल्लखांब (Mallakhamb)","योगासन (Yogasana)","स्केटिंग (Skating)","सायकलिंग (Cycling)",
   "दोरी उडी (Rope Skipping)","लगोरी (Lagori)","गोळाफेक (Shot Put)","थाळीफेक (Discus)",
   "भालाफेक (Javelin)","लांब उडी (Long Jump)","उंच उडी (High Jump)","रिले शर्यत (Relay)",
-  "क्रॉस कंट्री (Cross Country)","वुशू (Wushu)","किक बॉक्सिंग (Kick Boxing)","इतर (Other)"
+  "क्रॉस कंट्री (Cross Country)","वुशू (Wushu)","किक बॉक्सिंग (Kick Boxing)","कबड्डी सर्कल स्टाइल (Circle Kabaddi)","ध्वज फडकवणे / मार्चपास्ट (March Past)","इतर (Other)"
 ];
 export const classKey = s => `${s.className || ""}/${s.division || "A"}`;
 export function groupByClass(students) {
