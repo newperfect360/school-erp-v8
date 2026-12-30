@@ -3,6 +3,7 @@ import Icon from "../components/Icon";
 import { useLanguage } from "../design/language";
 import { CampusIllustration, EmptyState, PageHeading, Panel } from "../design/SchoolUI";
 import AcademicCalendar from "../design/AcademicCalendar";
+import { profileForSettings } from "../services/schoolProfile";
 import { attendanceSummary, calendarEvent, classKey, isActiveStudent } from "../services/schoolOverview";
 
 export default function Dashboard({ onNavigate }) {
@@ -14,6 +15,7 @@ export default function Dashboard({ onNavigate }) {
   const summary = attendanceSummary(students, attendance);
   const homework = readStored("erp_pro_homework", []);
   const calendar = readStored("erp_pro_calendar", []).map(calendarEvent);
+  const profile = profileForSettings(readStored("schoolSettings", {}));
   const notices = readStored("erp_pro_notices", []).slice(-3).reverse();
   const classes = [...new Set(students.map(classKey).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const dateLabel = new Date().toLocaleDateString(language === "mr" ? "mr-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long" });
@@ -34,6 +36,15 @@ export default function Dashboard({ onNavigate }) {
         <div className="panel-footnote"><Icon name="clock" size={14} />{t(`${summary.recorded} of ${summary.total} entries recorded today.`, `आज ${summary.total} पैकी ${summary.recorded} उपस्थिती नोंदी जतन केल्या आहेत.`)}</div>
       </Panel>
       <section className="school-shortcuts" aria-label={t("Quick actions", "त्वरित कृती")}>{[["Homework", "book", "Homework", "गृहपाठ", "Plan the next lesson", "पुढील अभ्यासाचे नियोजन"], ["Results", "chart", "Exams & results", "परीक्षा व निकाल", "Follow student progress", "विद्यार्थ्यांची प्रगती पहा"], ["Certificates", "award", "Certificates", "प्रमाणपत्रे", "Prepare school documents", "शालेय कागदपत्रे तयार करा"], ["Trips", "pin", "Educational trips", "शैक्षणिक सहल", "Learning beyond class", "वर्गाबाहेरील शिक्षण"]].map(([key, icon, en, mr, subEn, subMr]) => <button key={key} onClick={() => onNavigate(key)}><Icon name={icon} size={24} /><strong>{t(en, mr)}</strong><span>{t(subEn, subMr)}</span><Icon name="arrow" size={15} /></button>)}</section>
+      <Panel title={t("School information (UDISE)", "शाळेची माहिती (UDISE)")} subtitle={t("Recognition, affiliation and facilities", "मान्यता, संलग्नता व भौतिक सुविधा")} action={<button className="school-link" onClick={() => onNavigate("Settings")}>{t("Edit in Settings", "Settings मध्ये बदला")}<Icon name="arrow" size={15} /></button>}>
+        <div className="academic-records">
+          <p><b>{t("About school", "शाळेबद्दल माहिती")}:</b> {profile.sections?.about?.aboutSchool || "-"}</p>
+          <p><b>{t("Objectives", "शाळेची उद्दिष्टे")}:</b> {profile.sections?.about?.objectives || "-"}</p>
+          <p><b>{t("Headmaster's message", "मुख्याध्यापकांचे मनोगत")}:</b> {profile.sections?.about?.headMessage || "-"}</p>
+          <p><b>UDISE:</b> {profile.udise || "-"} · <b>{t("Recognition", "मान्यता")}:</b> {profile.sections?.management?.recognition || "-"} · <b>{t("Affiliation", "संलग्नता")}:</b> {profile.sections?.management?.affiliationSecondary || "-"} / {profile.sections?.management?.affiliationHigherSecondary || "-"}</p>
+          <p><b>{t("Classrooms", "वर्गखोल्या")}:</b> {profile.sections?.facilities?.classroomsInstructional || "-"} · <b>{t("Library", "ग्रंथालय")}:</b> {profile.sections?.toiletsWater?.libraryBooks || "-"} · <b>{t("Computers", "संगणक")}:</b> {profile.sections?.digital?.desktops || "-"} · <b>{t("Medium", "माध्यम")}:</b> {profile.sections?.academic?.medium || "-"}</p>
+        </div>
+      </Panel>
       <Panel title={t("Learning in motion", "अभ्यासाची वाटचाल")} subtitle={t("Recently assigned homework", "अलीकडे दिलेला गृहपाठ")} action={<button className="school-link" onClick={() => onNavigate("Homework")}>{t("View all", "सर्व पहा")}<Icon name="arrow" size={15} /></button>}>
         {homework.length ? <div className="academic-records">{homework.slice(-3).reverse().map(item => <button key={item.id} onClick={() => onNavigate("Homework")}><span className="subject-symbol"><Icon name="book" /></span><span><strong>{item.subject || t("Homework", "गृहपाठ")}</strong><small>{t("Class", "इयत्ता")} {item.className} · {item.date || "—"}</small></span><p>{item.homework || item.description || item.content || ""}</p><Icon name="chevron" size={15} /></button>)}</div> : <EmptyState compact title={t("Ready for the next lesson", "पुढील अभ्यासासाठी सज्ज")} description={t("Published homework will appear here.", "जतन केलेला गृहपाठ येथे दिसेल.")} action={<button className="school-link" onClick={() => onNavigate("Homework")}>{t("Create homework", "गृहपाठ तयार करा")}<Icon name="plus" size={15} /></button>} />}
       </Panel>

@@ -2,7 +2,13 @@ import gbsUdiseProfile from "../data/gbs-udise-profile-2026-27.json" with { type
 
 export const GBS_UDISE_PROFILE = gbsUdiseProfile;
 
+export const SCHOOL_ABOUT_DEFAULTS = {
+  aboutSchool: "स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव (भिकापूर) हे स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद (अल्पसंख्याक शैक्षणिक संस्था) संचालित विद्यालय असून इयत्ता ८वी ते १२वी (कला शाखा) पर्यंत मराठी माध्यमातून शिक्षण दिले जाते. ग्रामीण भागातील विद्यार्थ्यांना दर्जेदार शिक्षण, शिस्त, संस्कार व सर्वांगीण विकासाची संधी देणे हे विद्यालयाचे ध्येय आहे.",
+  objectives: "१) प्रत्येक विद्यार्थ्याला दर्जेदार व मूल्याधारित शिक्षण देणे. २) गणित, विज्ञान व भाषा विषयांत पायाभूत संकल्पना दृढ करणे. ३) क्रीडा, सांस्कृतिक व शैक्षणिक उपक्रमांतून सर्वांगीण विकास साधणे. ४) पालक-शाळा संवाद वाढवून विद्यार्थ्यांच्या प्रगतीवर लक्ष ठेवणे. ५) डिजिटल साधनांचा वापर करून आधुनिक शिक्षण देणे.",
+  headMessage: "आदरणीय पालक व प्रिय विद्यार्थी, आपल्या विद्यालयात प्रत्येक विद्यार्थ्याच्या प्रगतीसाठी शिक्षक व कर्मचारी मनापासून प्रयत्न करतात. नियमित उपस्थिती, अभ्यासातील सातत्य आणि पालकांचे सहकार्य यांतूनच विद्यार्थ्यांचे उज्ज्वल भविष्य घडेल, असा आमचा विश्वास आहे. — मुख्याध्यापक",
+};
 export const PROFILE_SECTIONS = [
+  ["about", "शाळेबद्दल माहिती / About School"],
   ["basic", "मूलभूत माहिती / Basic Profile"],
   ["management", "व्यवस्थापन व मान्यता / Management & Recognition"],
   ["academic", "शैक्षणिक / Academic"],
@@ -54,7 +60,11 @@ export function isGbsSchool(settings = {}) {
 // Prefill for display: saved profile, with UDISE 2026-27 defaults in blanks for gbs-school.
 export function profileForSettings(settings = {}) {
   const saved = settings.udiseProfile || {};
-  return isGbsSchool(settings) ? mergeSchoolProfile(saved, GBS_UDISE_PROFILE) : saved;
+  if (!isGbsSchool(settings)) return saved;
+  const merged = mergeSchoolProfile(saved, GBS_UDISE_PROFILE);
+  merged.sections = { ...(merged.sections || {}), about: { ...SCHOOL_ABOUT_DEFAULTS, ...(merged.sections?.about || {}) } };
+  for (const k of Object.keys(SCHOOL_ABOUT_DEFAULTS)) if (!String(merged.sections.about[k] || "").trim()) merged.sections.about[k] = SCHOOL_ABOUT_DEFAULTS[k];
+  return merged;
 }
 
 export function parseProfileImport(text) {

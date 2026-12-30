@@ -18,6 +18,7 @@ export default function Teachers() {
   const photoInput = useRef(null);
   const [teachers, setTeachers, connection] = useSharedRecords("teachers","erp_pro_teachers");
   const [query,setQuery]=useState('');
+  const [typeFilter,setTypeFilter]=useState('All');
   const [form, setForm] = useState(blankForm);
   const [importPreview, setImportPreview] = useState(null);
   const [importStatus, setImportStatus] = useState('');
@@ -87,12 +88,12 @@ export default function Teachers() {
     }
   };
 
-  const visibleTeachers = teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
+  const visibleTeachers = teachers.filter(row=>(typeFilter==='All'||(row.staffType||'Teaching')===typeFilter)&&Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
   const missingNumberCount = teachers.filter(row=>!staffContactOf(row)).length;
 
   return (
     <div className="page module-page">
-      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>शिक्षक व्यवस्थापन</h2><p>शिक्षकांची माहिती, विषय आणि संपर्क नोंदी</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
+      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>शिक्षक व्यवस्थापन</h2><p>शिक्षक व शिक्षकेतर कर्मचाऱ्यांची पूर्ण माहिती — मोबाईल, Email, फोटो, सही, वर्गशिक्षक</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
 
       <section className="workflow-panel" ref={formRef}><div className="panel-title"><h3>{form.id ? t("Edit record", "नोंद बदला") : "नवीन नोंद"}</h3><span>माहिती भरून खालील Save बटण वापरा</span></div><div className="form-grid">
 
@@ -132,7 +133,7 @@ export default function Teachers() {
 
       <button disabled={imageLoading||connection.busy} onClick={saveTeacher}>Save Teacher</button>
       {form.id && <button onClick={()=>setForm(blankForm)}>{t("Cancel edit", "बदल रद्द करा")}</button>}
-      <label>Search teachers<input aria-label="Search teachers" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <label>{t("Staff type","कर्मचारी प्रकार")}<select aria-label="Staff type filter" value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="All">{t("All staff","सर्व कर्मचारी")}</option><option value="Teaching">{t("Teaching","शिक्षक")}</option><option value="Non-teaching">{t("Non-teaching","शिक्षकेतर")}</option></select></label><label>Search teachers<input aria-label="Search teachers" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <label className="file-action">{t("Excel Import", "Excel आयात")}<input type="file" accept=".xlsx,.xls,.csv,text/csv" onChange={importStaff} /></label>
       {importStatus && <p role="alert">{importStatus}</p>}
       {importPreview && <section className="workflow-panel" aria-label="Staff import preview">
@@ -156,7 +157,14 @@ export default function Teachers() {
             <th>पद</th>
             <th>विषय</th>
             <th>वर्गशिक्षक</th>
+            <th>प्रकार</th>
             <th>पात्रता</th>
+            <th>पदवी</th>
+            <th>व्यावसायिक पात्रता</th>
+            <th>रुजू दिनांक</th>
+            <th>UDISE कोड</th>
+            <th>पत्ता</th>
+            <th>सही</th>
             <th>मोबाईल</th>
             <th>WhatsApp</th>
             <th>Email</th>
@@ -174,7 +182,14 @@ export default function Teachers() {
               <td>{row.designation}</td>
               <td>{row.subject}</td>
               <td>{row.classTeacher||'-'}</td>
-              <td>{[row.qualification,row.degree,row.professionalQualification].filter(Boolean).join(' · ')}</td>
+              <td>{(row.staffType||'Teaching')==='Non-teaching'?t('Non-teaching','शिक्षकेतर'):t('Teaching','शिक्षक')}</td>
+              <td>{row.qualification||'-'}</td>
+              <td>{row.degree||'-'}</td>
+              <td>{row.professionalQualification||'-'}</td>
+              <td>{row.joiningDate||'-'}</td>
+              <td>{row.udiseTeacherCode||'-'}</td>
+              <td>{row.address||'-'}</td>
+              <td>{row.signature?<img src={row.signature} alt={t('Signature','सही')} width="70"/>:'-'}</td>
               <td>{row.mobile || (row.mobileMasked ? `${row.mobileMasked} (${t("masked", "झाकलेला")})` : '-')}</td>
               <td>{row.whatsapp || (staffContactOf(row) ? '-' : <b className="no-number">{t("Number missing", "क्रमांक नाही")}</b>)}</td>
               <td>{row.email}</td>
