@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/activity-photos.js';
 import {
-  activityCaption, activityNeedsRetry, activityStatus, activityTemplateValues, logRetryDecision,
+  activityCaption, activityNeedsRetry, activityStatusLabel, activityStatus, activityTemplateValues, logRetryDecision,
   mergeMessageResult, normalizeAudience, parentContactOf, selectActivityRecipients, selectRecipients,
   selectStaffRecipients, staffContactOf, statusCounts, validateActivityInput,
 } from '../shared/activityPhotos.js';
@@ -337,4 +337,17 @@ test('missing school name stops activity photos with a clear error', async t => 
   assert.equal(out.code, 400);
   assert.ok(out.body.error.includes('शाळेचे नाव'));
   assert.equal(w.sent.length, 0);
+});
+
+import { ACTIVITY_FOLDER_PRESETS, chunkPhotoIds, cleanFolderName } from '../shared/activityPhotos.js';
+test('storage folders: presets, name cleaning, send chunking, store validation', () => {
+  assert.deepEqual(ACTIVITY_FOLDER_PRESETS, ['पालक सभा', '१५ ऑगस्ट', '२६ जानेवारी', 'शैक्षणिक कार्यक्रम']);
+  assert.equal(cleanFolderName('  पालक   सभा '), 'पालक सभा');
+  assert.deepEqual(chunkPhotoIds(['a','b','a','c'], 2), [['a','b'],['c']]);
+  assert.equal(chunkPhotoIds(Array.from({length:25},(_,i)=>'p'+i)).length, 3);
+  // Store-only needs no audience; send still does.
+  assert.equal(validateActivityInput({ title: 'पालक सभा', date: '2026-12-30', photoCount: 3, mode: 'store' }), '');
+  assert.match(validateActivityInput({ title: 'पालक सभा', date: '2026-12-30', photoCount: 3, mode: 'send' }), /इयत्ता/);
+  assert.equal(activityStatusLabel('stored', 'mr'), 'फक्त साठवले — पाठवले नाही');
+  assert.equal(activityNeedsRetry({ queued: 5 }, 'stored', 3), false);
 });

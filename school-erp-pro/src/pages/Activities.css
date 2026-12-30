@@ -28,3 +28,10 @@
   .activities-page .activity-upload{width:100%;justify-content:center}
 }
 .activities-page .activity-staff-missing{color:#8a5a12}
+
+.activities-page .folder-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+.activities-page .folder-photo-grid figure{margin:0;border:2px solid #e2e9f2;border-radius:10px;overflow:hidden;background:#fff}
+.activities-page .folder-photo-grid figure.is-selected{border-color:#1f6b4c}
+.activities-page .folder-photo-grid img{width:100%;height:110px;object-fit:cover;display:block}
+.activities-page .folder-photo-grid figcaption{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;font-size:13px;color:#43566a}
+.activities-page .activity-status-stored{color:#5b4a8a;font-weight:700}

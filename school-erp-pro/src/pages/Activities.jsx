@@ -9,8 +9,8 @@ import { localDate } from '../storage';
 import { smallImage } from '../services/smallImage';
 import { activitySendAvailable, activitySummary, activityWhatsAppStatus, sendActivityPhotos } from '../services/activitySend';
 import {
-  ACTIVITY_CLASSES, MAX_ACTIVITY_PHOTOS, activityCaption, activityNeedsRetry, activityStatus, activityStatusLabel,
-  audienceLabel, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
+  ACTIVITY_CLASSES, ACTIVITY_FOLDER_PRESETS, MAX_ACTIVITY_PHOTOS, activityCaption, activityNeedsRetry, activityStatus, activityStatusLabel,
+  audienceLabel, chunkPhotoIds, cleanFolderName, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
 } from '../../../shared/activityPhotos.js';
 import './Activities.css';
 
@@ -29,7 +29,15 @@ export default function Activities({ settings = {} }) {
   const [staffRegister] = useSharedRecords('teachers', 'erp_pro_staff', { kind: 'staff' });
   const [activities, saveActivities, activitiesConnection] = useSharedRecords('settings', 'erp_pro_activities', { kind: 'activity' });
   const [photos, savePhotos] = useSharedRecords('settings', 'erp_pro_activity_photos', { kind: 'activity_photo' });
+  const [folders, saveFolders] = useSharedRecords('settings', 'erp_pro_activity_folders', { kind: 'activity_folder' });
   const [form, setForm] = useState({ title: '', date: localDate(), description: '' });
+  const [mode, setMode] = useState('store');
+  const [folderId, setFolderId] = useState('');
+  const [newFolder, setNewFolder] = useState('');
+  const [openFolderId, setOpenFolderId] = useState('');
+  const [selectedPhotos, setSelectedPhotos] = useState([]);
+  const [sendWhole, setSendWhole] = useState(true);
+  const [sendClasses, setSendClasses] = useState([]);
   const [wholeSchool, setWholeSchool] = useState(true);
   const [classes, setClasses] = useState([]);
   const [whatsapp, setWhatsapp] = useState(null);
@@ -39,6 +47,8 @@ export default function Activities({ settings = {} }) {
   activitiesRef.current = activities; saveActivitiesRef.current = saveActivities;
   const photosRef = useRef(photos), savePhotosRef = useRef(savePhotos);
   photosRef.current = photos; savePhotosRef.current = savePhotos;
+  const foldersRef = useRef(folders), saveFoldersRef = useRef(saveFolders);
+  foldersRef.current = folders; saveFoldersRef.current = saveFolders;
 
   useEffect(() => { let live = true; activityWhatsAppStatus().then(value => live && setWhatsapp(value)); return () => { live = false; }; }, []);
 
@@ -48,6 +58,11 @@ export default function Activities({ settings = {} }) {
   const schoolName = settings.schoolName || '';
   const photosById = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   const history = [...activities].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 30);
+  const storedActivities = activities.filter(a => a.folderId);
+  const folderPhotos = fid => storedActivities.filter(a => a.folderId === fid).flatMap(a => (a.photoIds || []).map(id => photosById.get(id)).filter(Boolean).map(ph => ({ ...ph, activityId: a.id, title: a.title, date: a.date })));
+  const openFolder = folders.find(f => f.id === openFolderId);
+  const sendAudience = normalizeAudience({ wholeSchool: sendWhole, classes: sendClasses });
+  const sendPreview = selectActivityRecipients(students, staffRows, sendAudience);
 
   const toggleClass = value => setClasses(old => old.includes(value) ? old.filter(c => c !== value) : [...old, value]);
 
@@ -102,7 +117,9 @@ export default function Activities({ settings = {} }) {
     const files = [...(event.target.files || [])];
     event.target.value = '';
     if (!files.length || busy) return;
-    const invalid = validateActivityInput({ ...form, ...audience, photoCount: files.length });
+    const folderName = cleanFolderName(newFolder) || folders.find(f => f.id === folderId)?.name || '';
+    const invalid = validateActivityInput({ ...form, title: form.title.trim() || folderName, ...audience, photoCount: files.length, mode });
+    if (mode === 'store' && !folderName) return notify(t('Choose or create a folder to store photos in.', 'फोटो साठवण्यासाठी फोल्डर निवडा किंवा नवीन बनवा.'));
     if (invalid) return notify(invalid);
     const bad = files.find(f => !(f.type === 'image/jpeg' || /\.jpe?g$/i.test(f.name)) || f.size > 15e6);
     if (bad) return notify(t('Choose JPG photos under 15 MB each.', 'प्रत्येकी 15 MB पेक्षा लहान JPG फोटो निवडा.'));
@@ -111,7 +128,10 @@ export default function Activities({ settings = {} }) {
     const missingNote = preview.staffMissingCount
       ? `\n${t(`Staff without a number (will not receive): ${preview.staffMissing.map(s => s.name).join(', ')}. Fill numbers on the Teachers page.`, `क्रमांक नसलेले कर्मचारी (फोटो जाणार नाहीत): ${preview.staffMissing.map(s => s.name).join(', ')}. शिक्षक पानावर क्रमांक भरा.`)}`
       : '';
-    const ask = language === 'mr'
+    const ask = mode === 'store'
+      ? (language === 'mr' ? `${files.length} फोटो “${folderName}” फोल्डरमध्ये फक्त साठवले जातील. पालकांना आत्ता काहीही जाणार नाही. नंतर फोल्डरमधून पाठवता येईल.\nसाठवू का?`
+        : `${files.length} photo(s) will only be stored in the “${folderName}” folder. Nothing will go to parents now; you can send later from the folder.\nStore now?`)
+      : language === 'mr'
       ? `${files.length} फोटो अपलोड झाल्यावर आपोआप ${audienceLabel(audience, 'mr')}च्या ${preview.parentCount} पालकांना आणि मुख्याध्यापक व सर्व ${preview.staffCount} कर्मचाऱ्यांना जातील (एकूण ${messages} फोटो संदेश).${missingNote}${queuedNote}\nअपलोड करू का?`
       : `After upload, ${files.length} photo(s) will automatically go to ${preview.parentCount} parents (${audienceLabel(audience, 'en')}) and to the Headmaster and all ${preview.staffCount} staff (${messages} photo messages).${missingNote}${queuedNote}\nUpload now?`;
     if (!window.confirm(ask)) return;
@@ -127,21 +147,36 @@ export default function Activities({ settings = {} }) {
       }
       setProgress({ activityId, stage: 'saving', done: files.length, total: files.length });
       if (!await savePhotosRef.current([...photosRef.current, ...photoRows])) throw Error(t('Photos could not be saved. Check the internet and try again.', 'फोटो जतन झाले नाहीत. इंटरनेट तपासून पुन्हा प्रयत्न करा.'));
+      let targetFolderId = folderId;
+      if (mode === 'store' && cleanFolderName(newFolder)) {
+        const existing = foldersRef.current.find(f => f.name === cleanFolderName(newFolder));
+        if (existing) targetFolderId = existing.id;
+        else {
+          targetFolderId = crypto.randomUUID();
+          if (!await saveFoldersRef.current([...foldersRef.current, { id: targetFolderId, name: cleanFolderName(newFolder), createdAt: new Date().toISOString() }])) throw Error(t('Folder could not be created.', 'फोल्डर बनवता आले नाही.'));
+        }
+      }
       const activity = {
-        id: activityId, title: form.title.trim(), date: form.date, description: form.description.trim(),
+        id: activityId, title: form.title.trim() || folderName, date: form.date, description: form.description.trim(),
+        mode, folderId: mode === 'store' ? targetFolderId : (folderId || ''), folderName: mode === 'store' ? folderName : '',
         wholeSchool: audience.wholeSchool, classes: audience.classes,
         photoIds: photoRows.map(p => p.id), photoCount: photoRows.length,
         recipientCount: preview.recipientCount, parentRecipientCount: preview.parentCount, staffRecipientCount: preview.staffCount,
         staffMissingCount: preview.staffMissingCount, staffMissingNames: preview.staffMissing.map(s => s.name).filter(Boolean),
         audienceStudentCount: preview.audienceStudents, withoutNumberCount: preview.withoutNumberCount,
-        status: 'sending', sendCounts: { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: messages, total: messages },
+        status: mode === 'store' ? 'stored' : 'sending', sendCounts: mode === 'store' ? { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: 0, total: 0 } : { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: messages, total: messages },
         createdAt: new Date().toISOString(), createdBy: actor?.uid || 'local-review',
       };
       if (!await saveActivitiesRef.current([...activitiesRef.current, activity])) {
         await savePhotosRef.current(photosRef.current.filter(p => !photoRows.some(row => row.id === p.id))).catch(() => false);
         throw Error(t('Activity could not be saved. Check the internet and try again.', 'उपक्रम जतन झाला नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.'));
       }
-      setForm({ title: '', date: localDate(), description: '' });
+      setForm({ title: '', date: localDate(), description: '' }); setNewFolder('');
+      if (mode === 'store') {
+        setFolderId(targetFolderId); setOpenFolderId(targetFolderId); setProgress(null);
+        notify(t(`Photos stored in “${folderName}” folder. Nothing sent to parents.`, `फोटो “${folderName}” फोल्डरमध्ये साठवले. पालकांना काहीही पाठवले नाही.`));
+        return;
+      }
       // Upload complete -> send/queue automatically, no extra button.
       setProgress({ activityId, stage: whatsapp?.activityReady ? 'sending' : 'queueing', done: 0, total: preview.parentCount + preview.staffCount });
       await finishDispatch(activity, planOf(preview));
@@ -158,6 +193,80 @@ export default function Activities({ settings = {} }) {
     setBusy(activity.id);
     setProgress({ activityId: activity.id, stage: 'sending', done: 0, total: current.parentCount + current.staffCount });
     try { await finishDispatch(activity, planOf(current)); }
+    finally { setBusy(''); }
+  }
+
+
+  async function createFolder(name) {
+    const clean = cleanFolderName(name);
+    if (!clean || busy) return;
+    const existing = foldersRef.current.find(f => f.name === clean);
+    if (existing) { setFolderId(existing.id); setOpenFolderId(existing.id); return; }
+    const folder = { id: crypto.randomUUID(), name: clean, createdAt: new Date().toISOString() };
+    if (await saveFoldersRef.current([...foldersRef.current, folder])) { setFolderId(folder.id); setOpenFolderId(folder.id); setNewFolder(''); notify(t(`Folder “${clean}” created.`, `“${clean}” फोल्डर बनवले.`)); }
+  }
+  async function renameFolder(folder) {
+    const name = cleanFolderName(window.prompt(t('Folder name', 'फोल्डरचे नाव'), folder.name) || '');
+    if (!name || name === folder.name) return;
+    if (foldersRef.current.some(f => f.id !== folder.id && f.name === name)) return notify(t('A folder with this name already exists.', 'या नावाचे फोल्डर आधीच आहे.'));
+    await saveFoldersRef.current(foldersRef.current.map(f => f.id === folder.id ? { ...f, name } : f));
+    await saveActivitiesRef.current(activitiesRef.current.map(a => a.folderId === folder.id ? { ...a, folderName: name } : a));
+  }
+  async function deleteFolder(folder) {
+    const count = folderPhotos(folder.id).length;
+    if (busy || !window.confirm(t(`Delete folder “${folder.name}” and its ${count} stored photo(s)? Messages already sent stay sent.`, `“${folder.name}” फोल्डर व त्यातील ${count} साठवलेले फोटो काढायचे? आधी गेलेले संदेश तसेच राहतील.`))) return;
+    setBusy(folder.id);
+    try {
+      const ids = new Set(storedActivities.filter(a => a.folderId === folder.id).map(a => a.id));
+      await saveActivitiesRef.current(activitiesRef.current.filter(a => !ids.has(a.id)));
+      await savePhotosRef.current(photosRef.current.filter(ph => !ids.has(ph.activityId)));
+      await saveFoldersRef.current(foldersRef.current.filter(f => f.id !== folder.id));
+      if (openFolderId === folder.id) setOpenFolderId('');
+      notify(t('Folder deleted.', 'फोल्डर काढले.'));
+    } finally { setBusy(''); }
+  }
+  async function deletePhoto(photo) {
+    if (busy || !window.confirm(t('Delete this stored photo?', 'हा साठवलेला फोटो काढायचा?'))) return;
+    await savePhotosRef.current(photosRef.current.filter(ph => ph.id !== photo.id));
+    await saveActivitiesRef.current(activitiesRef.current.map(a => a.id === photo.activityId
+      ? { ...a, photoIds: (a.photoIds || []).filter(id => id !== photo.id), photoCount: Math.max(0, (a.photoCount || 1) - 1) } : a));
+    setSelectedPhotos(old => old.filter(id => id !== photo.id));
+  }
+  // Send stored folder photos on command: creates dispatch activity record(s)
+  // (chunks of 10) referencing the stored photos, then uses the same
+  // parents+staff WhatsApp queue as auto-send. History shows each dispatch.
+  async function sendFromFolder(folder, photoRows) {
+    if (busy || !photoRows.length) return;
+    if (!sendAudience.wholeSchool && !sendAudience.classes.length) return notify(t('Choose whole school or at least one class.', 'संपूर्ण शाळा किंवा किमान एक इयत्ता निवडा.'));
+    const messages = sendPreview.recipientCount * photoRows.length;
+    const ask = language === 'mr'
+      ? `“${folder.name}” मधील ${photoRows.length} फोटो आता ${audienceLabel(sendAudience, 'mr')}च्या ${sendPreview.parentCount} पालकांना आणि मुख्याध्यापक व सर्व ${sendPreview.staffCount} कर्मचाऱ्यांना जातील (एकूण ${messages} फोटो संदेश).${whatsapp?.activityReady ? '' : '\nWhatsApp अजून सेट नाही, संदेश रांगेत राहतील.'}\nपाठवू का?`
+      : `Send ${photoRows.length} photo(s) from “${folder.name}” now to ${sendPreview.parentCount} parents (${audienceLabel(sendAudience, 'en')}) and Headmaster + ${sendPreview.staffCount} staff (${messages} photo messages)?${whatsapp?.activityReady ? '' : '\nWhatsApp is not set up yet; messages will stay queued.'}`;
+    if (!window.confirm(ask)) return;
+    setBusy('folder-send');
+    try {
+      const bySource = new Map();
+      for (const ph of photoRows) { if (!bySource.has(ph.activityId)) bySource.set(ph.activityId, []); bySource.get(ph.activityId).push(ph); }
+      for (const [sourceId, rows] of bySource) {
+        const source = activitiesRef.current.find(a => a.id === sourceId) || {};
+        for (const chunk of chunkPhotoIds(rows.map(r => r.id))) {
+          const dispatchActivity = {
+            id: crypto.randomUUID(), title: source.title || folder.name, date: source.date || localDate(), description: source.description || '',
+            mode: 'send', dispatchOf: sourceId, sourceActivityId: sourceId, folderId: folder.id, folderName: folder.name,
+            wholeSchool: sendAudience.wholeSchool, classes: sendAudience.classes,
+            photoIds: chunk, photoCount: chunk.length,
+            recipientCount: sendPreview.recipientCount, parentRecipientCount: sendPreview.parentCount, staffRecipientCount: sendPreview.staffCount,
+            staffMissingCount: sendPreview.staffMissingCount, staffMissingNames: sendPreview.staffMissing.map(x => x.name).filter(Boolean),
+            audienceStudentCount: sendPreview.audienceStudents, withoutNumberCount: sendPreview.withoutNumberCount,
+            status: 'sending', sendCounts: { sent: 0, queued: 0, failed: 0, already: 0, skipped: 0, unconfirmed: 0, sending: sendPreview.recipientCount * chunk.length, total: sendPreview.recipientCount * chunk.length },
+            createdAt: new Date().toISOString(), createdBy: actor?.uid || 'local-review',
+          };
+          if (!await saveActivitiesRef.current([...activitiesRef.current, dispatchActivity])) throw Error(t('Send could not be started. Check internet.', 'पाठवणे सुरू करता आले नाही. इंटरनेट तपासा.'));
+          await finishDispatch(dispatchActivity, planOf(sendPreview));
+        }
+      }
+      setSelectedPhotos([]);
+    } catch (error) { notify(error.message); }
     finally { setBusy(''); }
   }
 
@@ -215,6 +324,20 @@ export default function Activities({ settings = {} }) {
       <label className="message-text">{t('Description / caption', 'वर्णन / मजकूर')}<textarea aria-label="Activity description" rows={3} value={form.description} placeholder={t('What happened in the program?', 'कार्यक्रमात काय झाले?')} onChange={e => setForm({ ...form, description: e.target.value })} disabled={!!busy} /></label>
 
       <fieldset className="activity-audience">
+        <legend>{t('What to do with these photos?', 'या फोटोंचे काय करायचे?')}</legend>
+        <label><input type="radio" name="activity-mode" checked={mode === 'store'} onChange={() => setMode('store')} disabled={!!busy} />{t('Store only in folder (do not send now)', 'फक्त फोल्डरमध्ये साठवा (आत्ता पाठवू नका)')}</label>
+        <label><input type="radio" name="activity-mode" checked={mode === 'send'} onChange={() => setMode('send')} disabled={!!busy} />{t('Send now to parents & staff', 'आत्ताच पालक व कर्मचाऱ्यांना पाठवा')}</label>
+        {mode === 'store' && <div className="form-grid">
+          <label>{t('Folder', 'फोल्डर')}<select aria-label="Photo folder" value={folderId} onChange={e => { setFolderId(e.target.value); setNewFolder(''); }} disabled={!!busy}>
+            <option value="">{t('— Choose folder —', '— फोल्डर निवडा —')}</option>
+            {folders.map(f => <option key={f.id} value={f.id}>{f.name} ({folderPhotos(f.id).length})</option>)}
+          </select></label>
+          <label>{t('Or new folder name', 'किंवा नवीन फोल्डरचे नाव')}<input aria-label="New folder name" value={newFolder} placeholder={t('e.g. Annual day', 'उदा. स्नेहसंमेलन')} onChange={e => setNewFolder(e.target.value)} disabled={!!busy} /></label>
+        </div>}
+        {mode === 'store' && <p className="activity-auto-note">{t('Stored photos are NOT sent to parents. Send them later from the folder below whenever you give the command.', 'साठवलेले फोटो पालकांना जात नाहीत. तुम्ही सांगाल तेव्हा खालील फोल्डरमधून नंतर पाठवता येतील.')}</p>}
+      </fieldset>
+
+      {mode === 'send' && <><fieldset className="activity-audience">
         <legend>{t('Parent audience (Headmaster and all staff always receive photos too)', 'पालकांचा गट (मुख्याध्यापक व सर्व कर्मचाऱ्यांना फोटो नेहमी जातील)')}</legend>
         <label><input type="radio" name="activity-audience" checked={wholeSchool} onChange={() => setWholeSchool(true)} disabled={!!busy} />{t('Whole school', 'संपूर्ण शाळा')}</label>
         <label><input type="radio" name="activity-audience" checked={!wholeSchool} onChange={() => setWholeSchool(false)} disabled={!!busy} />{t('Selected classes', 'निवडक इयत्ता')}</label>
@@ -238,8 +361,9 @@ export default function Activities({ settings = {} }) {
         <p className="activity-auto-note"><Icon name="spark" size={15} /> {t('After upload, photos go to parents and all staff automatically — no separate Send button.', 'Upload झाल्यावर फोटो आपोआप पालक व सर्व कर्मचाऱ्यांना जातील — वेगळे Send बटण नाही.')}</p>
       </div>
 
+      </>}
       <label className="school-button activity-upload">
-        <Icon name="upload" size={16} /> {busy === 'upload' ? t('Uploading…', 'अपलोड होत आहे…') : t(`Upload JPG photos (max ${MAX_ACTIVITY_PHOTOS})`, `JPG फोटो अपलोड करा (जास्तीत जास्त ${MAX_ACTIVITY_PHOTOS})`)}
+        <Icon name="upload" size={16} /> {busy === 'upload' ? t('Uploading…', 'अपलोड होत आहे…') : mode === 'store' ? t(`Store JPG photos in folder (max ${MAX_ACTIVITY_PHOTOS} at a time)`, `JPG फोटो फोल्डरमध्ये साठवा (एका वेळी जास्तीत जास्त ${MAX_ACTIVITY_PHOTOS})`) : t(`Upload JPG photos (max ${MAX_ACTIVITY_PHOTOS})`, `JPG फोटो अपलोड करा (जास्तीत जास्त ${MAX_ACTIVITY_PHOTOS})`)}
         <input aria-label="Upload activity JPG photos" type="file" accept="image/jpeg,.jpg,.jpeg" multiple disabled={!!busy} onChange={upload} />
       </label>
       {progress && <div className="activity-progress" role="status">
@@ -249,6 +373,51 @@ export default function Activities({ settings = {} }) {
       </div>}
       <p role="status">{activitiesConnection.status}</p>
     </section> : <section className="school-panel workflow-panel"><p>{t('Only Admin accounts can upload activity photos. You can see the history below.', 'फोटो अपलोड फक्त Admin खात्यावरून करता येतो. खाली इतिहास पाहता येईल.')}</p></section>}
+
+
+    <section className="school-panel workflow-panel">
+      <h2>{t('Photo folders (stored — not sent)', 'फोटो फोल्डर (साठवलेले — पाठवलेले नाहीत)')}</h2>
+      {admin && <div className="import-actions">
+        {ACTIVITY_FOLDER_PRESETS.filter(name => !folders.some(f => f.name === name)).map(name =>
+          <button key={name} onClick={() => createFolder(name)} disabled={!!busy}>+ {name}</button>)}
+      </div>}
+      {folders.length ? <div className="activity-history">{folders.map(folder => {
+        const rows = folderPhotos(folder.id);
+        const open = openFolderId === folder.id;
+        return <article key={folder.id} className="activity-card"><div className="activity-card-body">
+          <strong>📁 {folder.name}</strong>
+          <p>{rows.length} {t('photos stored', 'फोटो साठवलेले')}{folder.lastSentAt ? ` · ${t('last sent', 'शेवटचे पाठवले')} ${showDate(String(folder.lastSentAt).slice(0, 10))}` : ''}</p>
+          <div className="import-actions">
+            <button onClick={() => { setOpenFolderId(open ? '' : folder.id); setSelectedPhotos([]); }}>{open ? t('Close', 'बंद करा') : t('Open folder', 'फोल्डर उघडा')}</button>
+            {admin && <button onClick={() => renameFolder(folder)} disabled={!!busy}>{t('Rename', 'नाव बदला')}</button>}
+            {admin && <button onClick={() => deleteFolder(folder)} disabled={!!busy}>{t('Delete folder', 'फोल्डर काढा')}</button>}
+          </div>
+          {open && <>
+            {rows.length ? <div className="folder-photo-grid">{rows.map(ph => <figure key={ph.id} className={selectedPhotos.includes(ph.id) ? 'is-selected' : ''}>
+              <img src={ph.src} alt={ph.title || folder.name} />
+              <figcaption>
+                {admin && <label><input type="checkbox" checked={selectedPhotos.includes(ph.id)} onChange={e => setSelectedPhotos(old => e.target.checked ? [...old, ph.id] : old.filter(id => id !== ph.id))} />{t('Select', 'निवडा')}</label>}
+                <span>{showDate(ph.date)}</span>
+                {admin && <button onClick={() => deletePhoto(ph)} disabled={!!busy}>{t('Delete', 'काढा')}</button>}
+              </figcaption>
+            </figure>)}</div> : <p>{t('No photos in this folder yet. Store photos using the form above.', 'या फोल्डरमध्ये अजून फोटो नाहीत. वरील फॉर्ममधून फोटो साठवा.')}</p>}
+            {admin && rows.length > 0 && <div className="activity-preview">
+              <p><strong>{t('Send from this folder on your command', 'तुमच्या सांगण्यावर या फोल्डरमधून पाठवा')}</strong></p>
+              <label><input type="radio" name="folder-send-audience" checked={sendWhole} onChange={() => setSendWhole(true)} />{t('Whole school', 'संपूर्ण शाळा')}</label>{' '}
+              <label><input type="radio" name="folder-send-audience" checked={!sendWhole} onChange={() => setSendWhole(false)} />{t('Selected classes', 'निवडक इयत्ता')}</label>
+              <div className="activity-classes">{ACTIVITY_CLASSES.map(c => <label key={c}><input type="checkbox" checked={!sendWhole && sendClasses.includes(c)} disabled={sendWhole} onChange={() => setSendClasses(old => old.includes(c) ? old.filter(x => x !== c) : [...old, c])} />{t(`Class ${c}`, `इयत्ता ${c}`)}</label>)}</div>
+              <p>{t('Parents', 'पालक')}: <strong>{sendPreview.parentCount}</strong> · {t('Staff (always)', 'कर्मचारी (नेहमी)')}: <strong>{sendPreview.staffCount}</strong>
+                {sendPreview.withoutNumberCount > 0 && <> · <b className="no-number">{t('parents without number', 'क्रमांक नसलेले पालक')}: {sendPreview.withoutNumberCount}</b></>}
+                {sendPreview.staffMissingCount > 0 && <> · <b className="no-number">{t('staff without number', 'क्रमांक नसलेले कर्मचारी')}: {sendPreview.staffMissing.map(x => x.name).join(', ')}</b></>}</p>
+              <div className="import-actions">
+                <button disabled={!!busy || !selectedPhotos.length} onClick={() => sendFromFolder(folder, rows.filter(ph => selectedPhotos.includes(ph.id)))}>{t(`Send selected (${selectedPhotos.length}) now`, `निवडलेले (${selectedPhotos.length}) आत्ता पाठवा`)}</button>
+                <button disabled={!!busy} onClick={() => sendFromFolder(folder, rows)}>{t(`Send all ${rows.length} photos now`, `सर्व ${rows.length} फोटो आत्ता पाठवा`)}</button>
+              </div>
+            </div>}
+          </>}
+        </div></article>;
+      })}</div> : <EmptyState icon="spark" title={t('No folders yet', 'अद्याप फोल्डर नाहीत')} description={t('Create folders like पालक सभा, १५ ऑगस्ट, २६ जानेवारी above and store program photos without sending.', 'वर पालक सभा, १५ ऑगस्ट, २६ जानेवारी अशी फोल्डर बनवा आणि कार्यक्रमाचे फोटो न पाठवता साठवा.')} />}
+    </section>
 
     <section className="school-panel workflow-panel">
       <h2>{t('Activity history', 'उपक्रम इतिहास')}</h2>
@@ -270,7 +439,7 @@ export default function Activities({ settings = {} }) {
           </div>
           <div className="activity-card-body">
             <strong>{activity.title}</strong>
-            <p>{showDate(activity.date)} · {audienceLabel(activity, language)} · {activity.photoCount} {t('photos', 'फोटो')}
+            <p>{showDate(activity.date)} · {activity.status === 'stored' ? `📁 ${activity.folderName || ''}` : audienceLabel(activity, language)} · {activity.photoCount} {t('photos', 'फोटो')}
               {activity.parentRecipientCount != null
                 ? <> · {activity.parentRecipientCount} {t('parents', 'पालक')} · {activity.staffRecipientCount ?? 0} {t('staff', 'कर्मचारी')}</>
                 : <> · {activity.recipientCount ?? 0} {t('parents', 'पालक')}</>}

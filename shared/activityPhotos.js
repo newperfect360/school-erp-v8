@@ -5,6 +5,11 @@
 
 export const ACTIVITY_CLASSES = ['8', '9', '10', '11', '12'];
 export const MAX_ACTIVITY_PHOTOS = 10;
+// Preset storage folders the owner asked for; custom folders can be added.
+export const ACTIVITY_FOLDER_PRESETS = ['पालक सभा', '१५ ऑगस्ट', '२६ जानेवारी', 'शैक्षणिक कार्यक्रम'];
+export const cleanFolderName = value => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+// Split a folder's photos into sendable chunks (server cap per activity).
+export const chunkPhotoIds = (ids, size = MAX_ACTIVITY_PHOTOS) => { const list=[...new Set((ids||[]).filter(Boolean))]; const out=[]; for(let i=0;i<list.length;i+=size) out.push(list.slice(i,i+size)); return out; };
 
 // Keep in sync with inactiveStatuses in school-erp-pro/src/services/studentLifecycle.js.
 const inactiveStatuses = ['Passed Out', 'School Completed', 'School Left', 'Transferred', 'TC/LC Issued', 'Suspended', 'Archived', 'Inactive', 'Transfer', 'Leaving', 'Exit'];
@@ -209,12 +214,13 @@ export function activityTemplateValues({ schoolName, senderLabel, title, date, d
   };
 }
 
-export function validateActivityInput({ title, date, description, wholeSchool, classes, photoCount } = {}) {
+export function validateActivityInput({ title, date, description, wholeSchool, classes, photoCount, mode } = {}) {
   if (!cleanText(title, 160)) return 'कार्यक्रमाचे शीर्षक लिहा.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 'कार्यक्रमाचा दिनांक निवडा.';
   if (cleanText(description, 600).length > 500) return 'वर्णन ५०० अक्षरांपेक्षा कमी ठेवा.';
   const audience = normalizeAudience({ wholeSchool, classes });
-  if (!audience.wholeSchool && !audience.classes.length) return 'संपूर्ण शाळा किंवा किमान एक इयत्ता निवडा.';
+  // Store-only uploads need no audience; it is chosen later when sending.
+  if (mode !== 'store' && !audience.wholeSchool && !audience.classes.length) return 'संपूर्ण शाळा किंवा किमान एक इयत्ता निवडा.';
   if (!Number.isInteger(photoCount) || photoCount < 1) return 'किमान एक JPG फोटो निवडा.';
   if (photoCount > MAX_ACTIVITY_PHOTOS) return `एका वेळी जास्तीत जास्त ${MAX_ACTIVITY_PHOTOS} फोटो अपलोड करा.`;
   return '';
@@ -252,6 +258,7 @@ export function activityStatus(counts = {}) {
 
 export const activityStatusLabel = (status, language = 'mr') => ({
   draft: ['Draft', 'मसुदा'],
+  stored: ['Stored only — not sent', 'फक्त साठवले — पाठवले नाही'],
   sending: ['Sending…', 'पाठवत आहे…'],
   queued: ['Queued — WhatsApp not set up yet', 'रांगेत आहे — WhatsApp अजून सेट नाही'],
   sent: ['Sent to parents & staff', 'पालक व कर्मचाऱ्यांना पाठवले'],
@@ -263,6 +270,7 @@ export const activityStatusLabel = (status, language = 'mr') => ({
 // unconfirmed, skipped (no number yet), a stale 'sending', or recipients
 // currently missing a number — even when everything else already went.
 export function activityNeedsRetry(counts = {}, status = '', missingCount = 0) {
+  if (status === 'stored') return false;
   return missingCount > 0
     || (counts.queued || 0) > 0 || (counts.failed || 0) > 0
     || (counts.unconfirmed || 0) > 0 || (counts.skipped || 0) > 0

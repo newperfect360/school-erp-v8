@@ -55,6 +55,7 @@ export default async function handler(req, res) {
     const activityRow = await store.get('settings', body.activityId).catch(() => null);
     const activity = activityRow?.data;
     if (!activityRow || activityRow.deleted || activity?.kind !== 'activity') return reply(res, 404, { error: 'उपक्रम सापडला नाही. आधी फोटो अपलोड करा.' });
+    if (activity.mode === 'store' && !activity.dispatchOf) return reply(res, 400, { error: 'हे फोटो फक्त साठवलेले आहेत. पाठवण्यासाठी फोल्डरमधून पाठवा निवडा.' });
     const audience = normalizeAudience(activity);
     const photoIds = Array.isArray(activity.photoIds) ? activity.photoIds.filter(safeId).slice(0, MAX_ACTIVITY_PHOTOS) : [];
     const invalid = validateActivityInput({ title: activity.title, date: activity.date, description: activity.description, ...audience, photoCount: photoIds.length });
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
     const photos = [];
     for (const [index, photoId] of photoIds.entries()) {
       const row = await store.get('settings', photoId).catch(() => null);
-      const bytes = row && !row.deleted && row.data?.kind === 'activity_photo' && row.data.activityId === body.activityId ? jpegOf(row.data.src) : null;
+      const bytes = row && !row.deleted && row.data?.kind === 'activity_photo' && [body.activityId, activity.sourceActivityId].includes(row.data.activityId) ? jpegOf(row.data.src) : null;
       if (!bytes) return reply(res, 400, { error: 'एका फोटोची नोंद योग्य नाही. फोटो पुन्हा अपलोड करा.' });
       photos.push({ id: photoId, index, bytes, filename: clean(row.data.name, 80).replace(/[^\w.-]+/g, '_') || `activity-${index + 1}.jpg` });
     }
