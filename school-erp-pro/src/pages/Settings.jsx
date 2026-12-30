@@ -7,8 +7,10 @@ import { readStored, writeStored } from "../storage";
 import {sharedOperationalEnabled} from '../backend/sharedReadCache';
 import {schoolFirebase} from '../backend/firebaseClient';
 import {createFirebaseRepository} from '../backend/firebaseRepository';
+import { useLanguage } from "../design/language";
 
 export default function Settings({ onSaved, onNavigate }) {
+  const { t } = useLanguage();
   const [imageLoading, setImageLoading] = useState(false);
   const [saving,setSaving]=useState(false);
   const [settings, setSettings] = useState(() => readStored("schoolSettings", {}));
@@ -62,26 +64,26 @@ export default function Settings({ onSaved, onNavigate }) {
       <div className="module-heading"><div><span className="eyebrow">शालेय माहिती</span><h2>शाळेच्या सेटिंग्ज</h2><p>शाळेची माहिती आणि संपर्क तपशील</p></div></div>
 
       <div className="form-grid">{[["schoolCode", "School Code / शाळा संकेतांक"], ["udise", "UDISE"], ["academicYear", "Academic Year / शैक्षणिक वर्ष"]].map(([name,label]) => <label key={name}>{label}<input name={name} value={settings[name] || ""} readOnly={sharedOperationalEnabled&&name==="udise"} onChange={change} /></label>)}
-        <label>संस्थेचे नाव<textarea name="sansthaName" value={settings.sansthaName} onChange={change} rows={3}/></label>
-        <label>शाळेचे नाव<input name="schoolName" placeholder="शाळेचे नाव" value={settings.schoolName} onChange={change} /></label>
-        <label>पत्ता<input name="address" placeholder="पत्ता" value={settings.address} onChange={change} /></label>
-        {[['institutionNameEn','Institution Name English'],['schoolNameEn','School Name English'],['addressEn','School Address English'],['contactNumber','Contact Number']].map(([name,label])=><label key={name}>{label}<input name={name} value={settings[name]||''} onChange={change}/></label>)}<p>Official Marathi names are used until approved English names are entered. Institution, school and address are shared by all pages and documents.</p><label>मुख्याध्यापक नाव<input name="principal" placeholder="मुख्याध्यापक नाव" value={settings.principal} onChange={change} /></label>
-        <label>Email<input name="email" placeholder="Email" value={settings.email} onChange={change} /></label>
-        <label>Website<input name="website" placeholder="Website" value={settings.website} onChange={change} /></label>
+        <label>संस्थेचे नाव<textarea name="sansthaName" value={settings.sansthaName || ""} onChange={change} rows={3}/></label>
+        <label>शाळेचे नाव<input name="schoolName" placeholder="शाळेचे नाव" value={settings.schoolName || ""} onChange={change} /></label>
+        <label>पत्ता<input name="address" placeholder="पत्ता" value={settings.address || ""} onChange={change} /></label>
+        {[['institutionNameEn','Institution Name English'],['schoolNameEn','School Name English'],['addressEn','School Address English'],['contactNumber','Contact Number']].map(([name,label])=><label key={name}>{label}<input name={name} value={settings[name]||''} onChange={change}/></label>)}<p className="form-full">Official Marathi names are used until approved English names are entered. Institution, school and address are shared by all pages and documents.</p><label>मुख्याध्यापक नाव<input name="principal" placeholder="मुख्याध्यापक नाव" value={settings.principal || ""} onChange={change} /></label>
+        <label>Email<input type="email" name="email" placeholder="Email" value={settings.email || ""} onChange={change} /></label>
+        <label>Website<input type="url" name="website" placeholder="Website" value={settings.website || ""} onChange={change} /></label>
         <h3 className="form-full">दाखले व गुणनोंद वही</h3>
         {[['pinCode','पिन कोड'],['recognitionNo','शाळा मान्यता क्र.'],['medium','माध्यम'],['board','बोर्ड'],['affiliationNo','संलग्नता क्र.']].map(([name,label])=><label key={name}>{label}<input name={name} placeholder={schoolForForms(settings)[name]} value={settings[name]||''} onChange={change}/></label>)}
         {[['evaluationInternalRound','इति./भूगोल अंतर्गत गुण 9.5',[['floor','9 (सध्याच्या वहीप्रमाणे)'],['half-up','10']]],['evaluationAverageRound','वार्षिक सरासरी 45.5',[['half-up','46'],['floor','45']]],['evaluationPassPercent','उत्तीर्णतेसाठी प्रत्येक विषयात %',[['35','35'],['33','33'],['40','40']]]].map(([name,label,options])=><label key={name}>{label}<select name={name} value={settings[name]||options[0][0]} onChange={change}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>)}
-        <label>WhatsApp API URL<input name="whatsappApiUrl" placeholder="WhatsApp API URL" value={settings.whatsappApiUrl} onChange={change} /></label>
-        <p>Provider tokens must be configured in secure server environment variables. New secrets are not accepted in this browser form. Existing configuration has not been deleted.</p>
-        <label>SMS API URL<input name="smsApiUrl" placeholder="SMS API URL" value={settings.smsApiUrl} onChange={change} /></label>
-        <label>SMS Sender ID<input name="smsSenderId" placeholder="SMS Sender ID" value={settings.smsSenderId} onChange={change} /></label>
-        <input type="file" name="logo" accept="image/*" onChange={change} />
+        <label>WhatsApp API URL<input type="url" name="whatsappApiUrl" placeholder="WhatsApp API URL" value={settings.whatsappApiUrl || ""} onChange={change} /></label>
+        <p className="form-full">Provider tokens must be configured in secure server environment variables. New secrets are not accepted in this browser form. Existing configuration has not been deleted.</p>
+        <label>SMS API URL<input type="url" name="smsApiUrl" placeholder="SMS API URL" value={settings.smsApiUrl || ""} onChange={change} /></label>
+        <label>SMS Sender ID<input name="smsSenderId" placeholder="SMS Sender ID" value={settings.smsSenderId || ""} onChange={change} /></label>
+        <label>{t("School logo (PNG, JPEG or WebP, under 500 KB)", "शाळेचा लोगो (PNG, JPEG किंवा WebP, 500 KB पेक्षा लहान)")}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" onChange={change} /></label>
       </div>
 
-      {settings.logo && <img src={settings.logo} width="100" alt="logo" />}
+      {settings.logo && <img src={settings.logo} width="100" alt={t("School logo", "शाळेचा लोगो")} />}
 
       <br />
-      <button disabled={imageLoading||saving} onClick={save}>{saving?'Saving to school database...':'Save Settings'}</button>
+      <button disabled={imageLoading||saving} onClick={save}>{saving?t('Saving to school database...','शाळेच्या डेटाबेसमध्ये जतन होत आहे…'):t('Save Settings','सेटिंग्ज जतन करा')}</button>
       <button onClick={testWhatsApp}>Test WhatsApp</button><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/>
     </div>
   );

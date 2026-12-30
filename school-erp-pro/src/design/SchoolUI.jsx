@@ -1,8 +1,15 @@
 import Icon from "../components/Icon";
 import { useLanguage } from "./language";
+import { uiText } from "./marathiUi";
+
+// Plain English titles passed as props bypass the JSX text translator, so
+// run them through the same dictionary here. Already-translated text and
+// English mode pass through unchanged.
+const label = value => typeof value === "string" ? uiText(value) : value;
 
 export function SchoolMark({ logo, large = false }) {
-  return <div className={`school-seal${large ? " large" : ""}`}>{logo ? <img src={logo} alt="School logo" /> : null}</div>;
+  const { t } = useLanguage();
+  return <div className={`school-seal${large ? " large" : ""}`}>{logo ? <img src={logo} alt={t("School logo", "शाळेचा लोगो")} /> : null}</div>;
 }
 
 export function Avatar({ name = "", photo, size = "normal", tone = "blue" }) {
@@ -11,20 +18,20 @@ export function Avatar({ name = "", photo, size = "normal", tone = "blue" }) {
 
 export function PageHeading({ eyebrow, title, description, children }) {
   const { t } = useLanguage();
-  return <div className="academic-heading"><div>{eyebrow && <span className="academic-eyebrow">{t(eyebrow)}</span>}<h1>{t(title)}</h1>{description && <p>{t(description)}</p>}</div>{children && <div className="heading-actions">{children}</div>}</div>;
+  return <div className="academic-heading"><div>{eyebrow && <span className="academic-eyebrow">{label(t(eyebrow))}</span>}<h1>{label(t(title))}</h1>{description && <p>{label(t(description))}</p>}</div>{children && <div className="heading-actions">{children}</div>}</div>;
 }
 
 export function Panel({ title, subtitle, action, children, className = "" }) {
-  return <section className={`school-panel ${className}`}><div className="school-panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action}</div>{children}</section>;
+  return <section className={`school-panel ${className}`}><div className="school-panel-heading"><div><h2>{label(title)}</h2>{subtitle && <p>{label(subtitle)}</p>}</div>{action}</div>{children}</section>;
 }
 
 export function EmptyState({ icon = "book", title, description, action, compact = false }) {
-  return <div className={`school-empty${compact ? " compact" : ""}`}><span><Icon name={icon} size={26} /></span><h3>{title}</h3>{description && <p>{description}</p>}{action}</div>;
+  return <div className={`school-empty${compact ? " compact" : ""}`}><span><Icon name={icon} size={26} /></span><h3>{label(title)}</h3>{description && <p>{label(description)}</p>}{action}</div>;
 }
 
 export function LanguageSwitch() {
   const { language, setLanguage } = useLanguage();
-  return <div className="language-switch" role="group" aria-label="Application language"><button type="button" lang="en" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button><button type="button" lang="mr" aria-pressed={language === "mr"} onClick={() => setLanguage("mr")}>मराठी</button></div>;
+  return <div className="language-switch" role="group" aria-label={t("Application language", "अॅपची भाषा")}><button type="button" lang="en" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button><button type="button" lang="mr" aria-pressed={language === "mr"} onClick={() => setLanguage("mr")}>मराठी</button></div>;
 }
 
 export function CampusIllustration({ className = "" }) {

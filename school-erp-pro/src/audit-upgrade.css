@@ -41,3 +41,10 @@
 .design-system .academic-login-main { background:linear-gradient(150deg,#fffefb,#f1f5f8); }
 @media(max-width:1000px) { .design-system .school-office-desk { flex-wrap:wrap; } .design-system .school-office-desk>div { flex-basis:100%; } }
 @media(max-width:640px) { .import-actions { align-items:stretch; flex-direction:column; } .import-actions>* { max-width:100%; } .import-actions input[type=file] { max-width:200px; } .form-grid { grid-template-columns:1fr!important; } .domain-toolbar>* { max-width:100%; } }
+
+/* Audit fixes: long text and raw record dumps must not push pages sideways on phones. */
+.core-page pre, .page pre { max-width: 100%; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.table-scroll { max-width: 100%; }
+.table-scroll td { overflow-wrap: anywhere; }
+.core-page img, .page img { max-width: 100%; }
+.message-sample, .message-empty p { overflow-wrap: anywhere; }

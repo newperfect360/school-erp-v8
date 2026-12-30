@@ -10,7 +10,7 @@ export const navigationGroups = [
     ["Timetable", "Timetable", "वेळापत्रक", "clock"],
   ] },
   { en: "Student life", mr: "विद्यार्थी उपक्रम", items: [
-    ["Sports", "Sports", "क्रीडा", "trophy"], ["Trips", "Educational trips", "शैक्षणिक सहल", "pin"],
+    ["Sports", "Sports", "क्रीडा", "trophy"], ["Activities", "Activity photos", "उपक्रम फोटो", "spark"], ["Trips", "Educational trips", "शैक्षणिक सहल", "pin"],
     ["Library", "Library", "ग्रंथालय", "book"], ["Scholarships", "Scholarships", "शिष्यवृत्ती", "award"],
     ["Calendar", "Academic calendar", "दिनदर्शिका", "calendar"],
   ] },

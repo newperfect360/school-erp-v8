@@ -16,8 +16,13 @@ import { recordAudit } from "../services/audit";
 import StudentDirectory from "./StudentDirectory";
 import StudentProfile from "./StudentProfile";
 import StudentImport from "./StudentImport";
+import { useLanguage } from "../design/language";
+
+// Field names shown in validation messages, in the teacher's language.
+const fieldLabels = { dob: ["Date of birth", "जन्मतारीख"], admissionDate: ["Admission date", "प्रवेश दिनांक"], fatherWhatsapp: ["Father WhatsApp", "वडिलांचा WhatsApp"], motherWhatsapp: ["Mother WhatsApp", "आईचा WhatsApp"], mobile: ["Mobile", "मोबाईल"], whatsapp: ["WhatsApp", "WhatsApp"], fatherMobile: ["Father mobile", "वडिलांचा मोबाईल"], motherMobile: ["Mother mobile", "आईचा मोबाईल"], guardianMobile: ["Guardian mobile", "पालकांचा मोबाईल"], alternateMobile: ["Alternate mobile", "पर्यायी मोबाईल"], emergencyContact: ["Emergency mobile", "आपत्कालीन मोबाईल"] };
 
 export default function Students({ studentId, mode: initialMode, initialClass = "", archived = false, onNavigate, settings, role }) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState(["import", "add"].includes(initialMode) ? initialMode : "directory");
   const [students, saveStudents, connection, reloadStudents] = useSharedRecords("students","erp_pro_students");
   const [selectedId, setSelectedId] = useState(studentId || null), [form, setForm] = useState({academicYear:currentAcademicYear(),status:"Active"});
@@ -32,10 +37,10 @@ export default function Students({ studentId, mode: initialMode, initialClass = 
     if (imageLoading||connection.busy) return;
     if (!["name", "grNo", "className"].every(key => String(form[key] || "").trim())) return notify("Name, GR and class are required.");
     if (students.some(s => s.id !== form.id && (canonical(s.grNo) === canonical(form.grNo) || (form.admissionNo && canonical(s.admissionNo) === canonical(form.admissionNo))))) return notify("GR or admission number already exists.");
-    for (const field of ["dob", "admissionDate"]) if (form[field] && !normalizeDate(form[field])) return notify(`Invalid ${field}.`);
+    for (const field of ["dob", "admissionDate"]) if (form[field] && !normalizeDate(form[field])) return notify(t(`Invalid ${fieldLabels[field][0]}.`, `${fieldLabels[field][1]} चुकीची आहे.`));
     if (form.dob && form.dob > new Date().toISOString().slice(0, 10)) return notify("Date of birth cannot be in the future.");
     if(!["fatherMobile","motherMobile","emergencyContact","mobile","guardianMobile"].some(k=>form[k]))return notify("Save at least one parent or emergency phone number.");
-    for (const field of ["fatherWhatsapp", "motherWhatsapp", "mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact"]) if (form[field] && normalizeMobile(form[field]) === null) return notify(`Invalid ${field}.`);
+    for (const field of ["fatherWhatsapp", "motherWhatsapp", "mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact"]) if (form[field] && normalizeMobile(form[field]) === null) return notify(t(`Invalid ${fieldLabels[field][0]} number.`, `${fieldLabels[field][1]} क्रमांक चुकीचा आहे.`));
     if(form.academicYear && !normalizeYear(form.academicYear)) return notify("Use a valid academic year such as 2026-27.");
     if(!validStandard(form.className)) return notify(standardHelp);
     const record = bilingualStudent({ ...form, academicYear:normalizeYear(form.academicYear)||(form.id?"":currentAcademicYear()), name: form.name.trim(), grNo: form.grNo.trim(), student_name_en: form.name.trim(), id: form.id || crypto.randomUUID(), updatedAt: new Date().toISOString() });
@@ -47,7 +52,7 @@ export default function Students({ studentId, mode: initialMode, initialClass = 
   };
   const archive = async id => {
     const student = students.find(s => s.id === id);
-    if (!window.confirm(student.archivedAt ? "Restore this student?" : "Archive this student? Existing history will be retained.")) return;
+    if (!window.confirm(student.archivedAt ? t("Restore this student?", "हा विद्यार्थी पुन्हा सक्रिय करायचा का?") : t("Archive this student? Existing history will be retained.", "हा विद्यार्थी संग्रहित करायचा का? जुनी नोंद राहील."))) return;
     if(connection.shared){const record={...student,archivedAt:student.archivedAt?null:new Date().toISOString(),status:student.archivedAt?(student.archivePriorStatus||"Active"):"Archived",archivePriorStatus:student.archivedAt?null:student.status||"Active"};await saveStudents(students.map(s=>s.id===id?record:s));return;}
     try{commitMovements(previewMovements([id],{action:student.archivedAt?'Restore':'Archive',reason:changeReason||'Student directory archive / restore'}));reloadStudents()}catch(e){notify(e.message)}
   };
@@ -56,7 +61,7 @@ export default function Students({ studentId, mode: initialMode, initialClass = 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) return notify("Choose a JPG, PNG or WebP smaller than 1 MB.");
     setImageLoading(true); const reader = new FileReader();
     reader.onload = () => { setForm(previous => ({ ...previous, photo: reader.result })); setImageLoading(false); };
-    reader.onerror = () => { notify("Photo could not be read."); setImageLoading(false); }; reader.readAsDataURL(file);
+    reader.onerror = () => { notify(t("Photo could not be read.", "फोटो वाचता आला नाही. पुन्हा निवडा.")); setImageLoading(false); }; reader.readAsDataURL(file);
   };
   if (mode === "import") return <StudentImport onNavigate={onNavigate} onBack={() => setMode("directory")} onDone={() => { reloadStudents(); setQuery(""); setClassFilter(""); setDivisionFilter(""); setShowArchived(false); setMode("directory"); }} />;
   const selected = students.find(s => String(s.id) === String(selectedId));

@@ -1,0 +1,28 @@
+.activities-page .activity-audience{border:1px solid #dfe7f1;border-radius:10px;padding:14px 16px;margin:14px 0;display:grid;gap:10px}
+.activities-page .activity-audience legend{font-weight:650;color:#2d5076;padding:0 6px}
+.activities-page .activity-audience label{display:inline-flex;align-items:center;gap:8px;margin-right:18px}
+.activities-page .activity-classes{display:flex;flex-wrap:wrap;gap:8px 18px}
+.activities-page .activity-preview{background:#f0f5fb;border:1px solid #d7e5f6;border-radius:10px;padding:14px 16px;margin:14px 0}
+.activities-page .activity-preview p{margin:6px 0;color:#344f6d}
+.activities-page .activity-auto-note{display:flex;align-items:center;gap:8px;font-weight:650;color:#1f6b4c}
+.activities-page .activity-upload{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:48px;padding:12px 18px}
+.activities-page .activity-upload input{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
+.activities-page .activity-progress{margin-top:14px;color:#344f6d}
+.activities-page .activity-progress progress{width:100%;height:14px}
+.activities-page .activity-history{display:grid;gap:14px;margin-top:12px}
+.activities-page .activity-card{display:flex;gap:16px;border:1px solid #e2e9f2;border-radius:11px;padding:14px;background:#fff}
+.activities-page .activity-thumbs{display:flex;gap:6px;flex-shrink:0;align-items:flex-start}
+.activities-page .activity-thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.activities-page .activity-thumb-missing,.activities-page .activity-thumb-more{display:grid;place-items:center;width:72px;height:72px;border-radius:8px;background:#eef4fc;color:#4c6c96;font-weight:650}
+.activities-page .activity-card-body{min-width:0}
+.activities-page .activity-card-body p{margin:5px 0;color:#43566a}
+.activities-page .activity-note{font-size:13px;color:#8a5a12}
+.activities-page .activity-status-sent{color:#1f6b4c;font-weight:700}
+.activities-page .activity-status-queued,.activities-page .activity-status-partial{color:#8a5a12;font-weight:700}
+.activities-page .activity-status-failed{color:#b3261e;font-weight:700}
+.activities-page .activity-status-sending{color:#245ca6;font-weight:700}
+@media(max-width:700px){
+  .activities-page .activity-card{flex-direction:column}
+  .activities-page .activity-thumbs img,.activities-page .activity-thumb-missing,.activities-page .activity-thumb-more{width:60px;height:60px}
+  .activities-page .activity-upload{width:100%;justify-content:center}
+}

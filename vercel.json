@@ -75,6 +75,9 @@
   "functions": {
     "api/parent-messages.js": {
       "maxDuration": 60
+    },
+    "api/activity-photos.js": {
+      "maxDuration": 60
     }
   }
 }

@@ -1,14 +1,11 @@
 import { configured, sendTemplate, settings, templates, clean, senderEntries, selectSender } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
+import { parentContactOf } from '../shared/activityPhotos.js';
 import { createHash } from 'node:crypto';
 
-const mobileOf = (...values) => { for (const value of values) { const n = String(value ?? '').replace(/[\s()-]/g, ''); if (/^(?:\+?91)?[6-9]\d{9}$/.test(n)) return '+91' + n.slice(-10); } return ''; };
-export function parentOf(s) {
-  const list = [['father', s.fatherName, s.fatherWhatsapp, s.fatherMobile], ['mother', s.motherName, s.motherWhatsapp, s.motherMobile], ['guardian', s.guardianName, s.guardianMobile], ['primary', s.guardianName, s.mobile]];
-  const first = s.primaryNotificationContact; list.sort((a, b) => (b[0] === first) - (a[0] === first));
-  for (const [id, name, ...numbers] of list) { const mobile = mobileOf(...numbers); if (mobile) return { id, name: name || '', mobile }; }
-  return null;
-}
+// One shared rule for choosing a parent's number (also used by activity
+// photos, whose preview must match what the server sends to).
+export const parentOf = parentContactOf;
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const withPdf = ['Result', 'Receipt', 'Document'], personal = ['Receipt', 'Document', 'Dues', 'Homework'];
 const reply = (res, code, body) => res.status(code).json(body);
