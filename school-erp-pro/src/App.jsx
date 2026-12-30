@@ -67,7 +67,7 @@ export default function App() {
   // without a module re-grant; explicit grants also work.
   const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page) || (page==="Activities" && session.modules.includes("Communications")) || (page==="HallTickets" && session.modules.includes("Results")) || (page==="Campus" && ["Super Admin","Admin","Headmaster"].includes(role)));
   const [active,setActive]=useState("Dashboard"),[pageOptions,setPageOptions]=useState({});
-  const navigate=(key,options={})=>{setPageVersion(v=>v+1);if(!allowed(key)){setActive("PortalInfo");setPageOptions({title:"Access not granted to this account",titleMr:"या भूमिकेच्या पूर्वदृश्यात प्रवेश उपलब्ध नाही"});return;}setActive(key);setPageOptions(options);window.scrollTo({top:0});};
+  const navigate=(key,options={})=>{setPageVersion(v=>v+1);if(!allowed(key)){setActive("PortalInfo");setPageOptions({title:"Access not granted to this account",titleMr:"या भूमिकेला हे पान उघडण्याची परवानगी नाही"});return;}setActive(key);setPageOptions(options);window.scrollTo({top:0});};
   useEffect(()=>{if(!login||sharedOperationalEnabled)return;const prepare=()=>{try{prepareDailyMessages()}catch(e){notify(e.message)}};prepare();const timer=setInterval(prepare,60000);return()=>clearInterval(timer)},[login]);
   useEffect(()=>{const changed=()=>setSettings(readStored("schoolSettings",defaults));window.addEventListener("academic-year-changed",changed);return()=>window.removeEventListener("academic-year-changed",changed)},[]);
   const Page=pages[active];

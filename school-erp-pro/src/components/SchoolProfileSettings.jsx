@@ -16,7 +16,7 @@ export default function SchoolProfileSettings({ settings, onSave }) {
     setSaving(true);
     const ok = await onSave(settingsFromProfile(settings, nextProfile));
     setSaving(false);
-    if (ok) notify("School Profile Save झाले");
+    if (ok) notify("शाळेची माहिती जतन झाली");
   };
 
   const importUdise = () => {
@@ -43,12 +43,12 @@ export default function SchoolProfileSettings({ settings, onSave }) {
       <p>स्रोत / Source: {profile.source || "UDISE+ 2026-27"} · शैक्षणिक वर्ष: {profile.academicYear || "2026-27"} · UDISE: {profile.udise || ""}
         {profile.certificationStatus ? ` · Certification: ${profile.certificationStatus}` : ""}</p>
       <p><b>मान्यता:</b> {profile.sections?.management?.recognition || "-"} · <b>संलग्नता:</b> {profile.sections?.management?.affiliationSecondary || "-"} / {profile.sections?.management?.affiliationHigherSecondary || "-"} · <b>वर्गखोल्या:</b> {profile.sections?.facilities?.classroomsInstructional || "-"} · <b>ग्रंथालय:</b> {profile.sections?.toiletsWater?.libraryBooks || "-"}</p>
-      <p>Import केल्यावर फक्त रिकाम्या जागा भरल्या जातात — तुम्ही बदललेली माहिती overwrite होत नाही. सर्व माहिती edit करता येते.</p>
+      <p>आयात केल्यावर फक्त रिकाम्या जागा भरल्या जातात; तुम्ही बदललेली माहिती तशीच राहते. सर्व माहिती बदलता येते.</p>
       <div className="import-actions">
-        <button type="button" onClick={() => setOpen(!open)}>{open ? "Profile लपवा" : "School Profile पहा / बदला"}</button>
+        <button type="button" onClick={() => setOpen(!open)}>{open ? "Profile लपवा" : "School Profile पाहा / बदला"}</button>
         <button type="button" disabled={saving} onClick={importUdise}>UDISE 2026-27 माहिती भरा (फक्त रिकाम्या जागा)</button>
         <label>Profile JSON Import<input type="file" accept=".json,application/json" onChange={importFile} /></label>
-        <button type="button" disabled={saving} onClick={() => save(profile)}>{saving ? "Save होत आहे…" : "School Profile Save करा"}</button>
+        <button type="button" disabled={saving} onClick={() => save(profile)}>{saving ? "जतन होत आहे…" : "शाळेची माहिती जतन करा"}</button>
       </div>
       {open && PROFILE_SECTIONS.map(([section, title]) => (
         <fieldset key={section} className="form-grid">

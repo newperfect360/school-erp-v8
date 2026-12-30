@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {reportGroups,reportContext,startReport} from '../school-erp-pro/src/services/schoolReports.js';
 import {pageText,policyPages,blocks,safetyGaps,isDraftPage} from '../school-erp-pro/src/services/schoolPages.js';
-import {suggestMarathiName} from '../school-erp-pro/src/services/bilingualStudent.js';
+import {suggestMarathiName,doubtfulNames} from '../school-erp-pro/src/services/bilingualStudent.js';
 const store={
  erp_pro_students:[{id:'1',name:'A',grNo:'1',className:'9',division:'A',rollNo:'2',gender:'Male',category:'OBC'},{id:'2',name:'B',grNo:'2',className:'9',division:'A',rollNo:'10',gender:'Female'},{id:'3',name:'C',grNo:'3',className:'10',division:'A',rollNo:'1',gender:'F',mobile:'9'},{id:'4',name:'D',grNo:'4',className:'10',division:'A',status:'School Left',leavingDate:'2026-08-01'}],
  erp_pro_attendance:{'2026-12-01':{1:'Present',2:'Absent',3:'Late'},'2026-12-02':{1:'Half Day',2:'Absent'},'2026-04-01':{1:'Absent'}},
@@ -28,3 +28,8 @@ test('school pages are filled from UDISE facts and policies stay drafts',()=>{
  assert.equal(pageText('About School',{tenantId:'other-school'}),'');assert.ok(pageText('Student Rules',{tenantId:'other-school'}).length>500);assert.ok(safetyGaps(settings).length>=5);
 });
 test('names on certificates are transliterated, not replaced by another name',()=>{assert.equal(suggestMarathiName('Pramod Lakhan Ingle'),'प्रमोद लखन इंगळे');assert.equal(suggestMarathiName('uncertain'),'');});
+test('the name check finds a different name and accepts spelling variants',()=>{
+ for(const [en,mr] of [['Pramod','सुभाष'],['Lakhan','कडुबा'],['Dnyaneshwar','भालेराव'],['Arati','संतोष'],['Amir Khan','सय्यद खान'],['Kayyum','शेख'],['Aleem','सय्यद'],['Balu','बापु']])assert.equal(doubtfulNames(en,mr).length,1,en+mr);
+ for(const [en,mr] of [['PAKHARE ARATI ARVIND','पाखरे आरती अरविंद'],['Dnyaneshwar Shinde','शिंदे ज्ञानेश्वर'],['Chavhan Krushna','चव्हाण कृष्णा'],['Shaikh Rizwan','शेख रिजवान'],['Sonwane Vaishnavi','सोनवणे वैष्णवी'],['Deshmukh Aarav','देशमुख आरव'],['Laxman','लक्ष्मण'],['Sambhaji Kamble','संभाजी कांबळे'],['Pradnya Joshi','प्रज्ञा जोशी'],['Pathan Faizan','पठाण फैजान']])assert.deepEqual(doubtfulNames(en,mr),[],en);
+ assert.deepEqual(doubtfulNames('','राम'),[]);
+});

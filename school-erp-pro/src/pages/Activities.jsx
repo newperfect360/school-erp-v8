@@ -205,7 +205,7 @@ export default function Activities({ settings = {} }) {
   async function retry(activity) {
     if (busy) return;
     const current = selectActivityRecipients(students, staffRows, activity);
-    if (!current.recipientCount) return notify(t('No parent or staff numbers yet. Add mobile/WhatsApp numbers in Student Master and on the Teachers page.', 'पालक किंवा कर्मचाऱ्यांचे क्रमांक नाहीत. विद्यार्थी मास्टरमध्ये व शिक्षक पानावर मोबाइल/WhatsApp क्रमांक भरा.'));
+    if (!current.recipientCount) return notify(t('No parent or staff numbers yet. Add mobile/WhatsApp numbers in Student Master and on the Teachers page.', 'पालक किंवा कर्मचाऱ्यांचे क्रमांक नाहीत. विद्यार्थी नोंदणीमध्ये व शिक्षक पानावर मोबाईल/WhatsApp क्रमांक भरा.'));
     setBusy(activity.id);
     setProgress({ activityId: activity.id, stage: 'sending', done: 0, total: current.parentCount + current.staffCount });
     try { await finishDispatch(activity, planOf(current)); }
@@ -296,11 +296,11 @@ export default function Activities({ settings = {} }) {
         if (data) entries.push({ name: `${folderAcademicYear(folder) || t('no-year', 'वर्ष-नाही')}/${folder.name}/${ph.date || ''}-${String(i + 1).padStart(3, '0')}.jpg`, data });
       });
     }
-    if (!entries.length) return notify(t('No stored photos to back up.', 'Backup साठी साठवलेले फोटो नाहीत.'));
+    if (!entries.length) return notify(t('No stored photos to back up.', 'बॅकअपसाठी साठवलेले फोटो नाहीत.'));
     const url = URL.createObjectURL(new Blob([createZipBytes(entries)], { type: 'application/zip' }));
     const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    notify(t(`ZIP backup downloaded (${entries.length} photos).`, `ZIP backup डाउनलोड झाला (${entries.length} फोटो).`));
+    notify(t(`ZIP बॅकअप downloaded (${entries.length} photos).`, `ZIP बॅकअप डाउनलोड झाला (${entries.length} फोटो).`));
   }
 
   async function remove(activity) {
@@ -345,17 +345,17 @@ export default function Activities({ settings = {} }) {
         : whatsapp.activityReady ? t('Photos will be sent as JPG images with the school name first in the caption.', 'फोटो JPG म्हणून जातील; मजकुराची सुरुवात शाळेच्या नावाने होईल.')
         : whatsapp.local ? t('Demo/local mode: photos are saved here only; nothing is sent.', 'Demo/local mode: फोटो येथेच जतन होतील; काहीही पाठवले जाणार नाही.')
         : whatsapp.ready ? t('WhatsApp keys are set, but the approved activity-photo template (image header) is not configured yet. Uploaded photos will stay queued — not sent — until it is approved and set.', 'WhatsApp माहिती भरलेली आहे, पण फोटोसाठीचा मंजूर template (image header) अजून सेट नाही. तो मंजूर होईपर्यंत फोटो रांगेत राहतील — पाठवले जाणार नाहीत.')
-        : t('WhatsApp API keys are not on the server yet. Uploaded photos will stay queued — not sent — until WhatsApp is set up; then use Retry.', 'WhatsApp API ची माहिती server वर भरलेली नाही. तोपर्यंत फोटो रांगेत राहतील — पाठवले जाणार नाहीत. सेट झाल्यावर पुन्हा प्रयत्न करा.')}</p>
+        : t('WhatsApp API keys are not on the server yet. Uploaded photos will stay queued — not sent — until WhatsApp is set up; then use Retry.', 'WhatsApp API ची माहिती सर्व्हरवर भरलेली नाही. तोपर्यंत फोटो रांगेत राहतील — पाठवले जाणार नाहीत. सेट झाल्यावर पुन्हा प्रयत्न करा.')}</p>
     </section>
 
     <section className="school-panel workflow-panel">
-      <h2>सांस्कृतिक कार्यक्रम — सहभागी विद्यार्थी (tick करा)</h2>
+      <h2>सांस्कृतिक कार्यक्रम — सहभागी विद्यार्थी (खूण करा)</h2>
       <div className="form-grid">
         <label>कार्यक्रमाचे नाव<input aria-label="सांस्कृतिक कार्यक्रम नाव" value={prog.name} placeholder="उदा. स्नेहसंमेलन, १५ ऑगस्ट" onChange={e => setProg({ ...prog, name: e.target.value })} /></label>
         <label>दिनांक<input aria-label="सांस्कृतिक कार्यक्रम दिनांक" type="date" value={prog.date} onChange={e => setProg({ ...prog, date: e.target.value || localDate() })} /></label>
       </div>
-      <StudentTickPicker students={students.filter(lifecycleActive)} selected={progSelected} onChange={setProgSelected} label="वर्गवाईज सहभागी विद्यार्थी निवडा (हजेरी क्रमांकानुसार tick करा)" />
-      <button className="school-button" onClick={async () => { if (!prog.name.trim()) return notify('कार्यक्रमाचे नाव लिहा.'); if (!progSelected.length) return notify('विद्यार्थी tick करा.'); if (await saveCultural([...cultural, { id: crypto.randomUUID(), name: prog.name.trim(), date: prog.date, studentIds: progSelected, createdAt: new Date().toISOString() }])) { notify('सहभागी यादी जतन झाली.'); setProg({ name: '', date: localDate() }); setProgSelected([]); } }}>सहभागी यादी जतन करा ({progSelected.length})</button>
+      <StudentTickPicker students={students.filter(lifecycleActive)} selected={progSelected} onChange={setProgSelected} label="वर्गनिहाय सहभागी विद्यार्थी निवडा (हजेरी क्रमांकानुसार खूण करा)" />
+      <button className="school-button" onClick={async () => { if (!prog.name.trim()) return notify('कार्यक्रमाचे नाव लिहा.'); if (!progSelected.length) return notify('विद्यार्थ्यांवर खूण करा.'); if (await saveCultural([...cultural, { id: crypto.randomUUID(), name: prog.name.trim(), date: prog.date, studentIds: progSelected, createdAt: new Date().toISOString() }])) { notify('सहभागी यादी जतन झाली.'); setProg({ name: '', date: localDate() }); setProgSelected([]); } }}>सहभागी यादी जतन करा ({progSelected.length})</button>
       {cultural.length > 0 && <div>{[...cultural].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(c => { const rows = (c.studentIds||[]).map(id => students.find(s=>s.id===id)).filter(Boolean); return <article key={c.id} className="school-panel"><h3>{c.name} — {c.date} ({rows.length} विद्यार्थी)</h3><p>{rows.map(s=>s.nameMr||s.name).join(', ')}</p><button onClick={() => printList(`सांस्कृतिक कार्यक्रम — ${c.name}`, rows)}>यादी प्रिंट करा</button> <a href={`https://wa.me/?text=${encodeURIComponent(listText(`सांस्कृतिक कार्यक्रम — ${c.name}`, rows))}`} target="_blank" rel="noreferrer"><button type="button">यादी WhatsApp वर पाठवा</button></a> <button onClick={async () => { if (window.confirm('ही यादी काढायची?')) await saveCultural(cultural.filter(x=>x.id!==c.id)); }}>काढा</button></article>; })}</div>}
     </section>
 
@@ -405,7 +405,7 @@ export default function Activities({ settings = {} }) {
           {preview.staffMissing.map(s => s.designation ? `${s.name} (${s.designation})` : s.name).join(', ')}
           {' — '}{t('fill their numbers on the Teachers page, then use Retry.', 'शिक्षक पानावर त्यांचे क्रमांक भरा, मग पुन्हा प्रयत्न करा.')}</p>}
         <p className="message-sample"><b>{t('Caption preview', 'मजकूर पूर्वावलोकन')}:</b> {activityCaption({ schoolName, title: form.title || t('Program title', 'कार्यक्रमाचे शीर्षक'), date: form.date, description: form.description })}</p>
-        <p className="activity-auto-note"><Icon name="spark" size={15} /> {t('After upload, photos go to parents and all staff automatically — no separate Send button.', 'Upload झाल्यावर फोटो आपोआप पालक व सर्व कर्मचाऱ्यांना जातील — वेगळे Send बटण नाही.')}</p>
+        <p className="activity-auto-note"><Icon name="spark" size={15} /> {t('After upload, photos go to parents and all staff automatically — no separate Send button.', 'अपलोड झाल्यावर फोटो आपोआप पालक व सर्व कर्मचाऱ्यांना जातील — वेगळे बटण दाबावे लागत नाही.')}</p>
       </div>
 
       </>}
@@ -430,14 +430,14 @@ export default function Activities({ settings = {} }) {
           {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
         </select></label>
       </div>
-      <p className="activity-auto-note">{t('Photos stay separate for each academic year — the same program next year gets its own folder. Download a ZIP backup per folder or for the whole year.', 'प्रत्येक शैक्षणिक वर्षाचे फोटो वेगळे राहतात — पुढच्या वर्षी त्याच कार्यक्रमाचे वेगळे फोल्डर होईल. फोल्डरचा किंवा संपूर्ण वर्षाचा ZIP backup डाउनलोड करा.')}</p>
+      <p className="activity-auto-note">{t('Photos stay separate for each academic year — the same program next year gets its own folder. Download a ZIP बॅकअप per folder or for the whole year.', 'प्रत्येक शैक्षणिक वर्षाचे फोटो वेगळे राहतात — पुढच्या वर्षी त्याच कार्यक्रमाचे वेगळे फोल्डर होईल. फोल्डरचा किंवा संपूर्ण वर्षाचा ZIP बॅकअप डाउनलोड करा.')}</p>
       {admin && <div className="import-actions">
         {ACTIVITY_FOLDER_PRESETS.filter(name => !findActivityFolder(folders, name, yearFilter === 'all' ? uploadYear : yearFilter)).map(name =>
           <button key={name} onClick={() => createFolder(name)} disabled={!!busy}>+ {name}</button>)}
       </div>}
       <div className="import-actions">
         <button onClick={() => downloadZip(`perfectedu-photos-${yearFilter === 'all' ? 'all-years' : yearFilter}.zip`, visibleFolders)} disabled={!!busy}>
-          {yearFilter === 'all' ? t('Download ZIP backup — all years', 'ZIP backup डाउनलोड — सर्व वर्षे') : t(`Download ZIP backup — ${yearFilter}`, `ZIP backup डाउनलोड — ${yearFilter}`)}
+          {yearFilter === 'all' ? t('Download ZIP बॅकअप — all years', 'ZIP बॅकअप डाउनलोड — सर्व वर्षे') : t(`Download ZIP बॅकअप — ${yearFilter}`, `ZIP बॅकअप डाउनलोड — ${yearFilter}`)}
         </button>
       </div>
       {visibleFolders.length ? <div className="activity-history">{visibleFolders.map(folder => {

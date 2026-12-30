@@ -17,7 +17,7 @@ const FIELDS = {
 
 // Anything that must never ride in a public QR, in English or Marathi.
 const SENSITIVE_KEY = /aadha+r|uid|mobile|phone|whatsapp|contact|dob|birth|जन्म|आधार|मोबाईल|फोन|संपर्क/i;
-const SENSITIVE_LINE = /aadha+r|mobile|whatsapp|\bdob\b|date of birth|जन्मतारीख|जन्म दिनांक|आधार|मोबाईल/i;
+const SENSITIVE_LINE = /aadha+r|mobile|whatsapp|\bdob\b|date of birth|जन्मतारीख|जन्मदिनांक|आधार|मोबाईल/i;
 
 const text = value => String(value ?? '').replace(/[\uE000-\uE0FF]/g, '').replace(/\s+/g, ' ').trim();
 

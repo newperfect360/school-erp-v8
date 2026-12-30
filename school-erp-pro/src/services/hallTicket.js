@@ -181,7 +181,7 @@ export function renderHallTicket(student = {}, exam = {}, settings = {}, options
     || 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद\n(अल्पसंख्याक शैक्षणिक संस्था)';
   if (/अमानउल्ला/.test(trust) && !/अल्पसंख्याक/.test(trust)) trust += '\n(अल्पसंख्याक शैक्षणिक संस्था)';
   const school = settings.schoolName || settings.schoolNameEn || '';
-  const address = String(settings.address || settings.addressEn || 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर').replace(/औरंगाबाद/g, 'छत्रपती संभाजीनगर').replace(/Aurangabad/gi, 'Chhatrapati Sambhajinagar');
+  const address = String(settings.address || settings.addressEn || 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर').replace(/औरंगाबाद/g, 'छत्रपती संभाजीनगर').replace(/Aurangabad/gi, 'Chhatrapati Sambhajinagar');
   const udise = settings.udise || settings.udiseCode || settings.schoolCode || '';
   const logoSrc = schoolLogoFor(settings);
   const logo = safeImage(logoSrc, 'ht-logo', 'School logo');

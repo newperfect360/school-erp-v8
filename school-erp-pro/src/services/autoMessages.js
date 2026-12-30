@@ -35,7 +35,7 @@ export async function sendAutomatically({ kind, date, items, text, schoolName, o
         const { senderIndex: _droppedSenderIndex, prepare, ...rest } = item;
         prepared[index] = prepare ? { ...rest, ...await prepare() } : rest;
         delete prepared[index].senderIndex;
-      } catch { local.set(index, { studentId: item.studentId, state: 'failed', reason: 'PDF तयार झाला नाही. पुन्हा प्रयत्न करा.' }); }
+      } catch { local.set(index, { studentId: item.studentId, state: 'failed', reason: 'PDF तयार झाली नाही. पुन्हा प्रयत्न करा.' }); }
     }));
     const toSend = prepared.filter(Boolean);
     let serverResults = [];

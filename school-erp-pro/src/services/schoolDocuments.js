@@ -6,7 +6,7 @@ import { fixMarathiSurname } from './bilingualStudent.js';
 // student fields, and anything still missing renders as a blank dotted line to fill by hand.
 import { escapeHtml as esc } from './html.js';
 import { displayGrNo } from './grNumber.js';
-import { schoolForForms, dateWords, validDate } from './officialForms.js';
+import { schoolForForms, dateWords, validDate, toMarathiValue } from './officialForms.js';
 import { qrImage } from '../qr.js';
 import { buildVerifyUrl } from './verifyQr.js';
 
@@ -63,23 +63,23 @@ const signRow = (...labels) => `<div class="sd-sign">${labels.map(l => `<span>${
 export const generalRegisterHeaders = [
   'प्रवेश अनुक्रमांक',
   'विद्यार्थ्याचे संपूर्ण नाव आडनावासह',
-  'वडीलांचे व आईचे नाव / वडील हयात नसल्यास पालकाचे नाव',
+  'वडिलांचे व आईचे नाव / वडील हयात नसल्यास पालकाचे नाव',
   'जात',
   'वडील / पालकांचा व्यवसाय',
   'मातृभाषा',
   'प्रवेश दिनांक',
-  'जन्म दिनांक अंकात',
-  'जन्म दिनांक अक्षरात',
+  'जन्मदिनांक अंकांत',
+  'जन्मदिनांक अक्षरांत',
   'जन्म स्थळ तालुका व जिल्हा',
-  'प्रवेश समयी वर्ग',
+  'प्रवेशाच्या वेळचा वर्ग',
   'पूर्वीच्या शाळेचे नाव',
   'इयत्ता',
   'प्रवेश देणाऱ्या अधिकाऱ्याची सही',
-  'निर्गम समयी वर्ग',
+  'निर्गमाच्या वेळचा वर्ग',
   'निर्गम दिनांक',
   'शाळा सोडल्याचे कारण',
-  'परिचय चिन्ह विद्यार्थ्यांचे थोडक्यात दोन चिन्ह नोंदवावे',
-  'निर्गम समयी निर्गमाची नोंद घेणाऱ्या अधिकाऱ्याची सही',
+  'ओळखचिन्हे (विद्यार्थ्याची दोन ओळखचिन्हे थोडक्यात नोंदवावीत)',
+  'निर्गमाच्या वेळी निर्गमाची नोंद घेणाऱ्या अधिकाऱ्याची सही',
   'मुख्याध्यापकाची स्वाक्षरी',
   'विवरण',
 ];
@@ -92,7 +92,7 @@ function grRow(student, index) {
     parent,
     [student.caste, student.subcaste].filter(Boolean).join(' / '),
     first(student.fatherOccupation, student.guardianOccupation, student.occupation),
-    student.motherTongue,
+    toMarathiValue(student.motherTongue),
     dmy(student.admissionDate),
     dmy(student.dob),
     dateWords(student.dob),
@@ -185,7 +185,7 @@ export function renderAttendanceCertificate(student = {}, settings = {}, extras 
       return `<tr><td>${mrDigits(i + 1)}</td><td>${esc(w)}</td><td>${esc(p)}</td><td>${esc(first(r.percentage, attendancePercentage(w, p)))}</td><td>${esc(first(r.remark, r.remarks))}</td></tr>`;
     }).join('')
     + `</tbody></table><div class="sd-foot">${studentQr(school, 'उपस्थिती प्रमाणपत्र', student, extras)}`
-    + signRow('वर्गशिक्षकाची स्वाक्षरी', 'लिपीक', Number(student.className) >= 11 ? 'प्राचार्य स्वाक्षरी / शिक्का' : 'मुख्याध्यापक स्वाक्षरी / शिक्का') + `</div><p class="sd-note">हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे भौतिक सहीची गरज नाही.</p></div>`;
+    + signRow('वर्गशिक्षकाची स्वाक्षरी', 'लिपिक', Number(student.className) >= 11 ? 'प्राचार्य स्वाक्षरी / शिक्का' : 'मुख्याध्यापक स्वाक्षरी / शिक्का') + `</div><p class="sd-note">हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे प्रत्यक्ष सहीची आवश्यकता नाही.</p></div>`;
 }
 
 // ----------------------------------------------------------------- प्रवेश पत्रक
@@ -201,24 +201,24 @@ export function renderAdmissionForm(student = {}, settings = {}, extras = {}) {
     + `<div class="sd-line sd-between"><span>शैक्षणिक वर्ष ${fill(year, 2)}</span><h2 class="sd-title">प्रवेश पत्रक</h2><span>प्रवेश क्रमांक - ${fill(first(pick(extras, 'admission_no', 'admissionNo'), student.admissionNo, student.grNo), 2)}</span></div>`
     + `<div class="sd-with-photo"><div class="sd-grow">`
     + line(field('विद्यार्थ्याचे संपूर्ण नाव (आडनाव प्रथम)', nameOf(student), 5))
-    + line(field('जन्म तारीख', dmy(student.dob), 2), field('वय', age.years, 1), field('जन्मस्थळ', [student.birthPlace, student.birthTaluka, student.birthDistrict].filter(Boolean).join(', '), 3))
+    + line(field('जन्मतारीख', dmy(student.dob), 2), field('वय', age.years, 1), field('जन्मस्थळ', [student.birthPlace, student.birthTaluka, student.birthDistrict].filter(Boolean).join(', '), 3))
     + line(field('वडिलांचे / पालकाचे संपूर्ण नाव', first(fatherOf(student), student.guardianName), 5))
     + `</div>${photoBox(student)}</div>`
     + line(field('आईचे नाव', motherOf(student), 3), field('वडिलांचा / पालकांचा व्यवसाय', pick(extras, 'father_occupation', 'fatherOccupation', 'occupation') || student.fatherOccupation, 3))
-    + line(field('राष्ट्रीयत्व', student.nationality, 2), field('जात', [student.caste, student.subcaste].filter(Boolean).join(' / '), 2), field('धर्म', student.religion, 2))
-    + line(field('वार्षिक उत्पन्न', pick(extras, 'annual_income', 'annualIncome'), 3), field('मातृभाषा', student.motherTongue, 2))
+    + line(field('राष्ट्रीयत्व', toMarathiValue(student.nationality), 2), field('जात', [student.caste, student.subcaste].filter(Boolean).join(' / '), 2), field('धर्म', toMarathiValue(student.religion), 2))
+    + line(field('वार्षिक उत्पन्न', pick(extras, 'annual_income', 'annualIncome'), 3), field('मातृभाषा', toMarathiValue(student.motherTongue), 2))
     + line(field('विद्यार्थ्याचा संपूर्ण पत्ता', first(student.address_mr, student.address), 5))
     + line(field('मोबाईल नं.', mobileOf(student), 2), field('आधार कार्ड नं.', student.aadhaar, 3), field('बँक खाते नं.', pick(extras, 'bank_account', 'bankAccount'), 3))
     + line(field('यापूर्वी शिकत असलेल्या शाळेचे नाव', student.previousSchool, 4), field('वर्ग', pick(extras, 'previous_class', 'previousClass') || student.previousClass, 1))
-    + line(field('यापूर्वीचा शाळेचा दाखला नंबर व तारीख', pick(extras, 'previous_tc', 'previousTc', 'previous_certificate'), 4))
-    + `<h2 class="sd-sub">वडिलांचे / पालकाचे प्रतिज्ञा पत्र</h2>`
-    + `<p class="sd-body">हा अर्जदार ${fill(nameOf(student), 4)} माझा / माझी ${fill(relation, 2)} आहे आणि याची / हिची जन्मतारीख मी वर लिहीली आहे ती अगदी खरी आहे. त्या प्रमाणे ${tyache} वय ${fill(age.years, 1)} वर्षे ${fill(age.months, 1)} महिने आहे. त्यात कोणत्याही प्रकारची बदल करण्याची विनंती करणार नाही.</p>`
+    + line(field('यापूर्वीच्या शाळेचा दाखला नंबर व तारीख', pick(extras, 'previous_tc', 'previousTc', 'previous_certificate'), 4))
+    + `<h2 class="sd-sub">वडिलांचे / पालकाचे प्रतिज्ञापत्र</h2>`
+    + `<p class="sd-body">हा अर्जदार ${fill(nameOf(student), 4)} माझा / माझी ${fill(relation, 2)} आहे आणि याची / हिची जन्मतारीख मी वर लिहिली आहे ती अगदी खरी आहे. त्याप्रमाणे ${tyache} वय ${fill(age.years, 1)} वर्षे ${fill(age.months, 1)} महिने आहे. त्यात कोणत्याही प्रकारचा बदल करण्याची विनंती करणार नाही.</p>`
     + signRow('', 'वडिलांची / पालकांची स्वाक्षरी')
     + `<h2 class="sd-sub">मुख्याध्यापकाची अनुमती</h2>`
     + `<p class="sd-body">सदरील विद्यार्थ्यास / विद्यार्थिनीस ${fill(classOf(student), 2)} वर्गात प्रवेश दिला जात असून त्याचा प्रवेश दिनांक ${fill(dmy(student.admissionDate), 2)} असून हजेरी पटावर ${fill(student.rollNo, 2)} हा क्रमांक आहे.</p>`
     + signRow('', 'मुख्याध्यापकाची स्वाक्षरी')
     + `<div class="sd-inner-box"><p class="sd-body">कुमार / कुमारी ${fill(nameOf(student), 4)} या विद्यार्थ्यास / विद्यार्थिनीस इयत्ता ${fill(classOf(student), 2)} वर्गात दाखल केले.</p>`
-    + `<div class="sd-foot">${studentQr(school, 'प्रवेश पत्रक', student, extras)}${signRow('वर्गशिक्षकांची स्वाक्षरी', 'लिपीकाची स्वाक्षरी')}</div></div>`
+    + `<div class="sd-foot">${studentQr(school, 'प्रवेश पत्रक', student, extras)}${signRow('वर्गशिक्षकांची स्वाक्षरी', 'लिपिकाची स्वाक्षरी')}</div></div>`
     + `</div></div>`;
 }
 
@@ -239,35 +239,35 @@ export function renderAdmissionApplication(student = {}, settings = {}, extras =
   return `<div class="sd-doc sd-app">${schoolHeader(school)}`
     + `<p class="sd-center">विद्याशाखा ${esc(stream)}</p><h2 class="sd-boxed">◆ प्रवेश अर्ज ◆</h2>`
     + `<p class="sd-center">${fill(year, 2)}</p>`
-    + `<div class="sd-with-photo"><div class="sd-grow"><p><b>फक्त कार्यालयीन उपयोगाकरीता</b></p>`
+    + `<div class="sd-with-photo"><div class="sd-grow"><p><b>फक्त कार्यालयीन उपयोगाकरिता</b></p>`
     + `<p>${mrDigits(1)}) वर्ग ${fill(pick(extras, 'office_class', 'officeClass') || classOf(student), 2)}</p>`
     + `<p>${mrDigits(2)}) इ.बी.सी. धारक / पूर्ण फी देणारा ${fill(pick(extras, 'ebc'), 2)}</p>`
     + `<p>${mrDigits(3)}) पावती क्रमांक ${fill(pick(extras, 'receipt_no', 'receiptNo'), 2)}</p>`
     + `<p>${mrDigits(4)}) शिष्यवृत्ती धारक ${fill(pick(extras, 'scholarship'), 2)}</p>`
-    + `<p>प्रवेश निर्गम रजी. क्र. ${fill(displayGrNo(student), 2)}</p></div>${photoBox(student)}</div>`
+    + `<p>प्रवेश निर्गम रजि. क्र. ${fill(displayGrNo(student), 2)}</p></div>${photoBox(student)}</div>`
     + `<div class="sd-rule"></div><p>प्रती,</p><p>प्राचार्य</p><p>${esc(school.name)},</p><p>${esc(school.address)}.</p>`
-    + `<p class="sd-body">महोदय,<br>श्री. / कुमारी / श्रीमती ${fill(nameOf(student), 5)}<br><small class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडीलांचे नाव)</span><span>(आईचे नाव)</span></small></p>`
+    + `<p class="sd-body">महोदय,<br>श्री. / कुमारी / श्रीमती ${fill(nameOf(student), 5)}<br><small class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडिलांचे नाव)</span><span>(आईचे नाव)</span></small></p>`
     + `<h2 class="sd-boxed">◆ ज्या वर्गात प्रवेश घेऊ इच्छितो त्याचा तपशील ◆</h2>`
     + `<div class="sd-subject-row"><div class="sd-subjects"><p>विद्याशाखा - ${esc(stream)}</p></div>${subjects('विषय : आवश्यक विषय', compulsory)}${subjects('ऐच्छिक विषय', optional)}</div>`
     + `<h2 class="sd-boxed">◆ प्रवेशाबाबत तपशील ◆</h2>`
-    + `<p class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडीलांचे नाव)</span></p>`
+    + `<p class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडिलांचे नाव)</span></p>`
     + line(field(`${mrDigits(1)}) विद्यार्थी / विद्यार्थिनीचे नाव`, nameOf(student), 5))
-    + line(field(`${mrDigits(2)}) मातृभाषा`, student.motherTongue, 2), field(`${mrDigits(3)}) पुरुष / स्त्री`, male(student) ? 'पुरुष' : female(student) ? 'स्त्री' : student.gender, 2), field(`${mrDigits(4)}) विवाहित / अविवाहित`, pick(extras, 'marital_status', 'maritalStatus'), 2))
+    + line(field(`${mrDigits(2)}) मातृभाषा`, toMarathiValue(student.motherTongue), 2), field(`${mrDigits(3)}) पुरुष / स्त्री`, male(student) ? 'पुरुष' : female(student) ? 'स्त्री' : student.gender, 2), field(`${mrDigits(4)}) विवाहित / अविवाहित`, pick(extras, 'marital_status', 'maritalStatus'), 2))
     + line(field(`${mrDigits(5)}) जन्मतारीख`, dmy(student.dob), 2), field('अक्षरी', dateWords(student.dob), 4), field(`${mrDigits(6)}) वय`, age.years, 1))
     + line(field(`${mrDigits(7)}) जन्मस्थळ`, student.birthPlace, 2), field('तालुका', student.birthTaluka, 2), field('जिल्हा', student.birthDistrict, 2))
     + line(field('पिन', pick(extras, 'birth_pin', 'birthPin', 'pin'), 1), field('राज्य', student.birthState, 2))
-    + line(field(`${mrDigits(8)}) जात`, [student.caste, student.subcaste].filter(Boolean).join(' / '), 3), field('प्रवर्ग', student.category, 2), field('धर्म', student.religion, 2))
+    + line(field(`${mrDigits(8)}) जात`, [student.caste, student.subcaste].filter(Boolean).join(' / '), 3), field('प्रवर्ग', student.category, 2), field('धर्म', toMarathiValue(student.religion), 2))
     + `<p><small>(अनुसूचित जाती / अनुसूचित जमाती, अ. भटक्या जमाती ब, भटक्या जमाती क, इतर मागासवर्गीय, विशेष मागास प्रवर्ग, खुला प्रवर्ग.)</small></p>`
     + line(field(`${mrDigits(9)}) कायमचा पत्ता`, first(student.address_mr, student.address), 5), field('फोन / मोबाईल', mobileOf(student), 2))
     + line(field(`${mrDigits(10)}) स्थानिक पत्ता`, pick(extras, 'local_address', 'localAddress') || first(student.address_mr, student.address), 5), field('फोन / मोबाईल', pick(extras, 'local_mobile', 'localMobile') || mobileOf(student), 2))
-    + `<div class="sd-line sd-between"><span></span><h2 class="sd-boxed">◆ मागील परिक्षा उत्तीर्ण झाल्याचा तपशील ◆</h2><span>विद्यार्थ्याची स्वाक्षरी</span></div>`
-    + `<table><thead><tr><th>अ.क्र.</th><th>परिक्षा</th><th>विद्यार्थ्याचे नाव</th><th>शैक्षणिक वर्ष</th><th>विषय</th><th>मिळालेले गुण</th><th>टक्केवारी</th><th>श्रेणी</th></tr></thead><tbody>`
+    + `<div class="sd-line sd-between"><span></span><h2 class="sd-boxed">◆ मागील परीक्षा उत्तीर्ण झाल्याचा तपशील ◆</h2><span>विद्यार्थ्याची स्वाक्षरी</span></div>`
+    + `<table><thead><tr><th>अ.क्र.</th><th>परीक्षा</th><th>विद्यार्थ्याचे नाव</th><th>शैक्षणिक वर्ष</th><th>विषय</th><th>मिळालेले गुण</th><th>टक्केवारी</th><th>श्रेणी</th></tr></thead><tbody>`
     + examRows.map((r, i) => {
       const filled = [r.exam, r.year, r.subject, r.marks, r.percentage, r.grade].some(v => String(v ?? '').trim());
       return `<tr><td>${mrDigits(i + 1)}</td><td>${esc(r.exam)}</td><td>${esc(filled ? first(r.name, nameOf(student)) : '')}</td><td>${esc(r.year)}</td><td>${esc(r.subject)}</td><td>${esc(r.marks)}</td><td>${esc(r.percentage)}</td><td>${esc(r.grade)}</td></tr>`;
     }).join('')
     + `</tbody></table><div class="sd-foot">${studentQr(school, 'प्रवेश अर्ज', student, extras)}`
-    + signRow('पालकांची स्वाक्षरी व नांव', 'लिपीक', 'प्राचार्य') + `</div></div>`;
+    + signRow('पालकांची स्वाक्षरी व नाव', 'लिपिक', 'प्राचार्य') + `</div></div>`;
 }
 
 // Extra fields the UI should offer per document (snake_case keys above).

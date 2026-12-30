@@ -136,7 +136,7 @@ export default function HallTickets({ settings = {} }) {
     try {
       const text = `${schoolName()} — आदरणीय पालक, ${s.student_name_mr || s.name} (${className}वी${division ? "/" + division : ""}) यांचे ${exam.examName || "परीक्षा"} हॉल तिकीट सोबत पाठवले आहे. आसन क्रमांक: ${s.seatNo}`;
       const how = await sharePdf(await oneTicketPdf(s), `hall-ticket-${s.seatNo}.pdf`, { mobile: s.whatsapp || s.mobile || "", text });
-      if (how === "download") window.open(`https://wa.me/${String(s.whatsapp || s.mobile || "").replace(/\D/g, "")}?text=${encodeURIComponent(text + " PDF डाउनलोड झाला आहे, तो जोडून पाठवा.")}`, "_blank");
+      if (how === "download") window.open(`https://wa.me/${String(s.whatsapp || s.mobile || "").replace(/\D/g, "")}?text=${encodeURIComponent(text + " PDF डाउनलोड झाली आहे, ती जोडून पाठवा.")}`, "_blank");
     } catch (e) { notify(e.message); }
   };
   const downloadAll = async () => {
@@ -150,7 +150,7 @@ export default function HallTickets({ settings = {} }) {
       const items = seated.map(s => ({
         studentId: s.id, exam: exam.examName || "परीक्षा", year: exam.academicYear,
         filename: `hall-ticket-${s.seatNo}.pdf`,
-        text: `${exam.examName || "परीक्षा"} हॉल तिकीट — आसन क्रमांक ${s.seatNo}. PDF सोबत जोडला आहे.`,
+        text: `${exam.examName || "परीक्षा"} हॉल तिकीट — आसन क्रमांक ${s.seatNo}. PDF सोबत जोडली आहे.`,
         prepare: async () => { const bytes = new Uint8Array(await (await oneTicketPdf(s)).arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { pdf: btoa(bin) }; },
       }));
       const results = await sendAutomatically({ kind: "HallTicket", date: new Date().toISOString().slice(0, 10), items, schoolName: schoolName(), onProgress: (done, total) => notify(`हॉल तिकीटे WhatsApp: ${done}/${total}`) });
@@ -213,11 +213,11 @@ export default function HallTickets({ settings = {} }) {
           <input aria-label={`Subject ${index + 1} date`} type="date" value={row.date}
             onChange={e => setSubject(index, "date", e.target.value)} />
         </label>
-        <label>{t("Start time", "सुरुवात वेळ")}
+        <label>{t("Start time", "सुरू होण्याची वेळ")}
           <input aria-label={`Subject ${index + 1} start time`} type="time" value={row.startTime}
             onChange={e => setSubject(index, "startTime", e.target.value)} />
         </label>
-        <label>{t("End time", "शेवट वेळ")}
+        <label>{t("End time", "संपण्याची वेळ")}
           <input aria-label={`Subject ${index + 1} end time`} type="time" value={row.endTime}
             onChange={e => setSubject(index, "endTime", e.target.value)} />
         </label>
@@ -246,7 +246,7 @@ export default function HallTickets({ settings = {} }) {
       </p>
       {!setup.examName.trim() && <p role="alert">⚠ {t("Exam name is blank — it will not print on the ticket.", "परीक्षेचे नाव रिकामे आहे — हॉल तिकिटावर छापले जाणार नाही.")}</p>}
       {scheduled.length === 0 && <p role="alert">⚠ {t("No subjects in the schedule yet.", "वेळापत्रकात अजून विषय नाहीत.")}</p>}
-      {scheduled.some(row => !row.date) && <p role="alert">⚠ {t("Some subjects have no date.", "काही विषयांची दिनांक नाही.")}</p>}
+      {scheduled.some(row => !row.date) && <p role="alert">⚠ {t("Some subjects have no date.", "काही विषयांचा दिनांक भरलेला नाही.")}</p>}
       {warnings.missingPhotoCount > 0 && <>
         <p role="alert">
           ⚠ {warnings.missingPhotoCount} {t("students have no photo", "विद्यार्थ्यांचा फोटो नाही")}.{" "}

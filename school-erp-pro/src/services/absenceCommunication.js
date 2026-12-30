@@ -10,7 +10,7 @@ export const defaultAbsenceSettings = {
   language: "en",
   templates: {
     en: "Your child [Student Name], Class [Standard/Division], is marked absent today on [Date]. Please contact the school if required.",
-    mr: "आपले पाल्य [Student Name], इयत्ता [Standard/Division], दिनांक [Date] रोजी अनुपस्थित आहे. आवश्यक असल्यास कृपया शाळेशी संपर्क साधा.",
+    mr: "आपला पाल्य [Student Name], इयत्ता [Standard/Division], दिनांक [Date] रोजी अनुपस्थित आहे. आवश्यक असल्यास कृपया शाळेशी संपर्क साधा.",
   },
 };
 

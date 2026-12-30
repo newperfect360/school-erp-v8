@@ -7,7 +7,7 @@ test('school marksheet: trust on top, school header, no board branding', () => {
   for (const t of ['स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद','(अल्पसंख्याक शैक्षणिक संस्था)',
     'गुणपत्रक तथा प्रमाणपत्र','STATEMENT OF MARKS CUM CERTIFICATE','उमेदवाराचे संपूर्ण नाव',
     'आईचे नाव','STATEMENT OF MARKS','In Words','टक्केवारी / Percentage','एकूण गुण / Total Marks',
-    'निकाल / Result','जन्म दिनांक / Date of Birth','जन्म ठिकाण / Place of Birth',
+    'निकाल / Result','जन्मदिनांक / Date of Birth','जन्म ठिकाण / Place of Birth',
     'प्रमाणपत्र / CERTIFICATE','मुख्याध्यापक / Headmaster','हे शाळेचे स्वतःचे गुणपत्रक आहे','schoolLogoFor'])
     assert.ok(src.includes(t), `missing ${t}`);
   for (const bad of ['महाराष्ट्र राज्य माध्यमिक','Divisional Secretary','विभागीय सचिव','Maharashtra State Board'])

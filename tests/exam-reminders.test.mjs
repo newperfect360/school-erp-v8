@@ -8,7 +8,7 @@ import {
 import { examConfigured, settings, templates } from '../lib/whatsapp.js';
 import handler from '../api/parent-messages.js';
 
-const schoolName = 'नमुना विद्यालय, नायगांव';
+const schoolName = 'नमुना विद्यालय, नायगाव';
 const exam = {
   id: 'exam-1', name: 'प्रथम सत्र परीक्षा', className: '9', division: 'A',
   subjects: [

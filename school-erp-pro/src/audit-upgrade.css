@@ -54,3 +54,4 @@
 .doc-print-bar button{background:#f59e0b;color:#111;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:16px;cursor:pointer}
 .doc-print-bar button.secondary{background:#fff}
 @media print{.doc-print-bar{display:none!important}}
+@media(max-width:900px){.doc-print-bar{bottom:calc(76px + env(safe-area-inset-bottom));z-index:30}}

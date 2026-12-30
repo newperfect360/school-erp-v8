@@ -258,7 +258,7 @@ export async function processDueReminders(jobs = [], { now = new Date(), sendBat
   for (const job of expired) {
     const target = byKey.get(job.key);
     target.status = 'failed';
-    target.reason = 'आठवणीची वेळ निघून गेली (app त्या वेळी उघडे नव्हते), त्यामुळे संदेश पाठवला नाही.';
+    target.reason = 'आठवणीची वेळ निघून गेली (ॲप त्या वेळी उघडे नव्हते), त्यामुळे संदेश पाठवला नाही.';
     results.push({ key: job.key, studentId: job.studentId, state: 'failed', reason: target.reason });
   }
   const byDate = new Map();

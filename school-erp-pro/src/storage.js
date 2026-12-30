@@ -41,7 +41,7 @@ export function writeStored(key, value) {
     schoolStorage.setItem(key, JSON.stringify(tagNewYearRecords(key,value,existing?JSON.parse(existing):[])));
     return true;
   } catch {
-    notify("माहिती Save झाली नाही. Browser storage उपलब्ध नाही, भरलेले आहे किंवा जुना डेटा वाचता येत नाही. जुना डेटा बदललेला नाही.");
+    notify("माहिती जतन झाली नाही. ब्राउझरमध्ये जागा उपलब्ध नाही, भरलेले आहे किंवा जुना डेटा वाचता येत नाही. जुना डेटा बदललेला नाही.");
     return false;
   }
 }

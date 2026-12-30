@@ -25,7 +25,7 @@ test("device links use exact normalized recipients and escaped message bodies", 
 
 test("absence templates preserve Marathi and exact date/class mapping", () => {
   const message = absenceMessage({ name: "Asha", className: "8", division: "A" }, "2026-09-17", { ...defaultAbsenceSettings, language: "mr" });
-  assert.match(message, /आपले पाल्य Asha/); assert.match(message, /8\/A/); assert.match(message, /2026-09-17/);
+  assert.match(message, /आपला पाल्य Asha/); assert.match(message, /8\/A/); assert.match(message, /2026-09-17/);
 });
 
 test("future voice job contract is provider independent and has stable idempotency", () => {

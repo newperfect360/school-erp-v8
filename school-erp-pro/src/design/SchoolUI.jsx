@@ -31,7 +31,7 @@ export function EmptyState({ icon = "book", title, description, action, compact 
 
 export function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage();
-  return <div className="language-switch" role="group" aria-label={t("Application language", "अॅपची भाषा")}><button type="button" lang="en" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button><button type="button" lang="mr" aria-pressed={language === "mr"} onClick={() => setLanguage("mr")}>मराठी</button></div>;
+  return <div className="language-switch" role="group" aria-label={t("Application language", "ॲपची भाषा")}><button type="button" lang="en" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button><button type="button" lang="mr" aria-pressed={language === "mr"} onClick={() => setLanguage("mr")}>मराठी</button></div>;
 }
 
 export function CampusIllustration({ className = "" }) {

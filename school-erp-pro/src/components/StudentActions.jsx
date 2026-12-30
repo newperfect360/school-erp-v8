@@ -13,7 +13,7 @@ export function StudentActions({ student, onView, onEdit, onArchive, onAction, c
     {Object.keys(actionLabels).map(action => <button key={action} onClick={() => onAction(student, action)}>{t(action, actionLabels[action])}</button>)}
   </div>;
   return <div className="student-record-actions">
-    {onView && <button aria-label={`View profile ${student.grNo}`} onClick={() => onView(student.id)}>{t('View', 'पहा')}</button>}
+    {onView && <button aria-label={`View profile ${student.grNo}`} onClick={() => onView(student.id)}>{t('View', 'पाहा')}</button>}
     <button onClick={() => onEdit(student.id)}>{t('Edit', 'बदला')}</button>
     {compact ? <details><summary>{t('More', 'आणखी')}</summary><div>{archive}{more}</div></details> : <>{archive}{more}</>}
   </div>;

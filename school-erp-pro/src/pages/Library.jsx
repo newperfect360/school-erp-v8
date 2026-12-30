@@ -33,8 +33,8 @@ export default function Library({onNavigate}) {
   const issue = async () => {
     const book = catalog.find(b => b.id === (tickBook || loan.itemRef));
     const chosen = tickStudents.length ? students.filter(s => tickStudents.includes(s.id)) : students.filter(s => s.id === loan.studentId);
-    if (!book) return notify("पुस्तक tick करा.");
-    if (!chosen.length) return notify("विद्यार्थी tick करा.");
+    if (!book) return notify("पुस्तकावर खूण करा.");
+    if (!chosen.length) return notify("विद्यार्थ्यांवर खूण करा.");
     const qty = Number(loan.quantity) || 1;
     const error = validateLoan({ ...loan, quantity: String(qty * chosen.length) }, available(book), localDate());
     if (error) return notify(error);
@@ -44,9 +44,9 @@ export default function Library({onNavigate}) {
   const returned = async id => {const l=loans.find(l=>l.id===id);if(!l||l.returned)return;if(await saveLoans(loans.map(l => l.id === id ? { ...l, returned: true, returnDate: localDate() } : l)))try{if(!connection.shared)queueMessages([{type:"Library Return",studentId:l.studentId,key:`library-return:${id}`,details:{Book:l.bookName||l.bookId}}])}catch(e){notify(e.message)}};
   const visible = catalog.filter(b => Object.values(b).join(" ").toLowerCase().includes(query.toLowerCase())), history = loans.filter(l => !studentFilter || l.studentId === studentFilter);
   return <div className="core-page"><p role="status">{connection.status}</p><PageHeading eyebrow="A CULTURE OF READING" title="School library" description="Books, borrowers and the next good read. Both existing catalogs remain available without migration." /><StudentLookup students={students} onSelect={s => setLoan({ ...loan, studentId: s.id })} /><section className="school-panel workflow-panel"><h3>Book Master</h3><div className="form-grid">{[["Book ID / Barcode", "bookId"], ["Book title", "name"], ["Author", "author"], ["Total Copies", "copies"], ["Shelf / Rack", "shelf"]].map(([label, key]) => <label key={key}>{t(label)}<input type={key === "copies" ? "number" : "text"} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}</div><button onClick={addBook}>{t("Save book")}</button>{form.id && <button onClick={async()=>setForm({bookId:"",name:"",author:"",copies:"1",shelf:""})}>Cancel book edit</button>}</section>
-    <section className="school-panel workflow-panel"><h3>पुस्तक वितरण — tick करा (Issue book)</h3>
-    <StudentTickPicker students={students} selected={tickStudents} onChange={setTickStudents} label="वर्ग निवडा, हजेरी क्रमांकानुसार विद्यार्थी tick करा" />
-    <p><strong>पुस्तक निवडा (tick करा)</strong></p>
+    <section className="school-panel workflow-panel"><h3>पुस्तक वितरण — खूण करा (Issue book)</h3>
+    <StudentTickPicker students={students} selected={tickStudents} onChange={setTickStudents} label="वर्ग निवडा, हजेरी क्रमांकानुसार विद्यार्थ्यांवर खूण करा" />
+    <p><strong>पुस्तक निवडा (खूण करा)</strong></p>
     <div className="check-grid">{catalog.map(b => <label key={b.id}><input type="checkbox" checked={tickBook===b.id} disabled={available(b)<=0} onChange={e=>setTickBook(e.target.checked?b.id:"")} />{b.bookId} · {b.name} ({available(b)} उपलब्ध)</label>)}</div>
     {!catalog.length && <p>आधी वर Book Master मध्ये पुस्तके जोडा.</p>}
     <div className="form-grid"><label>{t("Quantity")}<input type="number" value={loan.quantity} onChange={e => setLoan({ ...loan, quantity: e.target.value })} /></label><label>{t("Due Date")}<input type="date" value={loan.dueDate} onChange={e => setLoan({ ...loan, dueDate: e.target.value })} /></label></div>

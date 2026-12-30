@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     const school = clean(general?.data?.schoolName || general?.data?.schoolNameMr || body.schoolName, 120);
     // Every parent message starts with the school name; without one, fail
     // clearly instead of sending/queueing a message headed '-'.
-    if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी Settings मध्ये शाळेचे नाव भरा, मग संदेश पाठवा.' });
+    if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी सेटिंग्जमध्ये शाळेचे नाव भरा, मग संदेश पाठवा.' });
     const senders = senderEntries(general?.data?.whatsappSenders);
     const kindReady = kind === 'Exam' ? examReady : ready;
     const queueReason = kindReady ? ''

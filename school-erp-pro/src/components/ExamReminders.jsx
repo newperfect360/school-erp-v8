@@ -96,7 +96,7 @@ export default function ExamReminders({ exam = {}, students = [], settings = {} 
   }, [processDue]);
 
   async function queueReminders() {
-    if (!schoolName) { notify(t('Set the school name in Settings first.', 'आधी Settings मध्ये शाळेचे नाव भरा.')); return; }
+    if (!schoolName) { notify(t('Set the school name in Settings first.', 'आधी सेटिंग्जमध्ये शाळेचे नाव भरा.')); return; }
     if (!plan.jobs.length) { notify(t('No parents with a valid number for this exam yet.', 'या परीक्षेसाठी वैध क्रमांक असलेले पालक अजून नाहीत.')); return; }
     setBusy(true);
     try {
@@ -105,11 +105,11 @@ export default function ExamReminders({ exam = {}, students = [], settings = {} 
       setStored(jobs);
       notify(t(
         `Exam reminders queued: ${added} new, ${updated} updated. They go the day before at 6 pm and on the paper day at 6 am, while the app is open.`,
-        `परीक्षा आठवणी रांगेत ठेवल्या: ${added} नवीन, ${updated} सुधारित. आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता, app उघडे असताना जातील.`,
+        `परीक्षा आठवणी रांगेत ठेवल्या: ${added} नवीन, ${updated} सुधारित. आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता, ॲप उघडे असताना जातील.`,
       ));
       await processDue();
     } catch {
-      notify(t('Could not save the reminders on this device. Nothing was queued.', 'या device वर आठवणी जतन झाल्या नाहीत. काहीही रांगेत ठेवले नाही.'));
+      notify(t('Could not save the reminders on this device. Nothing was queued.', 'या उपकरणावर आठवणी जतन झाल्या नाहीत. काहीही रांगेत ठेवले नाही.'));
     } finally {
       setBusy(false);
     }
@@ -121,9 +121,9 @@ export default function ExamReminders({ exam = {}, students = [], settings = {} 
     <h2>{t('Exam paper reminders to parents', 'पालकांना परीक्षा पेपर आठवणी')}</h2>
     <p>{t(
       'For every paper, parents get a WhatsApp reminder the day before at 6:00 pm and on the paper day at 6:00 am (IST), starting with the school name. Reminders are stored on this device and processed while the app is open — there is no server schedule yet. Until WhatsApp and the approved exam template are set up, due reminders stay queued, not sent.',
-      'प्रत्येक पेपरसाठी पालकांना आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता (IST) शाळेच्या नावाने सुरू होणारी WhatsApp आठवण जाईल. आठवणी या device वर जतन होतात व app उघडे असताना पाठवल्या जातात — server वर वेळापत्रक अजून नाही. WhatsApp व मंजूर परीक्षा template सेट होईपर्यंत आठवणी रांगेत राहतील, पाठवलेल्या नाहीत.',
+      'प्रत्येक पेपरसाठी पालकांना आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता (IST) शाळेच्या नावाने सुरू होणारी WhatsApp आठवण जाईल. आठवणी या उपकरणावर जतन होतात व ॲप उघडे असताना पाठवल्या जातात — सर्व्हरवर वेळापत्रक अजून नाही. WhatsApp व मंजूर परीक्षा template सेट होईपर्यंत आठवणी रांगेत राहतील, पाठवलेल्या नाहीत.',
     )}</p>
-    {!schoolName && <p role="alert">{t('Set the school name in Settings first — every parent message starts with it.', 'आधी Settings मध्ये शाळेचे नाव भरा — प्रत्येक पालक संदेश त्यानेच सुरू होतो.')}</p>}
+    {!schoolName && <p role="alert">{t('Set the school name in Settings first — every parent message starts with it.', 'आधी सेटिंग्जमध्ये शाळेचे नाव भरा — प्रत्येक पालक संदेश त्यानेच सुरू होतो.')}</p>}
     {plan.invalidPapers.length > 0 && <p role="alert">{t(
       `Papers without a valid date are skipped: ${plan.invalidPapers.map(p => p.subject || '?').join(', ')}`,
       `योग्य तारीख नसलेले पेपर वगळले: ${plan.invalidPapers.map(p => p.subject || '?').join(', ')}`,
@@ -159,7 +159,7 @@ export default function ExamReminders({ exam = {}, students = [], settings = {} 
         {busy ? t('Queueing…', 'रांगेत ठेवत आहे…') : t('Queue exam reminders', 'परीक्षा आठवणी रांगेत ठेवा')}
       </button>
       <button className="school-button secondary" onClick={processDue} disabled={busy}>
-        {t('Process due reminders now', 'देय आठवणी आता पाठवा/तपासा')}
+        {t('Process due reminders now', 'वेळ झालेल्या आठवणी आता पाठवा / तपासा')}
       </button>
     </div>
   </section>;

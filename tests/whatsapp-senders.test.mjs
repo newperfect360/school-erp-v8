@@ -60,8 +60,8 @@ test('restricted sender falls back to next number once; other errors do not', as
 test('school name stays first template parameter', async t => {
   let body;
   t.mock.method(globalThis, 'fetch', async (url, init) => { body = JSON.parse(init.body); return new Response(JSON.stringify({ messages: [{ id: 'w1' }] }), { status: 200 }); });
-  await sendTemplate(config, 'Notice', '919876543210', { school: 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय — पवार सर', student: 'विद्यार्थी', text: 'उद्या सुट्टी' }, undefined, { senderIndex: 0 });
-  assert.equal(body.template.components[0].parameters[0].text, 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय — पवार सर');
+  await sendTemplate(config, 'Notice', '919876543210', { school: 'स्व. गुरुबक्षसिंग साबरवाल विद्यालय — पवार सर', student: 'विद्यार्थी', text: 'उद्या सुट्टी' }, undefined, { senderIndex: 0 });
+  assert.equal(body.template.components[0].parameters[0].text, 'स्व. गुरुबक्षसिंग साबरवाल विद्यालय — पवार सर');
 });
 
 test('division-specific mapping beats whole-class mapping wherever it sits', () => {

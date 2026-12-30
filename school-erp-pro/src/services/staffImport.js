@@ -79,7 +79,7 @@ export function parseStaffCsvText(text) {
   const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
   if (!rows.length) throw new Error("No staff rows found in the file.");
   if (!rows.some((row) => normalizeStaffRow(row).name)) {
-    throw new Error("नावाचा column सापडला नाही. File मध्ये name column आहे का तपासा.");
+    throw new Error("नावाचा रकाना सापडला नाही. फाइलमध्ये नावाचा रकाना आहे का ते तपासा.");
   }
   return rows;
 }
@@ -99,7 +99,7 @@ export async function parseStaffFile(file) {
   const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
   if (!rows.length) throw new Error("No staff rows found in the file.");
   if (!rows.some((row) => normalizeStaffRow(row).name)) {
-    throw new Error("नावाचा column सापडला नाही. File मध्ये name column आहे का तपासा.");
+    throw new Error("नावाचा रकाना सापडला नाही. फाइलमध्ये नावाचा रकाना आहे का ते तपासा.");
   }
   return rows;
 }

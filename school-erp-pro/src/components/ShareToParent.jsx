@@ -13,7 +13,7 @@ let demoMobile='';
 export function parentFor(student,demo){
  const contact=student&&parentContacts(student,student.primaryNotificationContact||'father').find(c=>c.mobile);
  if(!contact||!demo)return contact;
- if(!demoMobile)demoMobile=normalizeParentMobile(window.prompt('Demo साठी तुमचा स्वतःचा WhatsApp क्रमांक लिहा:')||'');
+ if(!demoMobile)demoMobile=normalizeParentMobile(window.prompt('डेमोसाठी तुमचा स्वतःचा WhatsApp क्रमांक लिहा:')||'');
  return demoMobile?{...contact,mobile:demoMobile}:null;
 }
 export function logParentMessage(student,contact,channel,actor,extra){

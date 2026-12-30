@@ -25,7 +25,7 @@ export const navigationGroups = [
   ] },
   { en: "Administration", mr: "प्रशासन", items: [
     ["AccessSetup", "Teacher accounts & roles", "शिक्षक खाते व भूमिका", "shield"],
-    ["Automation", "Automation rules", "स्वयंचलित नियम", "spark"], ["Backup", "Backup & audit", "Backup आणि Audit", "shield"],
+    ["Automation", "Automation rules", "स्वयंचलित नियम", "spark"], ["Backup", "Backup & audit", "बॅकअप व बदलांची नोंद", "shield"],
     ["Settings", "School settings", "सेटिंग्ज", "settings", "Settings"],
   ] },
 ];

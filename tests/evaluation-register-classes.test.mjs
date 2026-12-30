@@ -14,7 +14,7 @@ test('full marks total/percent per class', () => {
 test('render register + summary + entry columns class-wise', () => {
   for (const c of ['10','11','12']) { const cfg=configForClass(c), html=renderRegister([full(cfg)], {class:c,year:'2026-27'}, {}, undefined, cfg);
     assert.match(html, /संकलित आढावा/); assert.match(html, new RegExp(cfg.label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))); }
-  assert.match(renderRegister([], {class:'8',year:'2026-27'}), /sample copy/);
+  assert.match(renderRegister([], {class:'8',year:'2026-27'}), /नमुना प्रत/);
   assert.ok(entryColumns('pol',0,configForClass('11')).length>0);
   assert.equal(entryColumns('pol',0,configForClass('9')).length,0);
 });

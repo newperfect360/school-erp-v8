@@ -2,8 +2,8 @@ import { useState } from "react";
 import { fixMarathiSurname } from '../services/bilingualStudent';
 import { groupByClass } from "../services/games";
 
-// Reusable tick picker: वर्ग निवडा, हजेरी क्रमांकानुसार tick करा, नाव type करायची गरज नाही.
-export default function StudentTickPicker({ students, selected, onChange, label = "वर्गवाईज विद्यार्थी निवडा (tick करा)" }) {
+// Reusable tick picker: वर्ग निवडा, हजेरी क्रमांकानुसार खूण करा, नाव type करायची गरज नाही.
+export default function StudentTickPicker({ students, selected, onChange, label = "वर्गनिहाय विद्यार्थी निवडा (खूण करा)" }) {
   const groups = groupByClass(students);
   const [cls, setCls] = useState("");
   const activeCls = cls && groups.some(([k]) => k === cls) ? cls : (groups[0]?.[0] || "");
@@ -25,6 +25,6 @@ export default function StudentTickPicker({ students, selected, onChange, label 
         onChange={e => toggle(s.id, e.target.checked)} />
         {s.rollNo ? `${s.rollNo}. ` : ""}{fixMarathiSurname(s.nameMr || s.student_name_mr || s.name)} · GR {s.grNo || "-"}</label>)}
     </div>
-    {!students.length && <p>विद्यार्थी नाहीत — आधी Student Master मध्ये विद्यार्थी भरा.</p>}
+    {!students.length && <p>विद्यार्थी नाहीत — आधी विद्यार्थी नोंदणीमध्ये विद्यार्थी भरा.</p>}
   </div>;
 }

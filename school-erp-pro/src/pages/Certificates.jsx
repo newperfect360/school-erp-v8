@@ -10,7 +10,7 @@ const CERTIFICATES = [
   ["Study Certificate", "शिक्षण प्रमाणपत्र"],
   ["Attendance Certificate", "उपस्थिती प्रमाणपत्र"],
   ["Sports Certificate", "क्रीडा प्रमाणपत्र"],
-  ["Achievement Certificate", "यश प्रमाणपत्र"],
+  ["Achievement Certificate", "गौरव प्रमाणपत्र"],
   ["General Register Extract", "जनरल रजिस्टर उतारा"],
   ["Marksheet", "गुणपत्रक"],
 ];

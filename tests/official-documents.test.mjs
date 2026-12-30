@@ -22,7 +22,7 @@ test('gbs-school defaults fill trust, note, school name and address when setting
     assert.equal(s.trust, 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद');
     assert.equal(s.trustNote, '(अल्पसंख्याक शैक्षणिक संस्था)');
     assert.equal(s.name, 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय');
-    assert.equal(s.address, 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर');
+    assert.equal(s.address, 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर');
     assert.equal(s.email, 'late.gbsschoolnaigaon03@gmail.com');
     assert.equal(s.udise, '27190113523');
   }
@@ -36,11 +36,11 @@ test('leaving certificate matches printed form header, signatures, note and carr
   const html = renderLeaving(student, {}, extras, { number: 'LC-20261230-TEST', draft: false });
   for (const text of [
     'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', '(अल्पसंख्याक शैक्षणिक संस्था)',
-    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
+    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
     'late.gbsschoolnaigaon03@gmail.com', '27190113523', 'शाळा सोडल्याचे प्रमाणपत्र',
-    'दाखला देण्यात येतो की, वरील माहिती शाळेतील प्रवेश निर्गम प्रमाणे आहे.',
+    'दाखला देण्यात येतो की, वरील माहिती शाळेच्या प्रवेश-निर्गम नोंदवहीप्रमाणे आहे.',
     'वर्गशिक्षक', 'लेखनिक', 'मुख्याध्यापक',
-    'टीप :- १) शाळा सोडल्याचे दाखलामध्ये अनाधिकृतरित्या बदल केल्यास संबंधितांवर कायदेशीर कारवाई करण्यात येईल.',
+    'टीप :- १) शाळा सोडल्याच्या दाखल्यामध्ये अनधिकृतरीत्या बदल केल्यास संबंधितांवर कायदेशीर कारवाई करण्यात येईल.',
   ]) assert.ok(html.includes(text), `TC missing: ${text}`);
   assert.match(html, qrImg);
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');
@@ -50,10 +50,10 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
   const html = renderBonafide(student, { tenantId: 'gbs-school' }, extras, { number: 'DOC-20261230-TEST', draft: false });
   for (const text of [
     'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', 'संचलित',
-    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
+    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
     'बोनाफाईड प्रमाणपत्र', 'प्रमाणित करण्यात येते की, कुमारी', 'ही विद्यार्थी', 'हजेरी क्र.',
-    'जन्मतारीख', 'ही आहेत.', 'करीता सन', 'साठी बोनाफाईड प्रमाणपत्र देण्यात येत आहे.',
-    'लिपीक',
+    'जन्मतारीख', 'ही आहेत.', 'करिता सन', 'साठी बोनाफाईड प्रमाणपत्र देण्यात येत आहे.',
+    'लिपिक',
   ]) assert.ok(html.includes(text), `Bonafide missing: ${text}`);
   assert.match(html, qrImg);
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');
@@ -122,16 +122,16 @@ test('footer says computer generated, no PREVIEW/GR note; DOB in Marathi words',
   const { dateWords } = await import('../school-erp-pro/src/services/officialForms.js');
   assert.equal(dateWords('2014-05-01'), 'एक मे दोन हजार चौदा');
   const html = renderBonafide({ ...student, dob: '2014-05-01' }, { tenantId: 'gbs-school' }, extras, { draft: false });
-  assert.ok(html.includes('हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे भौतिक सहीची गरज नाही.'));
+  assert.ok(html.includes('हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे प्रत्यक्ष सहीची आवश्यकता नाही.'));
   assert.ok(!html.includes('संगणकीय नोंद'));
   assert.ok(html.includes('एक मे दोन हजार चौदा'));
 });
 
-test('bonafide head label by class: 8-10 मुख्याध्यापक, 11-12 प्राचार्य, only लिपीक', () => {
+test('bonafide head label by class: 8-10 मुख्याध्यापक, 11-12 प्राचार्य, only लिपिक', () => {
   for (const [cls, label] of [[8,'मुख्याध्यापक'],[10,'मुख्याध्यापक'],[11,'प्राचार्य'],[12,'प्राचार्य']]) {
     const html = renderBonafide({ ...student, className: cls }, { tenantId: 'gbs-school' }, extras, { draft: false });
     assert.ok(html.includes(label), cls + ' ' + label);
-    assert.ok(!html.includes('वरिष्ठ लिपीक'));
+    assert.ok(!html.includes('वरिष्ठ लिपिक'));
   }
 });
 

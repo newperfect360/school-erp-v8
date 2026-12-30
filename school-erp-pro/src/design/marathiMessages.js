@@ -28,7 +28,7 @@ Archive these marks? Original values and revision history will be retained.|ह�
 Archive this athlete record and retain its history?|हा खेळाडू संग्रहात ठेवायचा का? इतिहास राहील.
 Archive this book? Loan history will be retained.|हे पुस्तक काढायचे का? देवघेव इतिहास राहील.
 Archive this class/division configuration?|हा वर्ग / तुकडी संग्रहात ठेवायची का?
-Archive this classwork?|हे वर्गकार्य संग्रहात ठेवायचे का?
+Archive this classwork?|हा वर्गपाठ संग्रहात ठेवायचा का?
 Archive this homework?|हा गृहपाठ संग्रहात ठेवायचा का?
 Archive this interaction?|ही नोंद संग्रहात ठेवायची का?
 Archive this trip? Its participants and history will be retained.|ही सहल संग्रहात ठेवायची का? इतिहास राहील.
@@ -230,7 +230,7 @@ Wait for document uploads to finish.|फाइल अपलोड होईप�
 Wait for the school connection or current save.|जोडणी होत आहे. थोडे थांबा आणि पुन्हा जतन करा.
 Loading school records…|शाळेच्या नोंदी उघडत आहेत…
 Saving to the school database...|जतन होत आहे…
-Saved to the school database.|शाळेच्या database मध्ये जतन झाले.
+Saved to the school database.|शाळेच्या डेटाबेसमध्ये जतन झाले.
 Missing or insufficient permissions.|या कामाची परवानगी तुमच्या खात्याला नाही.
 Settings Save झाले|सेटिंग्ज जतन झाल्या.
 Save staff attendance|कर्मचारी उपस्थिती जतन करा
@@ -241,5 +241,5 @@ Correction reason|बदलाचे कारण
 Correction reason:|बदलाचे कारण:
 Not marked|नोंद नाही
 Review shared attendance|उपस्थिती तपासा
-Each mark is saved to the shared school database. Review the complete class before final submission.|प्रत्येक नोंद शाळेच्या database मध्ये जतन होते. संपूर्ण वर्ग तपासून मग अंतिम सादर करा.
+Each mark is saved to the shared school database. Review the complete class before final submission.|प्रत्येक नोंद शाळेच्या डेटाबेसमध्ये जतन होते. संपूर्ण वर्ग तपासून मग अंतिम सादर करा.
 Final Submit attendance|उपस्थिती अंतिम सादर करा`;

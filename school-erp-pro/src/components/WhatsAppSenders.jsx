@@ -25,7 +25,7 @@ export default function WhatsAppSenders({ rows = [], onSave }) {
   return <section className="school-panel workflow-panel">
     <h2>WhatsApp Sender Numbers / WhatsApp पाठवणारे नंबर (जास्तीत जास्त ५)</h2>
     <p>प्रत्येक वर्गासाठी / वर्गशिक्षकासाठी वेगळा नंबर ठेवता येतो, म्हणजे एक नंबर बंद (block) झाला तरी इतर नंबरवरून पालकांना message जात राहतील. Message ची सुरुवात शाळेच्या नावानेच होईल, त्यापुढे वर्गशिक्षकाचे नाव दिसेल.</p>
-    <p><strong>नोंद:</strong> प्रत्यक्ष message Meta WhatsApp Business च्या अधिकृत नंबरवरून जातात. ते नंबर admin ने server वर सेट करायचे असतात (WHATSAPP_PHONE_NUMBER_IDS). येथे कोणतीही key किंवा token टाकू नका — येथे फक्त नाव, नंबर आणि वर्गांची जुळणी जतन होते.</p>
+    <p><strong>नोंद:</strong> प्रत्यक्ष message Meta WhatsApp Business च्या अधिकृत नंबरवरून जातात. ते नंबर admin ने सर्व्हरवर सेट करायचे असतात (WHATSAPP_PHONE_NUMBER_IDS). येथे कोणतीही key किंवा token टाकू नका — येथे फक्त नाव, नंबर आणि वर्गांची जुळणी जतन होते.</p>
     <div className="form-grid">
       <label>Sender नाव (वर्गशिक्षक / वर्ग)<input aria-label="WhatsApp sender label" value={form.label} placeholder="उदा. श्री. पवार सर — ९वी" onChange={e => setForm({ ...form, label: e.target.value })} /></label>
       <label>WhatsApp नंबर (दाखवण्यासाठी)<input aria-label="WhatsApp sender phone number" value={form.phoneNumber} placeholder="उदा. 94213 10664" onChange={e => setForm({ ...form, phoneNumber: e.target.value })} /></label>

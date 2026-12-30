@@ -20,6 +20,6 @@ export default function SchoolInfoPanel({ settings = {}, onNavigate }) {
   return <section className="home-block school-info-panel" aria-label="शाळेची माहिती">
     <h2>शाळेची माहिती (UDISE)</h2>
     {rows.map(([label, value]) => <p key={label}><b>{label}:</b> {value}</p>)}
-    {onNavigate && <button className="school-link" onClick={() => onNavigate("Settings")}>Settings मध्ये बदला</button>}
+    {onNavigate && <button className="school-link" onClick={() => onNavigate("Settings")}>सेटिंग्जमध्ये बदला</button>}
   </section>;
 }

@@ -4,7 +4,7 @@ const text=`
 + Add User|+ वापरकर्ता जोडा
 1. Student Excel Import|१. विद्यार्थी Excel आयात
 1001.jpg → Photo Number 1001 · GR1234.jpg → GR Number GR1234. Exact identifiers only; duplicate filenames across subfolders are blocked. JPG / PNG / WebP, maximum 5 MB each. Photos are resized to 480 pixels for local storage.|1001.jpg → छायाचित्र क्रमांक 1001 · GR1234.jpg → GR क्रमांक GR1234. फाइलचे नाव क्रमांकाशी तंतोतंत जुळले पाहिजे; एकच नाव दोनदा चालत नाही. JPG / PNG / WebP, प्रत्येकी जास्तीत जास्त 5 MB.
-3. Preview / bulk ID cards|३. ओळखपत्रांचे पूर्वदृश्य
+3. Preview / bulk ID cards|३. ओळखपत्रांचे पूर्वावलोकन
 Aadhaar Reference|आधार संदर्भ
 Absence alert rules and audio template|अनुपस्थिती सूचनेचे नियम व ध्वनी संदेश
 Absence notification settings|अनुपस्थिती सूचना सेटिंग्ज
@@ -75,8 +75,8 @@ available|उपलब्ध
 available)|उपलब्ध)
 Backup before test-data cleanup|चाचणी माहिती काढण्यापूर्वीचा बॅकअप
 Blood Group|रक्तगट
-Bonafide|बोनाफाइड
-Bonafide Certificate|बोनाफाइड प्रमाणपत्र
+Bonafide|बोनाफाईड
+Bonafide Certificate|बोनाफाईड प्रमाणपत्र
 Book ID / Barcode|पुस्तक क्रमांक / बारकोड
 Book Master|पुस्तक यादी
 Book title|पुस्तकाचे नाव
@@ -221,7 +221,7 @@ expectedReturn|परत येण्याची वेळ
 Explained|स्पष्ट केले
 Export applications|अर्ज डाउनलोड
 Export books|पुस्तके डाउनलोड
-Export Classwork|वर्गकार्य डाउनलोड
+Export Classwork|वर्गपाठ डाउनलोड
 Export CSV|CSV डाउनलोड
 Export equipment history|साहित्य इतिहास डाउनलोड
 Export Excel|Excel डाउनलोड
@@ -359,7 +359,7 @@ Medical reason|वैद्यकीय कारण
 Message (English / Marathi)|संदेश
 Message language|संदेशाची भाषा
 Message template|संदेश नमुना
-Messages below are previews only.|खालील संदेश फक्त पूर्वदृश्य आहेत.
+Messages below are previews only.|खालील संदेश फक्त पूर्वावलोकन आहेत.
 Microphone is used only after you tap Record.|रेकॉर्ड दाबल्यावरच मायक्रोफोन सुरू होतो.
 Middle Name|मधले नाव
 Minimum consecutive days|किमान सलग दिवस
@@ -385,7 +385,7 @@ Next academic year|पुढील शैक्षणिक वर्ष
 No absent students for|अनुपस्थित विद्यार्थी नाहीत:
 No Answer|उत्तर नाही
 No audit events yet.|अजून बदलांची नोंद नाही.
-No classwork recorded yet|अजून वर्गकार्य नोंदवलेले नाही
+No classwork recorded yet|अजून वर्गपाठ नोंदवलेला नाही
 No communication actions recorded.|अजून संवादाची नोंद नाही.
 No confirmed student checkouts recorded.|विद्यार्थी गेल्याची नोंद नाही.
 No documents have been generated yet.|अजून कागदपत्र तयार केलेले नाही.
@@ -470,12 +470,12 @@ Prepare staff alert (5+: teacher; 7+: headmaster/admin)|कर्मचाऱ्
 Prepared alerts (|तयार सूचना (
 Present|उपस्थित
 Present / Duty Days|उपस्थित / कर्तव्य दिवस
-Preview / Test Send (dry run only)|पूर्वदृश्य / सराव
-Preview backup restore|बॅकअपचे पूर्वदृश्य
-Preview lifecycle changes|बदलांचे पूर्वदृश्य
-Preview Marathi + English|मराठी + इंग्रजी पूर्वदृश्य
+Preview / Test Send (dry run only)|पूर्वावलोकन / सराव
+Preview backup restore|बॅकअपचे पूर्वावलोकन
+Preview lifecycle changes|बदलांचे पूर्वावलोकन
+Preview Marathi + English|मराठी + इंग्रजी पूर्वावलोकन
 Preview photo matches|जुळलेली छायाचित्रे पाहा
-Preview year-end promotion|वार्षिक पदोन्नतीचे पूर्वदृश्य
+Preview year-end promotion|वार्षिक पदोन्नतीचे पूर्वावलोकन
 Previous|मागे
 Previous admission register (|आधीची प्रवेश नोंदवही (
 Previous automation configuration (retained)|आधीच्या सेटिंग्ज (जतन)
@@ -542,7 +542,7 @@ Saturday School Closed|शनिवारी शाळा बंद
 Save absence alert rules|सूचनेचे नियम जतन करा
 Save Automation Settings|सेटिंग्ज जतन करा
 Save class / division|वर्ग / तुकडी जतन करा
-Save Classwork|वर्गकार्य जतन करा
+Save Classwork|वर्गपाठ जतन करा
 Save Confirmed Checkout|विद्यार्थी गेल्याची नोंद करा
 Save Fee Record|शुल्क नोंद जतन करा
 Save Homework|गृहपाठ जतन करा
@@ -575,7 +575,7 @@ Search athlete / sport|खेळाडू / खेळ शोधा
 Search book / barcode|पुस्तक / बारकोड शोधा
 Search class, subject, teacher or homework|वर्ग, विषय, शिक्षक किंवा गृहपाठ शोधा
 Search classes / divisions|वर्ग / तुकडी शोधा
-Search classwork|वर्गकार्य शोधा
+Search classwork|वर्गपाठ शोधा
 Search equipment|साहित्य शोधा
 Search fees|शुल्क शोधा
 Search GR, name, class or DOB|GR, नाव, वर्ग किंवा जन्मतारीख शोधा
@@ -611,7 +611,7 @@ Social Science|सामाजिक शास्त्रे
 Source academic year|सध्याचे शैक्षणिक वर्ष
 Source class|सध्याचा वर्ग
 Special / exam timing overrides|विशेष / परीक्षा वेळा
-Speech preview uses the device's installed voice; Marathi voice availability varies. It does not produce a shareable audio file. Use Record Audio or upload for sending. Server text-to-speech and automatic parent/staff delivery require approved services.|आवाजाचे पूर्वदृश्य फोनमधील आवाज वापरते. पाठवण्यासाठी आवाज रेकॉर्ड करा किंवा फाइल निवडा.
+Speech preview uses the device's installed voice; Marathi voice availability varies. It does not produce a shareable audio file. Use Record Audio or upload for sending. Server text-to-speech and automatic parent/staff delivery require approved services.|आवाजाचे पूर्वावलोकन फोनमधील आवाज वापरते. पाठवण्यासाठी आवाज रेकॉर्ड करा किंवा फाइल निवडा.
 Sports|क्रीडा
 Sports Certificate|क्रीडा प्रमाणपत्र
 Sports certificate|क्रीडा प्रमाणपत्र
@@ -643,7 +643,7 @@ Student Category|विद्यार्थी प्रवर्ग
 Student Checkout|विद्यार्थी निर्गमन
 Student enrollment|विद्यार्थी नोंदणी
 Student filter|विद्यार्थी निवड
-Student for preview|पूर्वदृश्यासाठी विद्यार्थी
+Student for preview|पूर्वावलोकनासाठी विद्यार्थी
 Student Full Name|विद्यार्थ्याचे पूर्ण नाव
 Student ID|विद्यार्थी क्रमांक
 Student ID Card|विद्यार्थी ओळखपत्र

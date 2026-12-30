@@ -31,7 +31,7 @@ export default function Parents({ onNavigate }) {
   const missing = students.filter(s => !parentContacts(s).some(r => r.mobile.length === 10)).length;
   return <div>
     <PageHeading eyebrow={t("PARENTS", "पालक")} title={t("Parent Information", "पालकांची माहिती")}
-      description={t("Father, mother and guardian contacts class-wise. Students without a parent mobile are marked.", "वर्गवाईज वडील, आई व पालक यांचे संपर्क. पालक मोबाईल नसलेले विद्यार्थी वेगळे दिसतात.")}>
+      description={t("Father, mother and guardian contacts class-wise. Students without a parent mobile are marked.", "वर्गनिहाय वडील, आई व पालक यांचे संपर्क. पालक मोबाईल नसलेले विद्यार्थी वेगळे दिसतात.")}>
       <button className="school-button" onClick={() => onNavigate?.("Communications", { view: "send" })}>{t("Message Parents", "पालकांना संदेश पाठवा")}</button>
     </PageHeading>
     <p role="status">{t("Total students", "एकूण विद्यार्थी")}: {students.length} · {t("Parent mobile missing", "पालक मोबाईल नाही")}: <strong>{missing}</strong></p>

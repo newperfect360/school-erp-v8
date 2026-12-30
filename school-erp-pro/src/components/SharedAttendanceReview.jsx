@@ -21,9 +21,9 @@ export default function SharedAttendanceReview({students,records,save,year,stand
   const ids=new Set(rows.map(r=>r.id));
   const at=new Date().toISOString();
   if(await save(records.map(r=>ids.has(r.id)?{...r,submittedAt:r.submittedAt||at}:r))){
-   const done=review.rows;setReview(null);setMessage('उपस्थिती अंतिम सबमिट झाली.');
-   try{const sent=await afterFinalSubmit(done,review.date,localDate());setMessage(sent?`उपस्थिती अंतिम सबमिट झाली. ${sent}`:'उपस्थिती अंतिम सबमिट झाली. पालकांना संदेश "पालकांना संदेश पाठवा" येथून पाठवा.');}
-   catch(error){setMessage(`उपस्थिती अंतिम सबमिट झाली, पण सर्व संदेश गेले नाहीत: ${error.message} "पालकांना संदेश पाठवा" येथून पुन्हा प्रयत्न करा.`);}
+   const done=review.rows;setReview(null);setMessage('उपस्थिती अंतिम सादर झाली.');
+   try{const sent=await afterFinalSubmit(done,review.date,localDate());setMessage(sent?`उपस्थिती अंतिम सादर झाली. ${sent}`:'उपस्थिती अंतिम सादर झाली. पालकांना संदेश "पालकांना संदेश पाठवा" येथून पाठवा.');}
+   catch(error){setMessage(`उपस्थिती अंतिम सादर झाली, पण सर्व संदेश गेले नाहीत: ${error.message} "पालकांना संदेश पाठवा" येथून पुन्हा प्रयत्न करा.`);}
   }
  };
  return <section className="school-panel workflow-panel"><h3>Review shared attendance</h3><p>Each mark is saved to the shared school database. Review the complete class before final submission.</p><button disabled={busy} onClick={prepare}>Review attendance</button>{review&&<><ul>{review.rows.map(r=><li key={r.id}>{students.find(s=>s.id===r.studentId)?.name} · {r.status}</li>)}</ul><button disabled={busy} onClick={submit}>Final Submit attendance</button></>}<p role="status">{message}</p></section>;

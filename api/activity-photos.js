@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const school = clean(general?.data?.schoolName || general?.data?.schoolNameMr || body.schoolName, 120);
     // Caption/template start with the school name; without one, fail clearly
     // instead of queueing/sending photos headed '-' or a made-up name.
-    if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी Settings मध्ये शाळेचे नाव भरा, मग फोटो पाठवा.' });
+    if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी सेटिंग्जमध्ये शाळेचे नाव भरा, मग फोटो पाठवा.' });
     const senders = senderEntries(general?.data?.whatsappSenders);
     const rows = await Promise.all(studentIds.map(id => store.get('students', id).catch(() => null)));
     const students = rows.filter(row => row && !row.deleted).map(row => ({ ...row.data, id: row.id, __classId: row.class_id }));
