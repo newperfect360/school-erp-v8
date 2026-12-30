@@ -12,6 +12,7 @@ const CERTIFICATES = [
   ["Sports Certificate", "क्रीडा प्रमाणपत्र"],
   ["Achievement Certificate", "यश प्रमाणपत्र"],
   ["General Register Extract", "जनरल रजिस्टर उतारा"],
+  ["Marksheet", "गुणपत्रक"],
 ];
 export default function Certificates(props) {
   const { t } = useLanguage();

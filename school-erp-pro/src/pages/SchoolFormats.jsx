@@ -6,7 +6,7 @@ import {schoolStorage} from '../backend/demoClient';
 import {academicSnapshot} from '../services/studentLifecycle';
 import { useLanguage } from "../design/language";
 import StudentLookup from "../components/StudentLookup";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readStored, localDate, commitStoredBatch } from "../storage";
 import {useSharedRecords} from '../backend/useSharedRecords';
 import {sharedOperationalEnabled} from '../backend/sharedReadCache';
@@ -41,6 +41,7 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   const [confirmExit,setConfirmExit]=useState(false);
   const [previewSource, setPreviewSource] = useState(null);
   const frame = useRef(null);
+  useEffect(() => { setType(initialType); setPreview(""); setIssued(null); setEditor(null); }, [initialType]);
   const template = templates.find(item => item.type === type) || defaultFormat(type);
   const official = template.layout === OFFICIAL_LAYOUT, leaving = official && type === "Leaving Certificate", schoolDoc = ["General Register Extract", "Attendance Certificate", "Admission Form", "Admission Application"].includes(type), idCards = type === "Student ID Card", css = official ? officialCss : schoolDoc ? schoolDocumentsCss : idCards ? idCardCss : template.css;
   const only = selected.length === 1 ? students.find(s => s.id === selected[0]) : null, known = leaving && only ? leavingValues(only) : {};

@@ -11,6 +11,7 @@ import {
   assignSeatNumbers, hallTicketWarnings, normalizeSubjects,
 } from "../services/hallTicket";
 import ExamReminders from "../components/ExamReminders";
+import ExamNameSelect from "../components/ExamNameSelect";
 import { useSharedRecords } from "../backend/useSharedRecords";
 import { renderHallTicket } from "../services/hallTicket";
 import { htmlToPdf } from "../services/htmlPdf";
@@ -166,10 +167,7 @@ export default function HallTickets({ settings = {} }) {
     />
     <section className="school-panel workflow-panel">
       <div className="form-grid">
-        <label>{t("Exam name", "परीक्षेचे नाव")}
-          <input aria-label="Exam name" value={setup.examName} placeholder={t("e.g. First Semester Exam", "उदा. प्रथम सत्र परीक्षा")}
-            onChange={e => patch({ examName: e.target.value })} />
-        </label>
+        <ExamNameSelect value={setup.examName} onChange={v => patch({ examName: v })} />
         <label>{t("Academic year", "शैक्षणिक वर्ष")}
           <input aria-label="Hall ticket academic year" value={setup.academicYear} placeholder="2026-27"
             onChange={e => patch({ academicYear: e.target.value })} />

@@ -180,7 +180,7 @@ export function renderHallTicket(student = {}, exam = {}, settings = {}, options
     || 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद\n(अल्पसंख्याक शैक्षणिक संस्था)';
   if (/अमानउल्ला/.test(trust) && !/अल्पसंख्याक/.test(trust)) trust += '\n(अल्पसंख्याक शैक्षणिक संस्था)';
   const school = settings.schoolName || settings.schoolNameEn || '';
-  const address = settings.address || settings.addressEn || '';
+  const address = String(settings.address || settings.addressEn || 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर').replace(/औरंगाबाद/g, 'छत्रपती संभाजीनगर').replace(/Aurangabad/gi, 'Chhatrapati Sambhajinagar');
   const udise = settings.udise || settings.udiseCode || settings.schoolCode || '';
   const logoSrc = schoolLogoFor(settings);
   const logo = safeImage(logoSrc, 'ht-logo', 'School logo');
@@ -348,8 +348,8 @@ html, body { margin: 0; padding: 0; }
 .ht-qr-box { width: 24mm; flex: none; text-align: center; font-size: 7.5pt; color: #33475f; }
 .ht-qr-box .ht-qr { width: 22mm; height: 22mm; }
 .ht-photo-col { width: 38mm; flex: none; display: flex; flex-direction: column; gap: 2mm; align-items: center; }
-.ht-photo-col .ht-photo { width: 30mm; height: 36mm; object-fit: cover; object-position: center top; }
-.ht-ticket-two .ht-photo-col .ht-photo { width: 27mm; height: 32mm; }
+.ht-photo-col .ht-photo { width: 28mm; height: 37mm; object-fit: cover; object-position: center 22%; display: block; }
+.ht-ticket-two .ht-photo-col .ht-photo { width: 26mm; height: 34mm; }
 .ht-ticket-two { padding: 3mm 4mm 2.5mm; }
 .ht-ticket-two .ht-logo { width: 18mm; height: 18mm; }
 .ht-ticket-two .ht-qr-box { width: 19mm; } .ht-ticket-two .ht-qr-box .ht-qr { width: 17mm; height: 17mm; }
@@ -357,11 +357,11 @@ html, body { margin: 0; padding: 0; }
 .ht-ticket-two .ht-student { margin-top: 2mm; } .ht-ticket-two .ht-fields { gap: 1mm; }
 .ht-ticket-two .ht-schedule { margin-top: 2mm; } .ht-ticket-two .ht-schedule th, .ht-ticket-two .ht-schedule td { padding: 0.7mm 1.5mm; font-size: 9pt; }
 .ht-ticket-two .ht-instructions { margin-top: 1.5mm; font-size: 7.5pt; line-height: 1.3; }
-.ht-ticket-two .ht-student-sign { min-height: 9mm; } .ht-ticket-two .ht-seat-no { font-size: 14pt; }
+.ht-ticket-two .ht-student-sign { min-height: 14mm; } .ht-ticket-two .ht-seat-no { font-size: 14pt; }
 .ht-sign-img { display:block; height:10mm; max-width:38mm; object-fit:contain; margin:0 auto; }
 .ht-sign-name { display:block; font-size:8.5pt; margin-top:0.5mm; }
 .ht-photo-empty span { font-size: 7.5pt; line-height: 1.5; }
-.ht-student-sign { width: 100%; border: 0.3mm solid #33475f; min-height: 12mm; display: flex; align-items: flex-end; justify-content: center; padding: 1mm; font-size: 7.5pt; color: #33475f; text-align: center; }
+.ht-student-sign { width: 100%; box-sizing: border-box; border: 0.3mm solid #33475f; min-height: 17mm; display: flex; align-items: flex-end; justify-content: center; padding: 1mm; font-size: 7.5pt; color: #33475f; text-align: center; }
 .ht-photo-col .ht-seat { width: 100%; }
 .ht-schedule th { background: #d9e2ef; text-align: center; }
 .ht-schedule td { text-align: center; background: rgba(255,255,255,.75); }

@@ -22,3 +22,8 @@ test("certificates centre lists certificate types",()=>{
  const c=read("school-erp-pro/src/pages/Certificates.jsx");
  for(const s of ["बोनाफाईड","शाळा सोडल्याचा दाखला","चारित्र्य प्रमाणपत्र","उपस्थिती प्रमाणपत्र"]) assert.match(c,new RegExp(s));
 });
+test("exam name dropdown with owner list and custom option",()=>{
+ const c=read("school-erp-pro/src/components/ExamNameSelect.jsx");
+ for(const n of ["प्रथम सत्र परीक्षा","द्वितीय सत्र परीक्षा","घटक चाचणी प्रथम","घटक चाचणी द्वितीय","सराव परीक्षा","इतर (नाव लिहा)"]) assert.match(c,new RegExp(n.replace(/[()]/g,"\\$&")));
+ for(const f of ["HallTickets","Results","EvaluationRegister"]) assert.match(read(`school-erp-pro/src/pages/${f}.jsx`),/ExamNameSelect/);
+});

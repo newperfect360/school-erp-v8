@@ -186,3 +186,9 @@ test('GR prints admission number, never PEN', () => {
   assert.equal(displayGrNo({ grNo: '22587859957', pen: '22587859957' }), '-');
   assert.equal(displayGrNo({ grNo: '998', pen: '123' }), '998');
 });
+test("photo fits portrait box and student signature box is tall", async () => {
+  const { hallTicketCss } = await import("../school-erp-pro/src/services/hallTicket.js");
+  assert.match(hallTicketCss, /\.ht-photo-col \.ht-photo \{ width: 28mm; height: 37mm; object-fit: cover; object-position: center 22%/);
+  assert.match(hallTicketCss, /\.ht-student-sign \{[^}]*min-height: 17mm/);
+  assert.match(hallTicketCss, /\.ht-ticket-two \.ht-student-sign \{ min-height: 14mm; \}/);
+});

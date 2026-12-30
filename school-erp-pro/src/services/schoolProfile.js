@@ -44,7 +44,7 @@ export function settingsFromProfile(settings = {}, profile = {}) {
   const fill = {
     udise: profile.udise, pinCode: basic.pinCode, email: basic.schoolEmail,
     contactNumber: basic.schoolMobile, principal: basic.headName,
-    medium: acad.medium, board: "औरंगाबाद",
+    medium: acad.medium, board: "छत्रपती संभाजीनगर",
     affiliationNo: "56.09.25", academicYear: profile.academicYear,
   };
   const out = { ...settings };

@@ -22,7 +22,7 @@ test('gbs-school defaults fill trust, note, school name and address when setting
     assert.equal(s.trust, 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद');
     assert.equal(s.trustNote, '(अल्पसंख्याक शैक्षणिक संस्था)');
     assert.equal(s.name, 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय');
-    assert.equal(s.address, 'नायगांव (भिकापूर), ता. जि. औरंगाबाद');
+    assert.equal(s.address, 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर');
     assert.equal(s.email, 'late.gbsschoolnaigaon03@gmail.com');
     assert.equal(s.udise, '27190113523');
   }
@@ -36,7 +36,7 @@ test('leaving certificate matches printed form header, signatures, note and carr
   const html = renderLeaving(student, {}, extras, { number: 'LC-20261230-TEST', draft: false });
   for (const text of [
     'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', '(अल्पसंख्याक शैक्षणिक संस्था)',
-    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. औरंगाबाद',
+    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
     'late.gbsschoolnaigaon03@gmail.com', '27190113523', 'शाळा सोडल्याचे प्रमाणपत्र',
     'दाखला देण्यात येतो की, वरील माहिती शाळेतील प्रवेश निर्गम प्रमाणे आहे.',
     'वर्गशिक्षक', 'लेखनिक', 'मुख्याध्यापक',
@@ -51,7 +51,7 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
   const html = renderBonafide(student, { tenantId: 'gbs-school' }, extras, { number: 'DOC-20261230-TEST', draft: false });
   for (const text of [
     'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', 'संचलित',
-    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. औरंगाबाद',
+    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
     'बोनाफाईड प्रमाणपत्र', 'प्रमाणित करण्यात येते की, कुमारी', 'ही विद्यार्थी', 'हजेरी क्र.',
     'जन्मतारीख', 'ही आहेत.', 'करीता सन', 'साठी बोनाफाईड प्रमाणपत्र देण्यात येत आहे.',
     'लिपीक', 'पडताळणीसाठी QR',

@@ -1,4 +1,5 @@
 import { useContext, useMemo, useRef, useState } from 'react';
+import ExamNameSelect from '../components/ExamNameSelect';
 import { CommunicationSession } from '../backend/CommunicationSession';
 import { useSharedRecords } from '../backend/useSharedRecords';
 import { schoolFirebase } from '../backend/firebaseClient';
@@ -24,7 +25,7 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
   const [saved, saveLocal, connection] = useSharedRecords('exams', 'erp_pro_evaluation_registers', { kind: 'evaluation_register' });
   const classes = [...new Set(students.map(s => s.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const [year, setYear] = useState(currentAcademicYear), [className, setClassName] = useState(() => classes.find(c => /^(9|९)/.test(c)) || '9'), [division, setDivision] = useState(''), [teacher, setTeacher] = useState(''), [phone, setPhone] = useState('');
-  const [paper, setPaper] = useState('mar'), [sem, setSem] = useState(0), [drafts, setDrafts] = useState({}), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [preview, setPreview] = useState('');
+  const [paper, setPaper] = useState('mar'), [sem, setSem] = useState(0), [examName, setExamName] = useState('प्रथम सत्र परीक्षा'), [drafts, setDrafts] = useState({}), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [preview, setPreview] = useState('');
   const frame = useRef(null), rules = registerRules(settings), dirty = Object.keys(drafts).length > 0;
   const divisions = [...new Set(students.filter(s => s.className === className).map(s => s.division).filter(Boolean))].sort();
   const rows = useMemo(() => {
@@ -66,13 +67,13 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
   const show = kind => {
     if (dirty) return notify('आधी गुण जतन करा.');
     if (!rows.length) return notify('या वर्गात विद्यार्थी नाहीत.');
-    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
+    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { examName, class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
     const body = { paper: () => paper === 'test' ? renderTest(list, sem, cls, rules) : renderPaper(paper, list, cls, rules), summary: () => renderSummary(list, cls, 'year', rules), cover: () => renderCover(list, cls, school, rules), all: () => renderRegister(list, cls, school, rules) }[kind]();
     setPreview(documentHtml(body, officialCss));
   };
   return <div className="core-page"><PageHeading eyebrow="ACADEMIC PROGRESS" title={`मूल्यमापन गुणनोंद वही — ${config.label}`} description="वर्गाचे सत्रनिहाय गुण एकदाच भरा. एकूण, सरासरी, क्रमांक आणि संकलित आढावा आपोआप तयार होतो." />
     <section className="school-panel workflow-panel"><div className="form-grid">
-      <label>शैक्षणिक वर्ष<select aria-label="Register year" value={year} onChange={e => guard(setYear)(e.target.value)}>{[...new Set([year, ...academicYears().map(y => y.id)])].map(y => <option key={y}>{y}</option>)}</select></label>
+      <ExamNameSelect value={examName} onChange={v => { setExamName(v); if (v.includes('द्वितीय')) setSem(1); else if (v.includes('प्रथम')) setSem(0); }} /><label>शैक्षणिक वर्ष<select aria-label="Register year" value={year} onChange={e => guard(setYear)(e.target.value)}>{[...new Set([year, ...academicYears().map(y => y.id)])].map(y => <option key={y}>{y}</option>)}</select></label>
       <label>इयत्ता<select aria-label="Register class" value={className} onChange={e => guard(v => { setClassName(v); setDivision(''); setPaper(configForClass(v).papers[0]?.id || 'mar'); })(e.target.value)}>{[...new Set(['8','9','10','11','12', className, ...classes])].map(c => <option key={c} value={c}>{c}{c==='8'?' (sample बाकी)':''}</option>)}</select></label>
       <label>तुकडी<select aria-label="Register division" value={division} onChange={e => guard(setDivision)(e.target.value)}><option value="">सर्व</option>{divisions.map(d => <option key={d}>{d}</option>)}</select></label>
       <label>विषय<select aria-label="Register subject" value={paper} onChange={e => guard(setPaper)(e.target.value)}>{paperOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}<option value="test">चाचणी परीक्षा</option></select></label>
