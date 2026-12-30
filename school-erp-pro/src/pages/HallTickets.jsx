@@ -11,6 +11,7 @@ import {
   assignSeatNumbers, hallTicketWarnings, normalizeSubjects,
 } from "../services/hallTicket";
 import ExamReminders from "../components/ExamReminders";
+import { renderExamLists, examListsCss } from "../services/examLists";
 
 // Exam hall tickets: enter the exam name + subject schedule once, pick
 // class/division, and tickets are generated automatically from the
@@ -80,14 +81,19 @@ export default function HallTickets({ settings = {} }) {
   const warnings = useMemo(() => hallTicketWarnings(members, setup.layout), [members, setup.layout]);
   const scheduled = useMemo(() => normalizeSubjects(setup.subjects), [setup.subjects]);
 
+  const [output, setOutput] = useState("tickets");
   const preview = useMemo(() => {
     if (!members.length || !validYear) return "";
     const schoolSettings = resolveSchoolSettings(settings);
+    if (output !== "tickets") {
+      const listExam = { name: exam.examName, academicYear: exam.academicYear, className, division, subjects: scheduled };
+      return documentHtml(sanitizeFormatHtml(renderExamLists(seated, listExam, schoolSettings, output)), examListsCss);
+    }
     return documentHtml(
       sanitizeFormatHtml(renderHallTicketSheet(members, exam, schoolSettings, { layout: setup.layout })),
       hallTicketCss,
     );
-  }, [members, exam, settings, setup.layout, validYear]);
+  }, [members, seated, exam, settings, setup.layout, validYear, output, className, division, scheduled]);
 
   const warningLabel = s => `${s.student_name_mr || s.name} · ${t("Class", "इयत्ता")} ${s.className}${s.division ? `/${s.division}` : ""}${s.rollNo ? ` · Roll ${s.rollNo}` : ""}`;
 
@@ -220,6 +226,10 @@ export default function HallTickets({ settings = {} }) {
         {setup.layout === "two" && <> {t("Cut each A4 page on the dashed line.", "प्रत्येक A4 पान ठिपक्यांच्या रेषेवर कापा.")}</>}
       </p>
 
+      <div className="import-actions" role="group" aria-label="Output type">
+        {[["tickets", t("Hall tickets", "हॉल तिकीटे")], ["attendance", t("Presenty lists (subject-wise)", "उपस्थिती याद्या (विषयनिहाय)")], ["marks", t("Marks lists (subject-wise)", "गुण याद्या (विषयनिहाय)")]].map(([key, label]) =>
+          <button key={key} type="button" className={`school-button${output === key ? "" : " secondary"}`} onClick={() => setOutput(key)}>{label}</button>)}
+      </div>
       <div className="import-actions">
         <button className="school-button" disabled={!preview} onClick={print}>
           {t("Print / Save as PDF", "छापा / PDF जतन करा")} ({warnings.total})
