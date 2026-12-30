@@ -14,6 +14,9 @@ import {
   normalizeAcademicYear, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
 } from '../../../shared/activityPhotos.js';
 import './Activities.css';
+import StudentTickPicker from '../components/StudentTickPicker';
+import { lifecycleActive } from '../services/studentLifecycle';
+import { listText, printList } from '../services/games';
 
 // Daily program/activity photos. Flow: fill title/date/caption, choose the
 // parent audience (whole school or classes 8-12), then upload JPG photos —
@@ -31,6 +34,9 @@ export default function Activities({ settings = {} }) {
   const [activities, saveActivities, activitiesConnection] = useSharedRecords('settings', 'erp_pro_activities', { kind: 'activity' });
   const [photos, savePhotos] = useSharedRecords('settings', 'erp_pro_activity_photos', { kind: 'activity_photo' });
   const [folders, saveFolders] = useSharedRecords('settings', 'erp_pro_activity_folders', { kind: 'activity_folder' });
+  const [cultural, saveCultural] = useSharedRecords('settings', 'erp_pro_cultural_programmes', { kind: 'cultural_programme' });
+  const [prog, setProg] = useState({ name: '', date: localDate() });
+  const [progSelected, setProgSelected] = useState([]);
   const [form, setForm] = useState({ title: '', date: localDate(), description: '' });
   const [mode, setMode] = useState('store');
   const currentYear = normalizeAcademicYear(settings.academicYear) || academicYearForDate();
@@ -340,6 +346,17 @@ export default function Activities({ settings = {} }) {
         : whatsapp.local ? t('Demo/local mode: photos are saved here only; nothing is sent.', 'Demo/local mode: फोटो येथेच जतन होतील; काहीही पाठवले जाणार नाही.')
         : whatsapp.ready ? t('WhatsApp keys are set, but the approved activity-photo template (image header) is not configured yet. Uploaded photos will stay queued — not sent — until it is approved and set.', 'WhatsApp माहिती भरलेली आहे, पण फोटोसाठीचा मंजूर template (image header) अजून सेट नाही. तो मंजूर होईपर्यंत फोटो रांगेत राहतील — पाठवले जाणार नाहीत.')
         : t('WhatsApp API keys are not on the server yet. Uploaded photos will stay queued — not sent — until WhatsApp is set up; then use Retry.', 'WhatsApp API ची माहिती server वर भरलेली नाही. तोपर्यंत फोटो रांगेत राहतील — पाठवले जाणार नाहीत. सेट झाल्यावर पुन्हा प्रयत्न करा.')}</p>
+    </section>
+
+    <section className="school-panel workflow-panel">
+      <h2>सांस्कृतिक कार्यक्रम — सहभागी विद्यार्थी (tick करा)</h2>
+      <div className="form-grid">
+        <label>कार्यक्रमाचे नाव<input aria-label="सांस्कृतिक कार्यक्रम नाव" value={prog.name} placeholder="उदा. स्नेहसंमेलन, १५ ऑगस्ट" onChange={e => setProg({ ...prog, name: e.target.value })} /></label>
+        <label>दिनांक<input aria-label="सांस्कृतिक कार्यक्रम दिनांक" type="date" value={prog.date} onChange={e => setProg({ ...prog, date: e.target.value || localDate() })} /></label>
+      </div>
+      <StudentTickPicker students={students.filter(lifecycleActive)} selected={progSelected} onChange={setProgSelected} label="वर्गवाईज सहभागी विद्यार्थी निवडा (हजेरी क्रमांकानुसार tick करा)" />
+      <button className="school-button" onClick={async () => { if (!prog.name.trim()) return notify('कार्यक्रमाचे नाव लिहा.'); if (!progSelected.length) return notify('विद्यार्थी tick करा.'); if (await saveCultural([...cultural, { id: crypto.randomUUID(), name: prog.name.trim(), date: prog.date, studentIds: progSelected, createdAt: new Date().toISOString() }])) { notify('सहभागी यादी जतन झाली.'); setProg({ name: '', date: localDate() }); setProgSelected([]); } }}>सहभागी यादी जतन करा ({progSelected.length})</button>
+      {cultural.length > 0 && <div>{[...cultural].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(c => { const rows = (c.studentIds||[]).map(id => students.find(s=>s.id===id)).filter(Boolean); return <article key={c.id} className="school-panel"><h3>{c.name} — {c.date} ({rows.length} विद्यार्थी)</h3><p>{rows.map(s=>s.nameMr||s.name).join(', ')}</p><button onClick={() => printList(`सांस्कृतिक कार्यक्रम — ${c.name}`, rows)}>यादी प्रिंट करा</button> <a href={`https://wa.me/?text=${encodeURIComponent(listText(`सांस्कृतिक कार्यक्रम — ${c.name}`, rows))}`} target="_blank" rel="noreferrer"><button type="button">यादी WhatsApp वर पाठवा</button></a> <button onClick={async () => { if (window.confirm('ही यादी काढायची?')) await saveCultural(cultural.filter(x=>x.id!==c.id)); }}>काढा</button></article>; })}</div>}
     </section>
 
     {admin ? <section className="school-panel workflow-panel">
