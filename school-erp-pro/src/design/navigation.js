@@ -7,7 +7,6 @@ export const navigationGroups = [
     ["Students", "Students", "विद्यार्थी", "users"], ["Teachers", "Teachers", "शिक्षक", "cap"],
     ["Attendance", "Attendance", "उपस्थिती", "calendar"], ["Homework", "Homework", "गृहपाठ", "book"],
     ["Classwork", "Classwork", "वर्गपाठ", "file"], ["Results", "Exams & results", "परीक्षा व निकाल", "chart", "निकाल"],
-    ["HallTickets", "Hall tickets", "हॉल तिकीट", "file"],
     ["Timetable", "Timetable", "वेळापत्रक", "clock"],
   ] },
   { en: "Student life", mr: "विद्यार्थी उपक्रम", items: [

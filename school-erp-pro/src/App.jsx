@@ -25,7 +25,7 @@ import Classwork from "./pages/Classwork";
 import SchoolFormats from "./pages/SchoolFormats";
 import Certificates from "./pages/Certificates";
 import IDCard from "./pages/IDCard";
-import Results from "./pages/Results";
+import Results from "./pages/ExamResultsSection";
 import GeneralRegister from "./pages/GeneralRegister";
 import Scholarships from "./pages/Scholarships";
 import Communications from "./pages/Communications";
