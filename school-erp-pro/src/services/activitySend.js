@@ -1,6 +1,6 @@
 import { cloudEnabled, schoolFirebase } from '../backend/firebaseClient';
 import { sharedOperationalEnabled } from '../backend/sharedReadCache';
-import { statusCounts } from '../../../shared/activityPhotos.js';
+import { mergeMessageResult, statusCounts } from '../../../shared/activityPhotos.js';
 
 // Sending happens on the school server (/api/activity-photos). This file
 // never sees the WhatsApp key. Uploading activity photos calls
@@ -38,8 +38,6 @@ export async function activityWhatsAppStatus() {
 // server-sorted staff list. A number that is both parent and staff is sent
 // once (server log id); results are deduped here by message key so the
 // counts shown are unique photo-messages, matching the preview.
-const stateRank = { sent: 5, queued: 4, failed: 3, unconfirmed: 3, sending: 2, skipped: 1, already: 0 };
-
 export async function sendActivityPhotos({ activityId, photoCount, studentIds, staffCount = 0, schoolName, onProgress = () => {} }) {
   const size = Math.max(1, Math.min(25, Math.floor(40 / Math.max(1, photoCount))));
   const calls = [];
@@ -51,7 +49,7 @@ export async function sendActivityPhotos({ activityId, photoCount, studentIds, s
   let staffCovered = Math.ceil(staffCount / size) * size;
   let total = studentIds.length + staffCount;
   const byMessage = new Map();
-  let mode = 'queued', queueReason = '', done = 0, staffMissingNames = [], staffMissingCount = 0;
+  let mode = 'queued', queueReason = '', done = 0, staffMissingNames = [], staffMissingCount = 0, firstError = null;
   const counts = () => statusCounts([...byMessage.values()]);
   for (let index = 0; index < calls.length; index++) {
     const call = calls[index];
@@ -67,16 +65,21 @@ export async function sendActivityPhotos({ activityId, photoCount, studentIds, s
       }
       for (const row of result.results || []) {
         const key = row.messageKey ? `${row.photoId}:${row.messageKey}` : `skipped:${row.studentId || row.staffId}`;
-        const old = byMessage.get(key);
-        if (!old || (stateRank[row.state] ?? 0) > (stateRank[old.state] ?? 0)) byMessage.set(key, row);
+        // 'already' never upgrades an unconfirmed message to sent.
+        mergeMessageResult(byMessage, key, row);
       }
     } catch (error) {
-      // Safe to retry: the server skips messages already accepted/queued.
-      error.counts = counts(); error.mode = mode; error.queueReason = queueReason;
-      throw error;
+      // Per-batch isolation: one failed batch does not stop the remaining
+      // parent/staff batches. The first error is reported at the end with
+      // the counts earned; retry is safe (server skips accepted/queued).
+      firstError ||= error;
     }
     done += call.units;
     onProgress({ done, total, counts: counts(), mode, queueReason });
+  }
+  if (firstError) {
+    firstError.counts = counts(); firstError.mode = mode; firstError.queueReason = queueReason;
+    throw firstError;
   }
   return { counts: counts(), mode, queueReason, staffMissingNames, staffMissingCount };
 }
@@ -87,5 +90,6 @@ export const activitySummary = (counts, mode) => [
   counts.queued && `${counts.queued} रांगेत आहेत (WhatsApp सेट झाल्यावर पुन्हा प्रयत्न करा)`,
   counts.failed && `${counts.failed} अयशस्वी`,
   counts.unconfirmed && `${counts.unconfirmed} पोहोचल्याची खात्री नाही`,
+  counts.sending && `${counts.sending} पाठवत आहे`,
   counts.skipped && `${counts.skipped} वगळले (वैध क्रमांक नाही)`,
 ].filter(Boolean).join(' · ') || (mode === 'queued' ? 'संदेश रांगेत आहेत.' : 'संदेश नाहीत.');

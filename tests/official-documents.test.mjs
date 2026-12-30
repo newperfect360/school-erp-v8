@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderLeaving, renderBonafide, schoolForForms, verificationText, officialCss } from '../school-erp-pro/src/services/officialForms.js';
+import { renderLeaving, renderBonafide, schoolForForms, verificationText, officialCss, leavingValues, fieldLabels } from '../school-erp-pro/src/services/officialForms.js';
 
 const student = {
   name: 'Test Student', student_name_mr: 'चाचणी विद्यार्थी', gender: 'Female',
@@ -62,16 +62,57 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
 test('QR verification text carries school, document, student, class, GR/PEN, date and serial', () => {
   const s = schoolForForms({});
   const tc = verificationText(s, 'शाळा सोडल्याचे प्रमाणपत्र', student, { name: 'चाचणी वडील विद्यार्थी', issueDate: extras.issue_date, serial: extras.serial_number, number: 'LC-1' });
+  // Short payload: no long school name (printed on the certificate itself).
   assert.deepEqual(tc.split('\n'), [
-    'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय',
     'शाळा सोडल्याचे प्रमाणपत्र',
     'विद्यार्थी: चाचणी वडील विद्यार्थी',
-    'इयत्ता/तुकडी: 9 / A',
-    'GR/PEN: 1135 / 2719010096',
-    'दिनांक: 30/12/2026',
-    'क्रमांक: 1006 · LC-1',
+    'इयत्ता: 9/A · GR/PEN: 1135/2719010096',
+    'दिनांक: 30/12/2026 · अनु.क्र.: 1006 · क्र.: LC-1',
   ]);
   const bona = verificationText(s, 'बोनाफाईड प्रमाणपत्र', student, { issueDate: extras.issue_date, number: 'DOC-1' });
-  assert.ok(bona.includes('बोनाफाईड प्रमाणपत्र') && bona.includes('विद्यार्थी: चाचणी विद्यार्थी') && bona.includes('क्रमांक: DOC-1'));
-  assert.match(officialCss, /\.sf-qr img\{width:20mm;height:20mm/);
+  assert.ok(bona.includes('बोनाफाईड प्रमाणपत्र') && bona.includes('विद्यार्थी: चाचणी विद्यार्थी') && bona.includes('क्र.: DOC-1'));
+  assert.match(officialCss, /\.sf-qr img\{width:17mm;height:17mm/);
+});
+
+test('leaving name splits surname-first Marathi; 2/4-word names fall back to English', () => {
+  const three = leavingValues({ student_name_mr: 'पवार आरव दिलीप', father_name_mr: 'पवार दिलीप' });
+  assert.deepEqual([three.first_name, three.father_name, three.surname], ['आरव', 'दिलीप', 'पवार']);
+  // Father stored first-first also yields just his own name.
+  assert.equal(leavingValues({ student_name_mr: 'पवार आरव दिलीप', father_name_mr: 'दिलीप पवार' }).father_name, 'दिलीप');
+  for (const mr of ['पवार आरव', 'पवार आरव दिलीप रावसाहेब']) {
+    const v = leavingValues({ student_name_mr: mr, firstName: 'Aarav', middleName: 'Dilip', lastName: 'Pawar' });
+    assert.deepEqual([v.first_name, v.father_name, v.surname], ['Aarav', 'Dilip', 'Pawar'], mr);
+  }
+  // No English parts: best-effort Marathi split, never blank.
+  const two = leavingValues({ student_name_mr: 'पवार आरव' });
+  assert.deepEqual([two.first_name, two.surname], ['आरव', 'पवार']);
+});
+
+test('last_class is fuller: class in words and digits, since when', () => {
+  assert.equal(leavingValues({ className: '9', academicYear: '2026-27' }).last_class, 'नववी (९वी) जून २०२६ पासून');
+  assert.equal(
+    leavingValues({ className: '11', admissionClass: '11', admissionDate: '2026-07-01', academicYear: '2026-27' }).last_class,
+    'अकरावी (११वी) जुलै २०२६ पासून');
+  assert.equal(leavingValues({ className: '10' }).last_class, 'दहावी (१०वी)');
+});
+
+test('every format field has a Marathi label; संचलित follows the trust line', () => {
+  // All keys used by templates.js formatFields (not imported: it uses
+  // extensionless imports that node cannot resolve).
+  const formatFieldKeys = ['reason','for_year','copy_type','serial_number','first_name','father_name','surname','mother_name','nationality','mother_tongue','religion','caste','subcaste','birth_place','birth_taluka','birth_district','birth_state','birth_country','previous_school','admission_date','admission_class','progress','conduct','leaving_date','last_class','remarks','print_aadhaar','study_period','exam','trip_name','destination','trip_date','content','teacher','emergency_contact','medical_note','sport','competition','level','achievement','scholarship','eligibility','documents','deadline','father_occupation','annual_income','bank_account','previous_class','previous_tc','relation','stream','working_days','present_days','remark','meeting_date','discussion','followup_date','month','subject','due_date','title'];
+  for (const key of formatFieldKeys) assert.ok(fieldLabels[key], `missing Marathi label: ${key}`);
+  for (const key of ['issue_date', 'academic_year', 'progress', 'conduct', 'last_class', 'reason']) assert.ok(fieldLabels[key], key);
+  const html = renderBonafide(student, { tenantId: 'gbs-school' }, extras, { draft: false });
+  const trustAt = html.indexOf('मंडळ, औरंगाबाद संचलित'), noteAt = html.indexOf('(अल्पसंख्याक शैक्षणिक संस्था)');
+  assert.ok(trustAt >= 0 && noteAt > trustAt, 'trust + संचलित, then minority note');
+  assert.ok(!html.includes('(अल्पसंख्याक शैक्षणिक संस्था) संचलित'));
+});
+
+test('TC is compacted to one A4 and bulk documents break per section', () => {
+  assert.match(officialCss, /@page tc\{size:A4 portrait;margin:8mm 12mm\}/);
+  assert.match(officialCss, /\.sf-tc\{page:tc;width:186mm;font-size:10\.8pt/);
+  assert.match(officialCss, /\.sf-sign\{[^}]*margin-top:8mm/);
+  assert.match(officialCss, /\.document\{break-after:page/);
+  assert.match(officialCss, /\.document:last-child\{break-after:auto/);
+  assert.match(officialCss, /\.document \.sf-tc,\.document \.sf-bona\{break-after:auto/);
 });

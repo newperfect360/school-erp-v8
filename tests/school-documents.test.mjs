@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   renderGeneralRegister, renderAttendanceCertificate, renderAdmissionForm,
   renderAdmissionApplication, schoolDocumentsCss, generalRegisterHeaders,
-  attendancePercentage,
+  attendancePercentage, attendanceSummary,
 } from '../school-erp-pro/src/services/schoolDocuments.js';
 
 const settings = {
@@ -24,7 +24,7 @@ const student = {
   previousSchool: 'जिल्हा परिषद शाळा, नायगाव', previousClass: '8',
   admissionDate: '2026-06-16', admissionClass: '9', academicYear: '2026-27', category: 'खुला प्रवर्ग',
 };
-const allowedTags = new Set('div p span b table tr td th img h1 h2 small br'.split(' '));
+const allowedTags = new Set('div p span b table thead tbody tr td th img h1 h2 small br'.split(' '));
 const tagsOf = html => [...html.matchAll(/<\/?([a-z][a-z0-9]*)/gi)].map(m => m[1].toLowerCase());
 
 test('general register has exactly the 21 printed columns', () => {
@@ -108,4 +108,59 @@ test('output is sanitize-safe and escapes student data', () => {
   }
   assert.match(schoolDocumentsCss, /@page sd-a4\{size:A4 portrait/);
   assert.ok(!/[<>]|url\s*\(|@import/i.test(schoolDocumentsCss), 'CSS passes safeCss');
+});
+
+test('general register header rows live in thead and repeat; dates do not wrap', () => {
+  const html = renderGeneralRegister([student], settings, { issue_date: '2026-06-20' });
+  const thead = html.match(/<thead>([\s\S]*?)<\/thead>/)?.[1] || '';
+  assert.equal((thead.match(/<th class="sd-v">/g) || []).length, 21, 'vertical headers in thead');
+  assert.equal((thead.match(/<th class="sd-num">/g) || []).length, 21, 'number row in thead');
+  assert.match(html, /<tbody><tr>/);
+  assert.ok((html.match(/class="sd-nowrap"/g) || []).length >= 3, 'admission/DOB/leaving dates nowrap');
+  assert.match(schoolDocumentsCss, /\.sd-gr thead\{display:table-header-group\}/);
+  assert.ok(!schoolDocumentsCss.includes('sd-head-row'), 'no tr-as-header-group hack');
+  assert.match(schoolDocumentsCss, /\.sd-gr td\{height:5mm\}/);
+  assert.match(schoolDocumentsCss, /\.sd-stamp\{[^}]*flex:none;margin:0 4mm/);
+});
+
+test('attendance summary: Jun-May year only, Late counts present, percentage capped', () => {
+  const att = {
+    '2026-05-31': { s1: 'Present' },  // previous year May: excluded
+    '2026-06-01': { s1: 'Present' },
+    '2026-06-02': { s1: 'Late' },
+    '2026-06-03': { s1: 'Absent' },
+    '2027-05-31': { s1: 'उशिरा' },
+    '2027-06-01': { s1: 'Present' },  // next year June: excluded
+    '2026-06-04': { other: 'Present' },
+  };
+  assert.deepEqual(attendanceSummary(att, 's1', '2026-27'), { workingDays: 4, presentDays: 3 });
+  assert.equal(attendancePercentage(100, 120), '100%');
+  assert.equal(attendancePercentage(3, 3), '100%');
+});
+
+test('admission application: blank exam rows have no name, thead, aligned subjects', () => {
+  const html = renderAdmissionApplication({ ...student, className: '11' }, settings, {
+    previous_exams: [{ exam: 'SSC', year: '2025-26', subject: 'सर्व', marks: '450', percentage: '90%', grade: 'A' }],
+    issue_date: '2026-06-16',
+  });
+  assert.match(html, /<thead><tr><th>अ\.क्र\.<\/th>/);
+  assert.equal((html.match(/पवार आरव दिलीप/g) || []).length >= 1, true);
+  const examBody = html.split('<tbody>')[1] || '';
+  assert.equal((examBody.match(/पवार आरव दिलीप/g) || []).length, 1, 'name only on the filled exam row');
+  assert.match(html, /class="sd-subject-row"/);
+  assert.match(schoolDocumentsCss, /\.sd-subject-row\{display:grid;[^}]*align-items:start/);
+  assert.match(schoolDocumentsCss, /\.sd-app\{font-size:9\.5pt/);
+  assert.match(schoolDocumentsCss, /\.sd-doc tr\{break-inside:avoid/);
+});
+
+test('fields shrink instead of overlapping; bulk sections break; संचलित order', () => {
+  assert.match(schoolDocumentsCss, /\.sd-f\{[^}]*flex:1 1 0;min-width:0\}/);
+  assert.match(schoolDocumentsCss, /\.sd-f \.sd-fill\{min-width:0\}/);
+  assert.ok(!/\.sd-f\{[^}]*min-width:32mm/.test(schoolDocumentsCss));
+  assert.match(schoolDocumentsCss, /\.document\{break-after:page/);
+  assert.match(schoolDocumentsCss, /\.document \.sd-doc\{break-after:auto/);
+  const html = renderAdmissionForm(student, settings, { issue_date: '2026-06-16' });
+  const trustAt = html.indexOf('मंडळ संचलित'), noteAt = html.indexOf('(अल्पसंख्याक शैक्षणिक संस्था)');
+  assert.ok(trustAt >= 0 && noteAt > trustAt, 'trust + संचलित before minority note');
+  assert.ok(!html.includes('(अल्पसंख्याक शैक्षणिक संस्था) संचलित'));
 });

@@ -116,11 +116,14 @@ function field(label, value, valueClass = '') {
 }
 
 export function renderIdCard(student = {}, settings = {}) {
-  const trustLine = settings.trustLine || DEFAULTS.trustLine;
-  const schoolLine = settings.idCardSchoolLine || DEFAULTS.schoolLine;
-  const schoolSubLine = settings.idCardSchoolSubLine || DEFAULTS.schoolSubLine;
-  const footerLine1 = settings.idCardFooterLine1 || DEFAULTS.footerLine1;
-  const footerLine2 = settings.idCardFooterLine2 || DEFAULTS.footerLine2;
+  // The printed GBS identity is only a fallback for the gbs-school tenant;
+  // other schools print their own settings, never another school's name.
+  const gbs = !settings.tenantId || settings.tenantId === 'gbs-school';
+  const trustLine = settings.trustLine || String(settings.sansthaName || '').split('\n')[0].trim() || (gbs ? DEFAULTS.trustLine : '');
+  const schoolLine = settings.idCardSchoolLine || (gbs ? DEFAULTS.schoolLine : settings.schoolName || '');
+  const schoolSubLine = settings.idCardSchoolSubLine || (gbs ? DEFAULTS.schoolSubLine : '');
+  const footerLine1 = settings.idCardFooterLine1 || (gbs ? DEFAULTS.footerLine1 : settings.address || '');
+  const footerLine2 = settings.idCardFooterLine2 || (gbs ? DEFAULTS.footerLine2 : '');
 
   const name = String(student.name || '').trim();
   const classRoman = romanClass(student.className);
@@ -132,12 +135,10 @@ export function renderIdCard(student = {}, settings = {}) {
   const year = settings.academicYear || student.academicYear || '';
 
   const qrText = [
-    `${schoolLine} ${schoolSubLine}`,
-    `Name: ${name}`,
-    `Class: ${classText}`,
-    grNo ? `GR No: ${grNo}` : '',
-    student.pen && String(student.pen) !== String(grNo) ? `PEN: ${student.pen}` : '',
-    year ? `Academic Year: ${year}` : '',
+    name,
+    [classText && `Class ${classText}`, grNo && `GR ${grNo}`,
+     student.pen && String(student.pen) !== String(grNo) && `PEN ${student.pen}`,
+     year && `Valid ${year}`].filter(Boolean).join(' · '),
   ].filter(Boolean).join('\n');
   const qr = safeImage(qrImage(qrText), 'idc-qr', 'Student QR code');
 
@@ -148,9 +149,9 @@ export function renderIdCard(student = {}, settings = {}) {
 
   return `<div class="idc-card">
   <div class="idc-header">
-    <p class="idc-trust">${escapeHtml(trustLine)}</p>
-    <p class="idc-school-pill"><b>${escapeHtml(schoolLine)}</b></p>
-    <p class="idc-school-sub"><b>${escapeHtml(schoolSubLine)}</b></p>
+    ${trustLine ? `<p class="idc-trust">${escapeHtml(trustLine)}</p>` : ''}
+    ${schoolLine ? `<p class="idc-school-pill"><b>${escapeHtml(schoolLine)}</b></p>` : ''}
+    ${schoolSubLine ? `<p class="idc-school-sub"><b>${escapeHtml(schoolSubLine)}</b></p>` : ''}
   </div>
   <div class="idc-body">
     <div class="idc-ribbon idc-ribbon-left"></div>
@@ -174,8 +175,8 @@ export function renderIdCard(student = {}, settings = {}) {
     </div>
   </div>
   <div class="idc-footer">
-    <p><b>${escapeHtml(footerLine1)}</b></p>
-    <p>${escapeHtml(footerLine2)}</p>
+    ${footerLine1 ? `<p><b>${escapeHtml(footerLine1)}</b></p>` : ''}
+    ${footerLine2 ? `<p>${escapeHtml(footerLine2)}</p>` : ''}
   </div>
 </div>`;
 }
@@ -195,42 +196,43 @@ export const idCardCss = `
    spill a blank page. Print at Actual size / 100%. */
 @page { size: A4 portrait; margin: 23mm 24.5mm; }
 html, body { margin: 0; padding: 0; }
-.document { margin: 0; padding: 0; }
+.document { margin: 0; padding: 0; break-after: page; page-break-after: always; }
+.document:last-child { break-after: auto; page-break-after: auto; }
 .idc-page { box-sizing: border-box; width: 160mm; height: 250mm; margin: 0 auto 8mm; display: grid; grid-template-columns: repeat(3, 50mm); grid-template-rows: repeat(3, 80mm); gap: 5mm; justify-content: center; align-content: start; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }
 .idc-page:last-child { page-break-after: auto; break-after: auto; }
 .idc-card, .idc-card * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .idc-card { width: 50mm; height: 80mm; min-width: 50mm; max-width: 50mm; min-height: 80mm; max-height: 80mm; flex: none; display: flex; flex-direction: column; overflow: hidden; border: 0.3mm solid #1b4fa0; border-radius: 2mm; outline: 0.2mm dashed #b9c4d6; outline-offset: 1.2mm; background: #fff8ec; font-family: Arial, Helvetica, sans-serif; color: #111; }
-.idc-header { background: linear-gradient(180deg, #2456c8, #1b4fa0); text-align: center; padding: 1.6mm 2mm 1.8mm; }
-.idc-trust { color: #fff; font-size: 5.4pt; line-height: 1.25; }
-.idc-school-pill { background: #f6d9dc; border-radius: 999px; margin: 1.2mm 0 1mm; padding: 0.9mm 1mm; }
-.idc-school-pill b { color: #1b4fa0; font-size: 9.6pt; letter-spacing: -0.2pt; white-space: nowrap; }
-.idc-school-sub b { color: #fff; font-size: 9pt; letter-spacing: 0.2pt; white-space: nowrap; }
-.idc-body { position: relative; flex: 1; display: flex; flex-direction: column; padding: 2mm 3mm 1.6mm; background: linear-gradient(160deg, #fff8ec 0%, #fdecec 100%); overflow: hidden; }
+.idc-header { background: linear-gradient(180deg, #2456c8, #1b4fa0); text-align: center; padding: 1.2mm 2mm 1.4mm; flex: none; }
+.idc-trust { color: #fff; font-size: 4.9pt; line-height: 1.2; }
+.idc-school-pill { background: #f6d9dc; border-radius: 999px; margin: 0.8mm 0 0.6mm; padding: 0.7mm 1.5mm; }
+.idc-school-pill b { color: #1b4fa0; font-size: 7.4pt; line-height: 1.15; letter-spacing: -0.1pt; overflow-wrap: anywhere; }
+.idc-school-sub b { color: #fff; font-size: 7.4pt; line-height: 1.15; letter-spacing: 0.1pt; overflow-wrap: anywhere; }
+.idc-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1.2mm 3mm 0.8mm; background: linear-gradient(160deg, #fff8ec 0%, #fdecec 100%); overflow: hidden; }
 .idc-ribbon { position: absolute; width: 22mm; height: 4.5mm; border-radius: 999px; background: linear-gradient(90deg, #7b5ea7, #e58bb1); opacity: 0.75; }
 .idc-ribbon-left { left: -9mm; top: 7mm; transform: rotate(-14deg); }
 .idc-ribbon-right { right: -10mm; top: 24mm; transform: rotate(-14deg); }
 .idc-top-row { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5mm; }
-.idc-gr { width: 11mm; padding-top: 9mm; text-align: center; }
+.idc-gr { width: 11mm; padding-top: 6mm; text-align: center; }
 .idc-gr-label { display: block; background: #2456c8; color: #fff; font-size: 6.5pt; font-weight: bold; border-radius: 1.2mm; padding: 0.7mm 0; }
 .idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; word-break: break-all; }
-.idc-photo { width: 17mm; height: 22mm; object-fit: cover; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
+.idc-photo { width: 13mm; height: 16mm; object-fit: cover; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
 .idc-photo-empty { display: flex; align-items: center; justify-content: center; color: #888; font-size: 7pt; font-weight: bold; letter-spacing: 0.5pt; }
-.idc-emblem { width: 13.5mm; height: 13.5mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
+.idc-emblem { width: 11mm; height: 11mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
 .idc-emblem-empty { visibility: hidden; }
-.idc-fields { position: relative; margin-top: 2.2mm; display: flex; flex-direction: column; gap: 1.15mm; }
+.idc-fields { position: relative; margin-top: 1.4mm; display: flex; flex-direction: column; gap: 0.6mm; }
 .idc-field { display: flex; align-items: baseline; gap: 1.5mm; }
-.idc-label { width: 15.5mm; flex: none; font-size: 7.3pt; font-weight: bold; letter-spacing: 0.2pt; }
-.idc-value { flex: 1; font-size: 7.3pt; font-weight: bold; line-height: 1.2; overflow: hidden; }
-.idc-name { color: #d32f2f; font-size: 8.2pt; }
-.idc-address { font-size: 6.8pt; max-height: 6mm; }
+.idc-label { width: 14mm; flex: none; font-size: 6.8pt; font-weight: bold; letter-spacing: 0.2pt; }
+.idc-value { flex: 1; min-width: 0; font-size: 6.8pt; font-weight: bold; line-height: 1.12; overflow: hidden; overflow-wrap: anywhere; }
+.idc-name { color: #d32f2f; font-size: 7.4pt; }
+.idc-address { font-size: 6.4pt; line-height: 1.15; max-height: 5.2mm; }
 .idc-bottom-row { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; }
 .idc-sign { display: flex; flex-direction: column; }
-.idc-sign-space { display: block; height: 5mm; }
-.idc-sign-text { color: #1b4fa0; font-size: 7pt; font-weight: bold; }
+.idc-sign-space { display: block; height: 2.6mm; }
+.idc-sign-text { color: #1b4fa0; font-size: 6.6pt; font-weight: bold; line-height: 1.15; }
 .idc-year { color: #555; font-size: 6pt; margin-top: 0.4mm; }
-.idc-qr { width: 11mm; height: 11mm; flex: none; background: #fff; }
-.idc-footer { background: linear-gradient(180deg, #2456c8, #1b4fa0); color: #fff; text-align: center; padding: 1.4mm 2mm 1.6mm; }
-.idc-footer p { font-size: 7.6pt; line-height: 1.3; }
+.idc-qr { width: 9mm; height: 9mm; flex: none; background: #fff; }
+.idc-footer { background: linear-gradient(180deg, #2456c8, #1b4fa0); color: #fff; text-align: center; padding: 1mm 2mm 1.2mm; flex: none; }
+.idc-footer p { font-size: 7pt; line-height: 1.2; overflow-wrap: anywhere; }
 @media print {
   html, body { margin: 0; padding: 0; }
   .idc-page { margin: 0 auto; }

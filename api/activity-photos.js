@@ -1,6 +1,6 @@
 import { activityConfigured, clean, configured, selectSender, sendActivityPhoto, senderEntries, settings } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
-import { MAX_ACTIVITY_PHOTOS, activityCaption, activityTemplateValues, normalizeAudience, selectRecipients, selectStaffRecipients, statusCounts, validateActivityInput } from '../shared/activityPhotos.js';
+import { MAX_ACTIVITY_PHOTOS, SENDING_LEASE_MS, UNCONFIRMED_RETRY_MS, activityCaption, activityTemplateValues, logRetryDecision, normalizeAudience, selectRecipients, selectStaffRecipients, statusCounts, validateActivityInput } from '../shared/activityPhotos.js';
 import { createHash } from 'node:crypto';
 
 // Activity photos to parents AND staff. The browser saves the activity + JPG
@@ -71,6 +71,9 @@ export default async function handler(req, res) {
 
     const general = await store.get('settings', 'general').catch(() => null);
     const school = clean(general?.data?.schoolName || general?.data?.schoolNameMr || body.schoolName, 120);
+    // Caption/template start with the school name; without one, fail clearly
+    // instead of queueing/sending photos headed '-' or a made-up name.
+    if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी Settings मध्ये शाळेचे नाव भरा, मग फोटो पाठवा.' });
     const senders = senderEntries(general?.data?.whatsappSenders);
     const rows = await Promise.all(studentIds.map(id => store.get('students', id).catch(() => null)));
     const students = rows.filter(row => row && !row.deleted).map(row => ({ ...row.data, id: row.id, __classId: row.class_id }));
@@ -132,51 +135,79 @@ export default async function handler(req, res) {
         ...(isStaff ? { staffId: recipient.staffId } : { studentId: recipient.studentId }),
         photoId: photo.id, messageKey, mobile: '••••' + recipient.mobile.slice(-4),
       };
-      const id = `activity_${body.activityId}_${photo.id}_${messageKey}`;
-      // Staff have no class: the default/rotating sender is used. Caption and
-      // template still start with the school name for staff too.
-      const senderChoice = { className: recipient.className, division: recipient.division, senders };
-      const senderLabel = activityReady ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
-      const values = activityTemplateValues({ schoolName: school, senderLabel, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length });
-      const data = {
-        kind: 'activity', type: 'Activity', activityId: body.activityId, photoId: photo.id, photoIndex: photo.index + 1, photoCount: photos.length,
-        title: clean(activity.title, 160), activityDate: activity.date, wholeSchool: audience.wholeSchool, audienceClasses: audience.classes,
-        recipientType: recipient.recipientType, recipientTypes: recipient.recipientTypes || [recipient.recipientType],
-        recipientName: isStaff ? recipient.staffName : recipient.parentName, recipientMobile: recipient.mobile,
-        contactType: recipient.contactType,
-        // Parent fields keep their old meaning; a staff log has no student or
-        // class (Firestore rules tie className/division to a student class),
-        // and studentName/parentName carry staff name/designation only so the
-        // existing communication-history screen stays readable.
-        ...(isStaff
-          ? { studentId: '', studentName: recipient.staffName, parentName: recipient.designation || 'कर्मचारी', parentMobile: recipient.mobile, staffId: recipient.staffId, staffName: recipient.staffName, designation: recipient.designation, staffType: recipient.staffType }
-          : { studentId: recipient.studentId, studentName: recipient.studentName, className: recipient.className, division: recipient.division, parentName: recipient.parentName, parentMobile: recipient.mobile, ...(recipient.staffId ? { staffId: recipient.staffId, staffName: recipient.staffName, designation: recipient.designation } : {}) }),
-        initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Activity photos',
-        message: activityCaption({ schoolName: school, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length }),
-        bulkKey: `activity:${body.activityId}:${photo.id}:${recipient.mobile}`, remark: '',
-      };
-      const logClassId = isStaff ? '' : classIdOf.get(recipient.studentId);
-      const old = await store.get('communication_logs', id);
-      const oldStatus = old && !old.deleted ? old.data.status : '';
-      // Accepted, in-flight and unconfirmed messages are never resent: an
-      // unconfirmed one may already have reached the parent.
-      if (['Accepted', 'Sending', 'Unconfirmed'].includes(oldStatus)) return { ...base, state: 'already', reason: oldStatus === 'Unconfirmed' ? 'आधीचा संदेश पोहोचला का खात्री नाही' : 'आधीच पाठवलेला' };
-      if (!activityReady) {
-        if (oldStatus === 'Queued') return { ...base, state: 'queued', reason: queueReason };
-        const claim = await store.writeLog(id, logClassId, old || null, { ...data, status: 'Queued', queueReason, attempts: (old?.data?.attempts || 0) + 1 });
-        return claim ? { ...base, state: 'queued', reason: queueReason } : { ...base, state: 'already' };
-      }
-      const claim = await store.writeLog(id, logClassId, old || null, { ...data, status: 'Sending', attempts: (old?.data?.attempts || 0) + 1 });
-      if (!claim) return { ...base, state: 'already' };
-      let outcome;
+      // Per-message isolation: one recipient/photo log error is a failed row,
+      // never a lost batch.
       try {
-        const sent = await sendActivityPhoto(config, recipient.mobile, values, { bytes: photo.bytes, filename: photo.filename, cacheKey: photo.id, cache: mediaCache }, senderChoice);
-        outcome = { status: 'Accepted', providerId: sent.id, senderIndex: sent.senderIndex, senderLabel: sent.senderLabel, senderFallback: sent.fallback };
-      } catch (error) {
-        outcome = error.provider ? { status: 'Failed', failureReason: `WhatsApp code ${error.provider}` } : { status: 'Unconfirmed', failureReason: 'WhatsApp did not answer in time' };
+        const id = `activity_${body.activityId}_${photo.id}_${messageKey}`;
+        // Staff have no class: the default/rotating sender is used. Caption and
+        // template still start with the school name for staff too. The sender
+        // is chosen server-side; no client senderIndex is read here.
+        const senderChoice = { className: recipient.className, division: recipient.division, senders };
+        const senderLabel = activityReady ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
+        const values = activityTemplateValues({ schoolName: school, senderLabel, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length });
+        const data = {
+          kind: 'activity', type: 'Activity', activityId: body.activityId, photoId: photo.id, photoIndex: photo.index + 1, photoCount: photos.length,
+          title: clean(activity.title, 160), activityDate: activity.date, wholeSchool: audience.wholeSchool, audienceClasses: audience.classes,
+          recipientType: recipient.recipientType, recipientTypes: recipient.recipientTypes || [recipient.recipientType],
+          recipientName: isStaff ? recipient.staffName : recipient.parentName, recipientMobile: recipient.mobile,
+          contactType: recipient.contactType,
+          // Parent fields keep their old meaning; a staff log has no student or
+          // class (Firestore rules tie className/division to a student class),
+          // and studentName/parentName carry staff name/designation only so the
+          // existing communication-history screen stays readable.
+          ...(isStaff
+            ? { studentId: '', studentName: recipient.staffName, parentName: recipient.designation || 'कर्मचारी', parentMobile: recipient.mobile, staffId: recipient.staffId, staffName: recipient.staffName, designation: recipient.designation, staffType: recipient.staffType }
+            : { studentId: recipient.studentId, studentName: recipient.studentName, className: recipient.className, division: recipient.division, parentName: recipient.parentName, parentMobile: recipient.mobile, ...(recipient.staffId ? { staffId: recipient.staffId, staffName: recipient.staffName, designation: recipient.designation } : {}) }),
+          initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Activity photos',
+          message: activityCaption({ schoolName: school, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length }),
+          bulkKey: `activity:${body.activityId}:${photo.id}:${recipient.mobile}`, remark: '',
+        };
+        const logClassId = isStaff ? '' : classIdOf.get(recipient.studentId);
+        const old = await store.get('communication_logs', id);
+        const oldData = old && !old.deleted ? old.data : null;
+        const attempts = (oldData?.attempts || 0) + 1;
+        // Accepted is 'already'. A fresh Sending/Unconfirmed keeps its own
+        // honest state (never upgraded to already/sent); once its lease
+        // expires it becomes retryable instead of stuck forever.
+        const decision = logRetryDecision(oldData);
+        if (decision.blocked) return { ...base, state: decision.state, reason: decision.reason };
+        if (!activityReady) {
+          if (oldData?.status === 'Queued') return { ...base, state: 'queued', reason: queueReason };
+          const claim = await store.writeLog(id, logClassId, old || null, { ...data, status: 'Queued', queueReason, queuedAt: new Date().toISOString(), attempts });
+          return claim ? { ...base, state: 'queued', reason: queueReason } : { ...base, state: 'queued', reason: queueReason };
+        }
+        const sendingSince = new Date();
+        const lease = { sendingSince: sendingSince.toISOString(), leaseExpiresAt: new Date(sendingSince.getTime() + SENDING_LEASE_MS).toISOString() };
+        let claim = await store.writeLog(id, logClassId, old || null, { ...data, status: 'Sending', stage: 'upload', ...lease, attempts });
+        if (!claim) return { ...base, state: 'sending', reason: 'संदेश पाठवत आहे' };
+        let stage = 'upload';
+        const onStage = async nextStage => {
+          if (nextStage === stage) return;
+          stage = nextStage;
+          const updated = await store.writeLog(id, logClassId, claim, { ...data, status: 'Sending', stage, ...lease, attempts }).catch(() => null);
+          if (updated) claim = updated;
+        };
+        let outcome;
+        try {
+          const sent = await sendActivityPhoto(config, recipient.mobile, values, { bytes: photo.bytes, filename: photo.filename, cacheKey: photo.id, cache: mediaCache }, { ...senderChoice, onStage });
+          outcome = { status: 'Accepted', stage: 'message', providerId: sent.id, senderIndex: sent.senderIndex, senderLabel: sent.senderLabel, senderFallback: sent.fallback, acceptedAt: new Date().toISOString() };
+        } catch (error) {
+          const failedStage = error.stage || stage;
+          // Upload failure / explicit provider rejection: not accepted,
+          // Failed and safe to retry. Message-stage silence: Unconfirmed,
+          // retryable only after its lease.
+          outcome = error.ambiguous || (!error.provider && failedStage === 'message')
+            ? { status: 'Unconfirmed', stage: failedStage, failureReason: 'WhatsApp did not answer in time', unconfirmedAt: new Date().toISOString(), retryAfter: new Date(Date.now() + UNCONFIRMED_RETRY_MS).toISOString() }
+            : { status: 'Failed', stage: failedStage, failureReason: error.provider ? `WhatsApp code ${error.provider}` : 'WhatsApp upload did not complete', failedAt: new Date().toISOString() };
+        }
+        const saved = await store.writeLog(id, logClassId, claim, { ...data, attempts, ...outcome }).catch(() => null);
+        if (!saved && outcome.status === 'Accepted') return { ...base, state: 'unconfirmed', reason: 'संदेश WhatsApp कडे गेला, पण नोंद जतन झाली नाही' };
+        return outcome.status === 'Accepted' ? { ...base, state: 'sent' }
+          : outcome.status === 'Unconfirmed' ? { ...base, state: 'unconfirmed', reason: outcome.failureReason }
+          : { ...base, state: 'failed', reason: outcome.failureReason };
+      } catch {
+        return { ...base, state: 'failed', reason: 'या प्राप्तकर्त्याचा संदेश जतन/पाठवता आला नाही. पुन्हा प्रयत्न करा.' };
       }
-      await store.writeLog(id, logClassId, claim, { ...data, attempts: (old?.data?.attempts || 0) + 1, ...outcome }).catch(() => null);
-      return outcome.status === 'Accepted' ? { ...base, state: 'sent' } : outcome.status === 'Unconfirmed' ? { ...base, state: 'unconfirmed', reason: outcome.failureReason } : { ...base, state: 'failed', reason: outcome.failureReason };
     }
   } catch (error) {
     return reply(res, error.status || 502, { error: error.status === 401 ? 'पुन्हा लॉगिन करा.' : error.status === 403 ? 'या खात्याला परवानगी नाही.' : 'सेवेशी संपर्क झाला नाही.' });

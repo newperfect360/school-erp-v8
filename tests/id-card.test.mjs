@@ -90,9 +90,9 @@ test('print CSS is mm-exact: 50x80mm card, 3x3=9 per A4 sheet', () => {
   assert.ok(idCardCss.includes('outline: 0.2mm dashed'), 'dashed cut guide');
   assert.ok(idCardCss.includes('html, body { margin: 0; padding: 0; }'), 'no body-margin drift');
   assert.match(idCardCss, /@media print \{[\s\S]*\.idc-page \{ margin: 0 auto; \}/);
-  // Photo is the spec size, QR kept.
-  assert.match(idCardCss, /\.idc-photo \{ width: 17mm; height: 22mm;/);
-  assert.match(idCardCss, /\.idc-qr \{ width: 11mm; height: 11mm;/);
+  // Photo/QR shrunk so header, fields, sign, QR and footer fit the 80mm card.
+  assert.match(idCardCss, /\.idc-photo \{ width: 13mm; height: 16mm;/);
+  assert.match(idCardCss, /\.idc-qr \{ width: 9mm; height: 9mm;/);
 });
 
 test('bulk pagination: every page holds at most 9 cards', () => {
@@ -160,4 +160,30 @@ test('warnings count missing photos and mobiles for the audience', () => {
   // Parent-mobile fallback reaches the printed card.
   assert.ok(renderIdCard(roster[2], {}).includes('9822012345'));
   assert.equal(idCardWarnings(Array.from({ length: 191 }, () => student())).pages, 22);
+});
+
+test('header wraps instead of clipping; address clamped; card stays 50x80mm', () => {
+  assert.ok(!/\.idc-school-pill b \{[^}]*nowrap/.test(idCardCss), 'school line may wrap');
+  assert.ok(!/\.idc-school-sub b \{[^}]*nowrap/.test(idCardCss), 'sub line may wrap');
+  assert.match(idCardCss, /\.idc-school-pill b \{[^}]*font-size: 7\.4pt/);
+  assert.match(idCardCss, /\.idc-address \{[^}]*max-height: 5\.2mm/);
+  assert.match(idCardCss, /\.idc-footer \{[^}]*flex: none/);
+  assert.match(idCardCss, /\.document \{[^}]*break-after: page/);
+  assert.match(idCardCss, /\.document:last-child \{ break-after: auto/);
+});
+
+test('GBS identity defaults only for gbs-school; other tenants use their settings', () => {
+  const other = renderIdCard(student(), {
+    tenantId: 'other-school', schoolName: 'Other Public School',
+    sansthaName: 'Other Trust', address: 'Other Town',
+  });
+  assert.ok(other.includes('Other Public School'));
+  assert.ok(other.includes('Other Trust'));
+  assert.ok(other.includes('Other Town'));
+  for (const gbs of ['GURUBAKSHSING', 'Amanulla', 'Naigaon', 'Chhatrapati Sambhajinagar']) {
+    assert.ok(!other.includes(gbs), `GBS default leaked: ${gbs}`);
+  }
+  const bare = renderIdCard(student(), { tenantId: 'other-school' });
+  assert.ok(!bare.includes('GURUBAKSHSING') && !bare.includes('idc-school-pill'), 'no borrowed identity');
+  assert.ok(renderIdCard(student(), { tenantId: 'gbs-school' }).includes('LATE GURUBAKSHSING SABARWAL'));
 });

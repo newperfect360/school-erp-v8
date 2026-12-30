@@ -25,9 +25,14 @@ export function normalizeParentMobile(value) {
 }
 
 export function parentContacts(student, primaryContact = "father") {
+  // WhatsApp field preferred over the plain mobile for the same person, the
+  // same rule the server uses (parentContactOf), so the number shown here
+  // is the number an automatic message goes to. An invalid WhatsApp field
+  // falls back to a valid mobile instead of hiding the contact.
+  const pick = (...values) => values.find(value => normalizeParentMobile(value)) || values.find(value => String(value ?? "").trim()) || "";
   const contacts = [
-    ["father", "Father", student.fatherName, student.fatherMobile],
-    ["mother", "Mother", student.motherName, student.motherMobile],
+    ["father", "Father", student.fatherName, pick(student.fatherWhatsapp, student.fatherMobile)],
+    ["mother", "Mother", student.motherName, pick(student.motherWhatsapp, student.motherMobile)],
     ["emergency", "Emergency Contact", student.emergencyName || student.emergencyRelation, student.emergencyContact || student.emergencyMobile],
     ["guardian", "Guardian", student.guardianName, student.guardianMobile],
     ["primary", "Parent / Guardian", student.guardianName || "Parent / Guardian", student.mobile],
@@ -41,8 +46,12 @@ export function parentContacts(student, primaryContact = "father") {
 
 export function absenceMessage(student, date, settings) {
   const template = settings.templates?.[settings.language] ?? defaultAbsenceSettings.templates[settings.language] ?? defaultAbsenceSettings.templates.en;
-  const values = { "[Student Name]": student.name, "[Standard/Division]": [student.className, student.division].filter(Boolean).join("/"), "[Date]": date };
-  return template.replace(/\[Student Name\]|\[Standard\/Division\]|\[Date\]/g, token => values[token]);
+  const values = { "[Student Name]": student.name, "[Standard/Division]": [student.className, student.division].filter(Boolean).join("/"), "[Date]": date, "[School]": settings.schoolName || "" };
+  const message = template.replace(/\[Student Name\]|\[Standard\/Division\]|\[Date\]|\[School\]/g, token => values[token]);
+  // Parent messages start with the school name so parents recognise the
+  // sender at once, unless the template already does.
+  const school = String(settings.schoolName || "").trim();
+  return school && !message.startsWith(school) ? `${school} — ${message}` : message;
 }
 
 export function communicationLink(channel, mobile, message, userAgent = "") {

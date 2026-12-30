@@ -9,7 +9,7 @@ import { localDate } from '../storage';
 import { smallImage } from '../services/smallImage';
 import { activitySendAvailable, activitySummary, activityWhatsAppStatus, sendActivityPhotos } from '../services/activitySend';
 import {
-  ACTIVITY_CLASSES, MAX_ACTIVITY_PHOTOS, activityCaption, activityStatus, activityStatusLabel,
+  ACTIVITY_CLASSES, MAX_ACTIVITY_PHOTOS, activityCaption, activityNeedsRetry, activityStatus, activityStatusLabel,
   audienceLabel, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
 } from '../../../shared/activityPhotos.js';
 import './Activities.css';
@@ -255,7 +255,12 @@ export default function Activities({ settings = {} }) {
       {history.length ? <div className="activity-history">{history.map(activity => {
         const counts = activity.sendCounts || {};
         const status = progress?.activityId === activity.id && ['sending', 'queueing', 'compressing', 'saving'].includes(progress.stage) ? 'sending' : activity.status || activityStatus(counts);
-        const canRetry = admin && !busy && (counts.queued > 0 || counts.failed > 0 || ['queued', 'partial', 'failed'].includes(status));
+        // Retry stays visible while anything is owed — including parents/
+        // staff currently missing a number (fill it, then retry) and
+        // skipped/unconfirmed/sending remainders, even if the rest sent.
+        const current = selectActivityRecipients(students, staffRows, activity);
+        const missingNow = current.withoutNumberCount + current.staffMissingCount;
+        const canRetry = admin && !busy && activityNeedsRetry(counts, status, missingNow);
         return <article key={activity.id} className="activity-card">
           <div className="activity-thumbs">
             {(activity.photoIds || []).slice(0, 4).map(id => photosById.get(id)?.src

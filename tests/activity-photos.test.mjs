@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/activity-photos.js';
 import {
-  activityCaption, activityStatus, activityTemplateValues, normalizeAudience,
-  parentContactOf, selectActivityRecipients, selectRecipients, selectStaffRecipients,
-  staffContactOf, statusCounts, validateActivityInput,
+  activityCaption, activityNeedsRetry, activityStatus, activityTemplateValues, logRetryDecision,
+  mergeMessageResult, normalizeAudience, parentContactOf, selectActivityRecipients, selectRecipients,
+  selectStaffRecipients, staffContactOf, statusCounts, validateActivityInput,
 } from '../shared/activityPhotos.js';
+import { createHash } from 'node:crypto';
 
 const students = [
   { id: 's1', name: 'A', className: '9', division: 'A', fatherName: 'F1', fatherMobile: '9876543210' },
@@ -107,7 +108,7 @@ const enc = v => Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
   : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } }
   : { stringValue: String(v) };
 
-function world(t, { role = 'Admin', restrictFirstSender = false } = {}) {
+function world(t, { role = 'Admin', restrictFirstSender = false, failMedia = 0, failMessage = 0, failLogIncludes = '' } = {}) {
   const docs = {
     'members/u1': { active: true, passwordSetupComplete: true, role },
     'settings/general': { data: { schoolName: 'नमुना विद्यालय', whatsappSenders: [{ label: 'पवार सर — ९वी', phoneNumberId: '111', classes: ['9'] }] } },
@@ -128,6 +129,7 @@ function world(t, { role = 'Admin', restrictFirstSender = false } = {}) {
       assert.equal(init.headers.Authorization, 'Bearer ' + token);
       if (url.endsWith(':commit')) {
         const [w] = JSON.parse(init.body).writes, key = w.update.name.split('/schools/gbs-school/')[1];
+        if (failLogIncludes && key.includes(failLogIncludes)) return json(500, {});
         if (w.currentDocument.exists === false && docs[key]) return json(409, {});
         docs[key] = { raw: w.update.fields };
         if (key.startsWith('communication_logs/')) logs.push(w.update.fields.data.mapValue.fields);
@@ -143,7 +145,8 @@ function world(t, { role = 'Admin', restrictFirstSender = false } = {}) {
       return d ? json(200, { fields: d.raw || enc(d).mapValue.fields, updateTime: 't' }) : json(404, {});
     }
     assert.equal(init.headers.Authorization, 'Bearer server-secret');
-    if (url.endsWith('/media')) { media.push(url); return json(200, { id: 'media-' + media.length }); }
+    if (url.endsWith('/media')) { if (failMedia-- > 0) throw Error('network down'); media.push(url); return json(200, { id: 'media-' + media.length }); }
+    if (failMessage-- > 0) throw Error('network down');
     if (restrictFirstSender && url.includes('/111/')) return json(400, { error: { code: 131031 } });
     sent.push({ url, body: JSON.parse(init.body) });
     return json(200, { messages: [{ id: 'w' + sent.length }] });
@@ -262,4 +265,76 @@ test('restricted sender falls back to the next number for activity photos', asyn
   assert.equal(result.body.counts.sent, 2);
   assert.ok(w.sent.every(m => m.url.includes('/222/messages')));
   assert.ok(w.media.some(url => url.includes('/222/media'))); // media re-uploaded for fallback sender
+});
+
+test('skipped is not sent; retry stays visible for missing/skipped/unconfirmed', () => {
+  assert.equal(activityStatus({ sent: 2, skipped: 2, total: 4 }), 'partial');
+  assert.equal(activityStatus({ skipped: 2, total: 2 }), 'partial');
+  assert.equal(activityStatus({ queued: 2, skipped: 2, total: 4 }), 'partial');
+  assert.equal(activityStatus({ sent: 2, already: 2, total: 4 }), 'sent');
+  assert.equal(activityNeedsRetry({ sent: 4, total: 4 }, 'sent', 0), false);
+  assert.equal(activityNeedsRetry({ sent: 4, total: 4 }, 'sent', 1), true); // staff/parent missing a number
+  assert.equal(activityNeedsRetry({ sent: 3, skipped: 1, total: 4 }, 'partial', 0), true);
+  assert.equal(activityNeedsRetry({ unconfirmed: 1, total: 1 }, 'partial', 0), true);
+  assert.equal(activityNeedsRetry({ sending: 1, total: 1 }, 'sending', 0), true);
+  // 'already' must not upgrade an unconfirmed message to sent.
+  const byMessage = new Map();
+  mergeMessageResult(byMessage, 'k', { state: 'unconfirmed' });
+  mergeMessageResult(byMessage, 'k', { state: 'already' });
+  assert.equal(byMessage.get('k').state, 'unconfirmed');
+  mergeMessageResult(byMessage, 'k', { state: 'sent' });
+  assert.equal(byMessage.get('k').state, 'sent');
+  // Missing school name is visibly missing, never invented.
+  assert.ok(activityCaption({ title: 'कार्यक्रम', date: '2026-12-30' }).startsWith('कार्यक्रम'));
+  assert.equal(activityTemplateValues({ title: 'कार्यक्रम', date: '2026-12-30' }).school, '');
+  // Lease decisions.
+  const now = Date.now();
+  assert.equal(logRetryDecision({ status: 'Sending', leaseExpiresAt: new Date(now + 60000).toISOString() }, now).state, 'sending');
+  assert.equal(logRetryDecision({ status: 'Sending', initiatedAt: new Date(now - 3600000).toISOString() }, now).blocked, false);
+  assert.equal(logRetryDecision({ status: 'Unconfirmed', retryAfter: new Date(now + 60000).toISOString() }, now).state, 'unconfirmed');
+  assert.equal(logRetryDecision({ status: 'Accepted' }, now).state, 'already');
+});
+
+test('stuck Sending/Unconfirmed activity logs: fresh lease honest, expired retries', async t => {
+  const w = world(t);
+  const key = createHash('sha256').update('+919876543210').digest('hex').slice(0, 24);
+  w.docs[`communication_logs/activity_act1_ph1_${key}`] = { class_id: '9:A', data: { status: 'Unconfirmed', stage: 'message', retryAfter: new Date(Date.now() + 1800000).toISOString() } };
+  const out = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(out.body.counts.unconfirmed, 1); // not 'already', not sent
+  assert.equal(out.body.counts.sent, 1);
+  assert.equal(activityStatus(out.body.counts), 'partial');
+  w.docs[`communication_logs/activity_act1_ph1_${key}`] = { class_id: '9:A', data: { status: 'Sending', stage: 'upload', initiatedAt: new Date(Date.now() - 3600000).toISOString() } };
+  const retried = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(retried.body.counts.sent, 1);
+  assert.equal(retried.body.counts.already, 1);
+});
+
+test('activity upload failure is Failed; message silence is Unconfirmed; one photo failing keeps the other', async t => {
+  const w = world(t, { failMedia: 10 });
+  const uploadFail = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(uploadFail.body.counts.failed, 2);
+  assert.equal(uploadFail.body.counts.unconfirmed, 0);
+  assert.equal(w.sent.length, 0);
+
+  world(t, { failMessage: 10 });
+  const messageFail = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(messageFail.body.counts.unconfirmed, 2);
+  const again = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(again.body.counts.unconfirmed, 2); // lease blocks duplicates, never 'already'
+
+  const w3 = world(t, { failLogIncludes: 'activity_act1_ph1_' });
+  const isolated = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(isolated.code, 200);
+  assert.equal(isolated.body.counts.failed, 1);
+  assert.equal(isolated.body.counts.sent, 1);
+  assert.equal(w3.sent.length, 1);
+});
+
+test('missing school name stops activity photos with a clear error', async t => {
+  const w = world(t);
+  w.docs['settings/general'] = { data: { schoolName: '' } };
+  const out = await call({ activityId: 'act1', studentIds: ['s1'] });
+  assert.equal(out.code, 400);
+  assert.ok(out.body.error.includes('शाळेचे नाव'));
+  assert.equal(w.sent.length, 0);
 });

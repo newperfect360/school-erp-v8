@@ -185,9 +185,11 @@ export const showDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date.sp
 // Caption always starts with the school name so parents recognise the sender
 // at once (standing preference for every parent message).
 export function activityCaption({ schoolName, title, date, description, photoIndex, photoCount } = {}) {
-  const school = cleanText(schoolName, 160) || 'शाळा';
+  // No invented fallback name: a missing school name stays visibly missing in
+  // the preview, and the server refuses to send/queue without one.
+  const school = cleanText(schoolName, 160);
   const details = activityDetails({ title, date, description, photoIndex, photoCount });
-  return `${school} — ${details}`;
+  return school ? `${school} — ${details}` : details;
 }
 
 export function activityDetails({ title, date, description, photoIndex, photoCount } = {}) {
@@ -200,9 +202,9 @@ export function activityDetails({ title, date, description, photoIndex, photoCou
 // Body parameters for the perfectedu_activity template (image header).
 // {{1}} is the school name, so the message starts with the school name.
 export function activityTemplateValues({ schoolName, senderLabel, title, date, description, photoIndex, photoCount } = {}) {
-  const school = cleanText(schoolName, 160) || 'शाळा';
+  const school = cleanText(schoolName, 160);
   return {
-    school: senderLabel ? cleanText(`${school} — ${senderLabel}`, 200) : school,
+    school: school && senderLabel ? cleanText(`${school} — ${senderLabel}`, 200) : school,
     details: activityDetails({ title, date, description, photoIndex, photoCount }),
   };
 }
@@ -235,16 +237,17 @@ export function mergeCounts(...list) {
   return counts;
 }
 
-// One-word status for an activity, from its message counts.
+// One-word status for an activity, from its message counts. Skipped
+// recipients (no valid number) are NOT sent: any skipped/queued/failed/
+// unconfirmed remainder makes the activity partial, never 'sent'.
 export function activityStatus(counts = {}) {
-  const { sent = 0, queued = 0, failed = 0, already = 0, unconfirmed = 0, sending = 0, total = 0 } = counts;
+  const { sent = 0, queued = 0, failed = 0, already = 0, unconfirmed = 0, sending = 0, skipped = 0, total = 0 } = counts;
   if (!total) return 'draft';
   if (sending) return 'sending';
-  if (queued && !sent && !already) return 'queued';
-  if (failed && !sent && !already && !queued) return 'failed';
-  if (sent + already >= total) return 'sent';
-  if (queued || failed || unconfirmed) return 'partial';
-  return 'sent';
+  if (sent + already >= total && !queued && !failed && !unconfirmed && !skipped) return 'sent';
+  if (queued && !sent && !already && !failed && !unconfirmed && !skipped) return 'queued';
+  if (failed && !sent && !already && !queued && !unconfirmed && !skipped) return 'failed';
+  return 'partial';
 }
 
 export const activityStatusLabel = (status, language = 'mr') => ({
@@ -255,3 +258,57 @@ export const activityStatusLabel = (status, language = 'mr') => ({
   partial: ['Partly sent — retry pending', 'काही पाठवले — उरलेले पुन्हा प्रयत्न करा'],
   failed: ['Failed — retry', 'अयशस्वी — पुन्हा प्रयत्न करा'],
 }[status] || [status, status])[language === 'mr' ? 1 : 0];
+
+// Retry must stay visible while anything is still owed: queued, failed,
+// unconfirmed, skipped (no number yet), a stale 'sending', or recipients
+// currently missing a number — even when everything else already went.
+export function activityNeedsRetry(counts = {}, status = '', missingCount = 0) {
+  return missingCount > 0
+    || (counts.queued || 0) > 0 || (counts.failed || 0) > 0
+    || (counts.unconfirmed || 0) > 0 || (counts.skipped || 0) > 0
+    || (counts.sending || 0) > 0
+    || ['queued', 'partial', 'failed', 'sending'].includes(status);
+}
+
+// Merging per-message results for the same photo+number seen in two batches
+// (parent batch, then staff slice). An 'already' row must never upgrade an
+// unconfirmed message to sent: unconfirmed outranks already, and only a real
+// 'sent' outranks unconfirmed.
+const stateRank = { sent: 6, unconfirmed: 5, queued: 4, failed: 3, sending: 2, already: 1, skipped: 0 };
+export function mergeMessageResult(byMessage, key, row) {
+  const old = byMessage.get(key);
+  if (!old || (stateRank[row.state] ?? 0) > (stateRank[old.state] ?? 0)) byMessage.set(key, row);
+  return byMessage;
+}
+
+// Sending/Unconfirmed logs carry a lease so a crashed or timed-out attempt
+// does not block the message forever. A fresh Sending is in flight on
+// another device; once its lease expires a retry may claim it (the claim
+// write is version-checked, so two retries cannot both send). Unconfirmed
+// (message stage, no provider answer) may already have been delivered, so
+// it only becomes retryable after a longer wait. Legacy logs without lease
+// fields fall back to initiatedAt; with no usable timestamp they are treated
+// as expired rather than stuck forever.
+export const SENDING_LEASE_MS = 10 * 60 * 1000;
+export const UNCONFIRMED_RETRY_MS = 30 * 60 * 1000;
+const timeOf = value => { const t = Date.parse(value || ''); return Number.isFinite(t) ? t : NaN; };
+export function logRetryDecision(data, now = Date.now()) {
+  const status = data?.status || '';
+  if (!status) return { blocked: false, state: '' };
+  if (status === 'Accepted') return { blocked: true, state: 'already', reason: 'आधीच पाठवलेला' };
+  if (status === 'Queued' || status === 'Failed') return { blocked: false, state: status === 'Queued' ? 'queued' : 'failed' };
+  if (status === 'Sending') {
+    const expiry = timeOf(data.leaseExpiresAt) || (timeOf(data.sendingSince || data.initiatedAt) + SENDING_LEASE_MS);
+    return expiry > now
+      ? { blocked: true, state: 'sending', reason: 'संदेश पाठवत आहे' }
+      : { blocked: false, state: 'sending', expired: true };
+  }
+  if (status === 'Unconfirmed') {
+    const retryAt = timeOf(data.retryAfter || data.leaseExpiresAt) || (timeOf(data.unconfirmedAt || data.initiatedAt) + UNCONFIRMED_RETRY_MS);
+    return retryAt > now
+      ? { blocked: true, state: 'unconfirmed', reason: 'आधीचा संदेश पोहोचला का खात्री नाही' }
+      : { blocked: false, state: 'unconfirmed', expired: true };
+  }
+  // Unknown status on our deterministic log id: never resend blindly.
+  return { blocked: true, state: 'already', reason: 'आधीच नोंद आहे' };
+}

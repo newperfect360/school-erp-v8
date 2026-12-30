@@ -9,7 +9,8 @@
 .import-page td { min-width:140px; vertical-align:top; }
 .import-page td input { max-width:200px; }
 .import-page .mapping-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:16px 0; }
-.format-preview { width:100%; min-height:650px; border:1px solid #d6dfe5; border-radius:12px; background:white; }
+.format-preview { width:100%; max-width:100%; min-height:650px; border:1px solid #d6dfe5; border-radius:12px; background:white; }
+@media(max-width:700px){.format-preview{min-height:0;height:72vh}}
 .format-editor { width:100%; min-height:220px; font-family:monospace; }
 .domain-toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:16px 0; }
 .domain-toolbar label { min-width:140px; flex:1; }

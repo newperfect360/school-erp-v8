@@ -1,6 +1,6 @@
 // शाळेच्या छापील नमुन्यांप्रमाणे: जनरल रजिस्टर (प्रवेश-निर्गम), उपस्थिती प्रमाणपत्र,
 // प्रवेश पत्रक व प्रवेश अर्ज (कला). Output uses only sanitize-safe tags
-// (div,p,span,b,table,tr,td,th,img,h1,h2,small,br) so saved issues reprint unchanged.
+// (div,p,span,b,table,thead,tbody,tr,td,th,img,h1,h2,small,br) so saved issues reprint unchanged.
 // Extras accept snake_case (officialForms style) or camelCase; typed extras win over
 // student fields, and anything still missing renders as a blank dotted line to fill by hand.
 import { escapeHtml as esc } from './html.js';
@@ -32,7 +32,7 @@ function ageParts(dob, on) {
 // Blank dotted fill-in; width classes sd-w1..sd-w5 (see CSS).
 const fill = (value, w = 2) => `<b class="sd-fill sd-w${w}">${esc(value)}</b>`;
 const line = (...items) => `<div class="sd-line">${items.join('')}</div>`;
-const field = (label, value, w = 2) => `<span class="sd-f"><span>${label}</span>${fill(value, w)}</span>`;
+const field = (label, value, w = 2) => `<span class="sd-f sd-g${w}"><span>${label}</span>${fill(value, w)}</span>`;
 
 // QR verification block: school, document, student, class, GR/PEN, issue date.
 function qrBlock(lines) {
@@ -40,14 +40,13 @@ function qrBlock(lines) {
   return img ? `<div class="sd-qrbox">${img}<small>पडताळणीसाठी<br>QR स्कॅन करा</small></div>` : '';
 }
 const studentQr = (school, doc, student, extras) => qrBlock([
-  `शाळा: ${school.name}`, `दस्तऐवज: ${doc}`, `विद्यार्थी: ${nameOf(student)}`,
-  `इयत्ता: ${classOf(student)}`, `GR/PEN: ${first(student.grNo, student.pen, student.admissionNo)}`,
-  `दिनांक: ${dmy(issueDate(extras))}`,
+  doc, `विद्यार्थी: ${nameOf(student)}`,
+  [classOf(student) && `इयत्ता: ${classOf(student)}`, first(student.grNo, student.pen, student.admissionNo) && `GR/PEN: ${first(student.grNo, student.pen, student.admissionNo)}`, `दिनांक: ${dmy(issueDate(extras))}`].filter(Boolean).join(' · '),
 ]);
 
 // Trust + school + address header, as on the printed प्रवेश पत्रक / प्रवेश अर्ज.
 function schoolHeader(school) {
-  const trust = [school.trust, school.trustNote ? `${school.trustNote} संचलित` : (school.trust ? 'संचलित' : '')].filter(Boolean);
+  const trust = [school.trust ? `${school.trust} संचलित` : '', school.trustNote].filter(Boolean);
   return `<div class="sd-head">${safeImg(school.logo, 'School logo', 'sd-logo')}${trust.map(t => `<p>${esc(t)}</p>`).join('')}<h1>${esc(school.name)}</h1><p>${esc(school.address)}</p></div>`;
 }
 const photoBox = student => `<div class="sd-photo">${safeImg(student.photo, 'विद्यार्थ्याचा फोटो', 'sd-photo-img') || '<small>फोटो</small>'}</div>`;
@@ -103,7 +102,7 @@ function grRow(student, index) {
     '', // मुख्याध्यापकाची स्वाक्षरी — by hand
     first(student.remarks, student.remark),
   ];
-  return `<tr>${cells.map((c, i) => `<td${i === 1 ? ' class="sd-left"' : ''}>${esc(c)}</td>`).join('')}</tr>`;
+  return `<tr>${cells.map((c, i) => `<td${i === 1 ? ' class="sd-left"' : [6, 7, 15].includes(i) ? ' class="sd-nowrap"' : ''}>${esc(c)}</td>`).join('')}</tr>`;
 }
 
 /** विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर — A4 landscape, 21 columns.
@@ -114,9 +113,8 @@ export function renderGeneralRegister(students = [], settings = {}, options = {}
   const year = first(options.academicYear, options.academic_year, settings.academicYear, list[0]?.academicYear);
   const date = issueDate(options);
   const qr = qrBlock([
-    `शाळा: ${school.name}`, 'दस्तऐवज: विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर',
-    `इयत्ता: ${[className, division].filter(Boolean).join(' / ')}`, `शैक्षणिक वर्ष: ${year}`,
-    `विद्यार्थी संख्या: ${list.length}`, `दिनांक: ${dmy(date)}`,
+    'विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर',
+    [`इयत्ता: ${[className, division].filter(Boolean).join('/')}`, year && `वर्ष: ${year}`, `विद्यार्थी: ${list.length}`, `दिनांक: ${dmy(date)}`].filter(Boolean).join(' · '),
   ]);
   const rows = list.length ? list.map(grRow).join('') : Array.from({ length: 15 }, (_, i) => grRow({}, i)).join('');
   return `<div class="sd-doc sd-gr"><div class="sd-gr-top"><div><h1>विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर</h1>`
@@ -124,8 +122,8 @@ export function renderGeneralRegister(students = [], settings = {}, options = {}
       field('जिल्हा :', pick(options, 'district') || settings.district, 2), field('पान नं.', pick(options, 'page_no', 'pageNo'), 1))
     + line(field('इयत्ता :', className, 1), field('तुकडी :', division, 1), field('शैक्षणिक वर्ष :', year, 2), field('विद्यार्थी संख्या :', String(list.length), 1))
     + `</div>${qr}</div>`
-    + `<table><tr class="sd-head-row">${generalRegisterHeaders.map(h => `<th class="sd-v"><span>${esc(h)}</span></th>`).join('')}</tr>`
-    + `<tr>${generalRegisterHeaders.map((_, i) => `<th class="sd-num"><span>${mrDigits(i + 1)}</span></th>`).join('')}</tr>${rows}</table>`
+    + `<table><thead><tr>${generalRegisterHeaders.map(h => `<th class="sd-v"><span>${esc(h)}</span></th>`).join('')}</tr>`
+    + `<tr>${generalRegisterHeaders.map((_, i) => `<th class="sd-num"><span>${mrDigits(i + 1)}</span></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
     + `<div class="sd-gr-foot"><div><p>दिनांक : ${esc(dmy(date))}</p><p>स्थळ : ${esc(pick(options, 'place') || '')}</p></div>`
     + `<span class="sd-stamp">शाळेचा<br>शिक्का</span><span>मुख्याध्यापकाची स्वाक्षरी</span></div></div>`;
 }
@@ -135,7 +133,22 @@ export function renderGeneralRegister(students = [], settings = {}, options = {}
 export function attendancePercentage(workingDays, presentDays) {
   const w = Number(workingDays), p = Number(presentDays);
   if (!Number.isFinite(w) || !Number.isFinite(p) || w <= 0 || p < 0) return '';
-  return `${Number(((p / w) * 100).toFixed(2))}%`;
+  return `${Number(Math.min(100, (p / w) * 100).toFixed(2))}%`;
+}
+
+/** Working/present days for one student from the attendance register
+ * ({ 'YYYY-MM-DD': { studentId: status } }) for an academic year
+ * 'YYYY-YY' — 1 June of the first year to 31 May of the next.
+ * Present includes Late (and उपस्थित/उशिरा). */
+export function attendanceSummary(attendance = {}, studentId, academicYear = '') {
+  const startYear = Number(String(academicYear).match(/\d{4}/)?.[0]);
+  const from = startYear ? `${startYear}-06-01` : '', to = startYear ? `${startYear + 1}-05-31` : '';
+  const marked = Object.entries(attendance || {}).filter(([date, record]) =>
+    record && record[studentId] && (!from || (date >= from && date <= to)));
+  return {
+    workingDays: marked.length,
+    presentDays: marked.filter(([, record]) => /^(present|p|late|l|उपस्थित|उशिरा)$/i.test(String(record[studentId]).trim())).length,
+  };
 }
 
 /** उपस्थिती प्रमाणपत्र. extras: { outward_no, issue_date, from_year, to_year, kendra/centre,
@@ -158,12 +171,12 @@ export function renderAttendanceCertificate(student = {}, settings = {}, extras 
     + `<div class="sd-line sd-between"><span>जा.क्र. ${fill(pick(extras, 'outward_no', 'outwardNo', 'serial_number'), 2)}</span><span>दि.: ${fill(dmy(issueDate(extras)), 2)}</span></div>`
     + `<h2 class="sd-title">उपस्थिती प्रमाणपत्र</h2>`
     + `<p class="sd-body">प्रमाणित करण्यात येते की, (विद्यार्थ्याचे संपूर्ण नाव) ${fill(nameOf(student), 4)} ${ha}, जून ${fill(fromYear, 1)} ते ${fill(toYear, 1)} या वर्षी वर्ग ${fill(first(pick(extras, 'class_name', 'className'), classOf(student)), 2)} या वर्गात केंद्र ${fill(pick(extras, 'kendra', 'centre', 'center'), 2)} ता. ${fill(pick(extras, 'taluka') || settings.taluka, 2)} जि. ${fill(pick(extras, 'district') || settings.district, 2)} या शाळेत शिकत आहे. ${tyachi} उपस्थिती खालीलप्रमाणे आहे.</p>`
-    + `<table><tr><th>अ.क्र.</th><th>कामाचे एकूण दिवस</th><th>विद्यार्थ्याची उपस्थिती दिवस</th><th>शेकडेवारी %</th><th>शेरा</th></tr>`
+    + `<table><thead><tr><th>अ.क्र.</th><th>कामाचे एकूण दिवस</th><th>विद्यार्थ्याची उपस्थिती दिवस</th><th>शेकडेवारी %</th><th>शेरा</th></tr></thead><tbody>`
     + rows.map((r, i) => {
       const w = first(r.working_days, r.workingDays), p = first(r.present_days, r.presentDays);
       return `<tr><td>${mrDigits(i + 1)}</td><td>${esc(w)}</td><td>${esc(p)}</td><td>${esc(first(r.percentage, attendancePercentage(w, p)))}</td><td>${esc(first(r.remark, r.remarks))}</td></tr>`;
     }).join('')
-    + `</table><div class="sd-foot">${studentQr(school, 'उपस्थिती प्रमाणपत्र', student, extras)}`
+    + `</tbody></table><div class="sd-foot">${studentQr(school, 'उपस्थिती प्रमाणपत्र', student, extras)}`
     + signRow('वर्गशिक्षकाची स्वाक्षरी', 'मुख्याध्यापक स्वाक्षरी / शिक्का') + `</div></div>`;
 }
 
@@ -184,7 +197,8 @@ export function renderAdmissionForm(student = {}, settings = {}, extras = {}) {
     + line(field('वडिलांचे / पालकाचे संपूर्ण नाव', first(fatherOf(student), student.guardianName), 5))
     + `</div>${photoBox(student)}</div>`
     + line(field('आईचे नाव', motherOf(student), 3), field('वडिलांचा / पालकांचा व्यवसाय', pick(extras, 'father_occupation', 'fatherOccupation', 'occupation') || student.fatherOccupation, 3))
-    + line(field('राष्ट्रीयत्व', student.nationality, 2), field('जात', [student.caste, student.subcaste].filter(Boolean).join(' / '), 2), field('धर्म', student.religion, 2), field('वार्षिक उत्पन्न', pick(extras, 'annual_income', 'annualIncome'), 2), field('मातृभाषा', student.motherTongue, 2))
+    + line(field('राष्ट्रीयत्व', student.nationality, 2), field('जात', [student.caste, student.subcaste].filter(Boolean).join(' / '), 2), field('धर्म', student.religion, 2))
+    + line(field('वार्षिक उत्पन्न', pick(extras, 'annual_income', 'annualIncome'), 3), field('मातृभाषा', student.motherTongue, 2))
     + line(field('विद्यार्थ्याचा संपूर्ण पत्ता', first(student.address_mr, student.address), 5))
     + line(field('मोबाईल नं.', mobileOf(student), 2), field('आधार कार्ड नं.', student.aadhaar, 3), field('बँक खाते नं.', pick(extras, 'bank_account', 'bankAccount'), 3))
     + line(field('यापूर्वी शिकत असलेल्या शाळेचे नाव', student.previousSchool, 4), field('वर्ग', pick(extras, 'previous_class', 'previousClass') || student.previousClass, 1))
@@ -226,21 +240,25 @@ export function renderAdmissionApplication(student = {}, settings = {}, extras =
     + `<div class="sd-rule"></div><p>प्रती,</p><p>प्राचार्य</p><p>${esc(school.name)},</p><p>${esc(school.address)}.</p>`
     + `<p class="sd-body">महोदय,<br>श्री. / कुमारी / श्रीमती ${fill(nameOf(student), 5)}<br><small class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडीलांचे नाव)</span><span>(आईचे नाव)</span></small></p>`
     + `<h2 class="sd-boxed">◆ ज्या वर्गात प्रवेश घेऊ इच्छितो त्याचा तपशील ◆</h2>`
-    + `<div class="sd-line"><div class="sd-subjects"><p>विद्याशाखा - ${esc(stream)}</p></div>${subjects('विषय : आवश्यक विषय', compulsory)}${subjects('ऐच्छिक विषय', optional)}</div>`
+    + `<div class="sd-subject-row"><div class="sd-subjects"><p>विद्याशाखा - ${esc(stream)}</p></div>${subjects('विषय : आवश्यक विषय', compulsory)}${subjects('ऐच्छिक विषय', optional)}</div>`
     + `<h2 class="sd-boxed">◆ प्रवेशाबाबत तपशील ◆</h2>`
     + `<p class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडीलांचे नाव)</span></p>`
     + line(field(`${mrDigits(1)}) विद्यार्थी / विद्यार्थिनीचे नाव`, nameOf(student), 5))
     + line(field(`${mrDigits(2)}) मातृभाषा`, student.motherTongue, 2), field(`${mrDigits(3)}) पुरुष / स्त्री`, male(student) ? 'पुरुष' : female(student) ? 'स्त्री' : student.gender, 2), field(`${mrDigits(4)}) विवाहित / अविवाहित`, pick(extras, 'marital_status', 'maritalStatus'), 2))
     + line(field(`${mrDigits(5)}) जन्मतारीख`, dmy(student.dob), 2), field('अक्षरी', dateWords(student.dob), 4), field(`${mrDigits(6)}) वय`, age.years, 1))
-    + line(field(`${mrDigits(7)}) जन्मस्थळ`, student.birthPlace, 2), field('तालुका', student.birthTaluka, 2), field('जिल्हा', student.birthDistrict, 2), field('पिन', pick(extras, 'birth_pin', 'birthPin', 'pin'), 1), field('राज्य', student.birthState, 2))
+    + line(field(`${mrDigits(7)}) जन्मस्थळ`, student.birthPlace, 2), field('तालुका', student.birthTaluka, 2), field('जिल्हा', student.birthDistrict, 2))
+    + line(field('पिन', pick(extras, 'birth_pin', 'birthPin', 'pin'), 1), field('राज्य', student.birthState, 2))
     + line(field(`${mrDigits(8)}) जात`, [student.caste, student.subcaste].filter(Boolean).join(' / '), 3), field('प्रवर्ग', student.category, 2), field('धर्म', student.religion, 2))
     + `<p><small>(अनुसूचित जाती / अनुसूचित जमाती, अ. भटक्या जमाती ब, भटक्या जमाती क, इतर मागासवर्गीय, विशेष मागास प्रवर्ग, खुला प्रवर्ग.)</small></p>`
     + line(field(`${mrDigits(9)}) कायमचा पत्ता`, first(student.address_mr, student.address), 5), field('फोन / मोबाईल', mobileOf(student), 2))
     + line(field(`${mrDigits(10)}) स्थानिक पत्ता`, pick(extras, 'local_address', 'localAddress') || first(student.address_mr, student.address), 5), field('फोन / मोबाईल', pick(extras, 'local_mobile', 'localMobile') || mobileOf(student), 2))
     + `<div class="sd-line sd-between"><span></span><h2 class="sd-boxed">◆ मागील परिक्षा उत्तीर्ण झाल्याचा तपशील ◆</h2><span>विद्यार्थ्याची स्वाक्षरी</span></div>`
-    + `<table><tr><th>अ.क्र.</th><th>परिक्षा</th><th>विद्यार्थ्याचे नाव</th><th>शैक्षणिक वर्ष</th><th>विषय</th><th>मिळालेले गुण</th><th>टक्केवारी</th><th>श्रेणी</th></tr>`
-    + examRows.map((r, i) => `<tr><td>${mrDigits(i + 1)}</td><td>${esc(r.exam)}</td><td>${esc(first(r.name, nameOf(student)))}</td><td>${esc(r.year)}</td><td>${esc(r.subject)}</td><td>${esc(r.marks)}</td><td>${esc(r.percentage)}</td><td>${esc(r.grade)}</td></tr>`).join('')
-    + `</table><div class="sd-foot">${studentQr(school, 'प्रवेश अर्ज', student, extras)}`
+    + `<table><thead><tr><th>अ.क्र.</th><th>परिक्षा</th><th>विद्यार्थ्याचे नाव</th><th>शैक्षणिक वर्ष</th><th>विषय</th><th>मिळालेले गुण</th><th>टक्केवारी</th><th>श्रेणी</th></tr></thead><tbody>`
+    + examRows.map((r, i) => {
+      const filled = [r.exam, r.year, r.subject, r.marks, r.percentage, r.grade].some(v => String(v ?? '').trim());
+      return `<tr><td>${mrDigits(i + 1)}</td><td>${esc(r.exam)}</td><td>${esc(filled ? first(r.name, nameOf(student)) : '')}</td><td>${esc(r.year)}</td><td>${esc(r.subject)}</td><td>${esc(r.marks)}</td><td>${esc(r.percentage)}</td><td>${esc(r.grade)}</td></tr>`;
+    }).join('')
+    + `</tbody></table><div class="sd-foot">${studentQr(school, 'प्रवेश अर्ज', student, extras)}`
     + signRow('पालकांची स्वाक्षरी व नांव', 'लिपीक', 'प्राचार्य') + `</div></div>`;
 }
 
@@ -256,41 +274,41 @@ export const schoolDocumentFields = {
 const grWidths = [3, 8, 7, 4, 5, 4, 5, 5, 6, 6, 4, 6, 3, 4, 4, 5, 4, 5, 4, 4, 4];
 export const schoolDocumentsCss = `@page sd-a4{size:A4 portrait;margin:10mm}@page sd-gr{size:A4 landscape;margin:8mm}`
   + `.sd-doc{background:#fff;color:#111;font-family:"Nirmala UI","Noto Sans Devanagari",Mangal,FreeSans,sans-serif;position:relative;break-after:page;page:sd-a4;width:190mm;font-size:11pt;line-height:1.45}`
-  + `.sd-doc *{box-sizing:border-box}.sd-doc p{margin:0 0 1.2mm}.sd-doc:last-child{break-after:auto}`
+  + `.sd-doc *{box-sizing:border-box}.sd-doc p{margin:0 0 1.2mm}.document{break-after:page;page-break-after:always}.document:last-child{break-after:auto;page-break-after:auto}.document .sd-doc{break-after:auto;page-break-after:auto}`
   + `.sd-head{text-align:center;position:relative}.sd-head h1{font-size:16pt;line-height:1.35;margin:0}.sd-head p{margin:0}`
   + `.sd-logo{position:absolute;left:0;top:0;width:18mm;height:19mm;object-fit:contain}`
   + `.sd-title{text-align:center;font-size:15pt;margin:2mm 0;text-decoration:underline;text-underline-offset:5px;line-height:1.4}`
   + `.sd-sub{text-align:center;font-size:12.5pt;margin:4mm 0 2mm;text-decoration:underline;text-underline-offset:4px;line-height:1.4}`
   + `.sd-boxed{display:table;margin:3mm auto 1mm;padding:.6mm 4mm;border:1.6px solid #111;font-size:12pt;line-height:1.4;text-align:center}`
   + `.sd-center{text-align:center}.sd-addr{text-align:center;font-size:10pt}`
-  + `.sd-line{display:flex;gap:3mm;flex-wrap:wrap;align-items:flex-end;margin-top:2.2mm}.sd-between{justify-content:space-between;align-items:center}`
-  + `.sd-f{display:flex;gap:1.5mm;align-items:flex-end;flex:1;min-width:32mm}.sd-f span{white-space:nowrap}`
+  + `.sd-line{display:flex;gap:3mm;align-items:flex-end;margin-top:2.2mm}.sd-between{justify-content:space-between;align-items:center}`
+  + `.sd-f{display:flex;gap:1.5mm;align-items:flex-end;flex:1 1 0;min-width:0}.sd-f span{white-space:nowrap}.sd-f .sd-fill{white-space:normal}.sd-g1{flex-grow:1}.sd-g2{flex-grow:2}.sd-g3{flex-grow:3}.sd-g4{flex-grow:4}.sd-g5{flex-grow:5}`
   + `.sd-fill{display:inline-block;flex:1;border-bottom:1px dotted #333;text-align:center;font-weight:600;padding:0 2mm;min-height:1.4em;line-height:1.35;overflow-wrap:anywhere}`
-  + `.sd-w1{min-width:14mm}.sd-w2{min-width:28mm}.sd-w3{min-width:44mm}.sd-w4{min-width:66mm}.sd-w5{min-width:96mm}`
+  + `.sd-w1{min-width:14mm}.sd-w2{min-width:28mm}.sd-w3{min-width:44mm}.sd-w4{min-width:66mm}.sd-w5{min-width:96mm}.sd-f .sd-fill{min-width:0}.sd-fill{max-width:100%}`
   + `p .sd-fill{flex:none}.sd-body{line-height:1.9;margin-top:2mm}`
   + `.sd-box{border:1.8px solid #111;padding:4mm 5mm}.sd-inner-box{border-top:1.4px solid #111;margin-top:4mm;padding-top:3mm}`
   + `.sd-rule{border-top:1.4px solid #111;margin:3mm 0}`
   + `.sd-with-photo{display:flex;gap:4mm;align-items:flex-start}.sd-grow{flex:1;min-width:0}`
   + `.sd-photo{width:30mm;height:38mm;border:1.4px solid #111;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}`
   + `.sd-photo-img{width:100%;height:100%;object-fit:cover}`
-  + `.sd-doc table{border-collapse:collapse;width:100%;margin-top:3mm}`
+  + `.sd-doc table{border-collapse:collapse;width:100%;margin-top:3mm}.sd-doc thead{display:table-header-group}.sd-doc tr{break-inside:avoid;page-break-inside:avoid}`
   + `.sd-doc th,.sd-doc td{border:1px solid #333;padding:1.4mm 2mm;text-align:center;font-variant-numeric:tabular-nums}`
-  + `.sd-att td{height:9mm}.sd-app td{height:6.5mm}.sd-left{text-align:left!important}`
-  + `.sd-form{font-size:10.5pt}.sd-app{font-size:10pt}.sd-app .sd-line{margin-top:1.6mm}.sd-app .sd-boxed{margin:2mm auto .5mm}.sd-app .sd-photo{height:34mm}.sd-app .sd-sign{margin-top:8mm}.sd-form .sd-sign{margin-top:9mm}`
+  + `.sd-att td{height:9mm}.sd-app td{height:4.8mm}.sd-app th,.sd-app td{padding:1mm 1.4mm}.sd-left{text-align:left!important}.sd-nowrap{white-space:nowrap}`
+  + `.sd-form{font-size:10.5pt}.sd-app{font-size:9.5pt;line-height:1.3}.sd-app p{margin:0 0 .6mm}.sd-app .sd-rule{margin:2mm 0}.sd-app .sd-head h1{font-size:14.5pt}.sd-app .sd-logo{width:15mm;height:16mm}.sd-app .sd-line{margin-top:1.1mm}.sd-app .sd-boxed{margin:1.2mm auto .4mm;padding:.4mm 3mm;font-size:10.5pt}.sd-app .sd-photo{width:25mm;height:28mm}.sd-app .sd-body{line-height:1.5}.sd-app .sd-captions{font-size:8.5pt}.sd-app table{margin-top:2mm}.sd-app .sd-sign{margin-top:5mm}.sd-app .sd-foot .sd-sign{margin-top:5mm}.sd-form .sd-sign{margin-top:8mm}`
   + `.sd-sign{display:flex;justify-content:space-between;gap:6mm;flex:1;margin-top:12mm;font-weight:600}`
   + `.sd-foot{display:flex;align-items:flex-end;gap:6mm}.sd-foot .sd-sign{margin-top:12mm}`
   + `.sd-qrbox{display:flex;align-items:center;gap:2mm;flex:none}.sd-qr{width:19mm;height:19mm}.sd-qrbox small{font-size:7.5pt;line-height:1.3;color:#333}`
   + `.sd-captions{display:flex;gap:8mm;justify-content:center;font-size:9pt}.sd-captions span{min-width:26mm;text-align:center}`
-  + `.sd-subjects{min-width:38mm}.sd-subjects p{margin:0 0 .8mm}`
-  + `.sd-gr{page:sd-gr;width:281mm;font-size:7.8pt;line-height:1.25}`
+  + `.sd-subject-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;align-items:start;margin-top:1.5mm}.sd-subjects{min-width:0}.sd-subjects p{margin:0 0 .6mm}`
+  + `.sd-gr{page:sd-gr;width:281mm;font-size:7.5pt;line-height:1.22}`
   + `.sd-gr h1{font-size:15pt;text-align:center;margin:0 0 1mm;line-height:1.35}`
   + `.sd-gr-top{display:flex;gap:5mm;align-items:flex-start}.sd-gr-top div{flex:1;min-width:0}.sd-gr .sd-line{margin-top:1.4mm}.sd-gr .sd-f{min-width:0}`
-  + `.sd-gr table{table-layout:fixed;margin-top:2.5mm}.sd-gr th,.sd-gr td{padding:.7mm .6mm;overflow-wrap:anywhere;vertical-align:top}`
-  + `.sd-gr td{height:6mm}.sd-gr .sd-v{height:40mm;vertical-align:bottom;background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact}`
-  + `.sd-gr .sd-v span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:38mm;line-height:1.2;text-align:left}`
+  + `.sd-gr table{table-layout:fixed;margin-top:2.5mm}.sd-gr th,.sd-gr td{padding:.55mm .6mm;overflow-wrap:anywhere;vertical-align:top}`
+  + `.sd-gr td{height:5mm}.sd-gr .sd-v{height:34mm;vertical-align:bottom;background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact}`
+  + `.sd-gr .sd-v span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:32mm;line-height:1.2;text-align:left}`
   + `.sd-gr .sd-num{background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:.5mm}`
-  + `.sd-gr .sd-head-row{display:table-header-group}`
+  + `.sd-gr thead{display:table-header-group}.sd-gr .sd-qr{width:15mm;height:15mm}`
   + grWidths.map((w, i) => `.sd-gr th:nth-child(${i + 1}){width:${w}%}`).join('')
-  + `.sd-gr-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:5mm;font-size:9.5pt}`
-  + `.sd-stamp{border:1.4px dashed #555;border-radius:50%;width:22mm;height:22mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;line-height:1.3}`
+  + `.sd-gr-foot{display:flex;justify-content:space-between;align-items:center;gap:10mm;margin-top:6mm;font-size:9.5pt}.sd-gr-foot .sd-sign-name{padding:0 6mm 2mm 0}`
+  + `.sd-stamp{border:1.4px dashed #555;border-radius:50%;width:22mm;height:22mm;flex:none;margin:0 4mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;line-height:1.3}`
   + `@media screen{.sd-doc{padding:8mm;margin:0 auto 6mm;box-shadow:0 1px 6px #0003}}@media print{.sd-doc{box-shadow:none}}`;
