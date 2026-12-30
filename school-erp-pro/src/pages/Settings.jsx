@@ -1,5 +1,6 @@
 import ClassDivisionSettings from "../components/ClassDivisionSettings";
 import WhatsAppSenders from "../components/WhatsAppSenders";
+import SchoolProfileSettings from "../components/SchoolProfileSettings";
 import { notify } from "../components/Feedback";
 import { useState } from "react";
 import { schoolForForms } from "../services/officialForms";
@@ -85,7 +86,7 @@ export default function Settings({ onSaved, onNavigate }) {
 
       <br />
       <button disabled={imageLoading||saving} onClick={save}>{saving?t('Saving to school database...','शाळेच्या डेटाबेसमध्ये जतन होत आहे…'):t('Save Settings','सेटिंग्ज जतन करा')}</button>
-      <button onClick={testWhatsApp}>{t("Open WhatsApp test message", "WhatsApp वर चाचणी संदेश उघडा")}</button><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/>
+      <button onClick={testWhatsApp}>{t("Open WhatsApp test message", "WhatsApp वर चाचणी संदेश उघडा")}</button><SchoolProfileSettings settings={settings} onSave={next=>persist(next)}/><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/>
     </div>
   );
 }
