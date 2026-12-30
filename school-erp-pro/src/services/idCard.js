@@ -22,7 +22,7 @@ export const ID_CARD_SHEET_HEIGHT_MM = 250;
 const DEFAULTS = {
   trustLine: 'Late Amanulla Motiwala Shikshan Prasarak Mandal, Aurangabad (Minority Trust)',
   schoolLine: 'LATE GURUBAKSHSING SABARWAL',
-  schoolSubLine: 'SEC & HIGHER SEC SCHOOL',
+  schoolSubLine: 'SEC & HIGHER SEC SCHOOL, NAIGAON',
   footerLine1: 'Naigaon (Bhikapur), Sawangi',
   footerLine2: 'Tq. & Dist. Chhatrapati Sambhajinagar',
 };
@@ -211,8 +211,8 @@ html, body { margin: 0; padding: 0; }
 .idc-header { background: linear-gradient(180deg, #2456c8, #1b4fa0); text-align: center; padding: 1.2mm 2mm 1.4mm; flex: none; }
 .idc-trust { color: #fff; font-size: 4.9pt; line-height: 1.2; }
 .idc-school-pill { background: #f6d9dc; border-radius: 999px; margin: 0.8mm 0 0.6mm; padding: 0.7mm 1.5mm; }
-.idc-school-pill b { color: #1b4fa0; font-size: 7.4pt; line-height: 1.15; letter-spacing: -0.1pt; overflow-wrap: anywhere; }
-.idc-school-sub b { color: #fff; font-size: 7.4pt; line-height: 1.15; letter-spacing: 0.1pt; overflow-wrap: anywhere; }
+.idc-school-pill b { color: #1b4fa0; font-size: 7pt; line-height: 1.15; letter-spacing: -0.1pt; overflow-wrap: anywhere; }
+.idc-school-sub b { color: #fff; font-size: 6.7pt; line-height: 1.15; letter-spacing: 0; overflow-wrap: anywhere; }
 .idc-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1.2mm 3mm 0.8mm; background: linear-gradient(160deg, #fff8ec 0%, #fdecec 100%); overflow: hidden; }
 .idc-ribbon { position: absolute; width: 22mm; height: 4.5mm; border-radius: 999px; background: linear-gradient(90deg, #7b5ea7, #e58bb1); opacity: 0.75; }
 .idc-ribbon-left { left: -9mm; top: 7mm; transform: rotate(-14deg); }
@@ -220,23 +220,23 @@ html, body { margin: 0; padding: 0; }
 .idc-top-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; }
 .idc-gr { width: 11mm; text-align: center; }
 .idc-gr-label { display: block; background: #2456c8; color: #fff; font-size: 6.5pt; font-weight: bold; border-radius: 1.2mm; padding: 0.7mm 0; }
-.idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; white-space: nowrap; }
-.idc-photo { width: 17mm; height: 22mm; object-fit: cover; object-position:center 68%; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
+.idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; }
+.idc-photo { width: 18mm; height: 23mm; object-fit: cover; object-position:center 68%; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
 .idc-photo-empty { display: flex; align-items: center; justify-content: center; color: #888; font-size: 7pt; font-weight: bold; letter-spacing: 0.5pt; }
 .idc-emblem { width: 13mm; height: 13mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
 .idc-emblem-empty { visibility: hidden; }
-.idc-fields { position: relative; margin-top: 1.4mm; display: flex; flex-direction: column; gap: 0.6mm; }
+.idc-fields { position: relative; margin-top: 1mm; display: flex; flex-direction: column; gap: 0.45mm; }
 .idc-field { display: flex; align-items: baseline; gap: 1.5mm; }
 .idc-label { width: 14mm; flex: none; font-size: 6.8pt; font-weight: bold; letter-spacing: 0.2pt; }
 .idc-value { flex: 1; min-width: 0; font-size: 6.8pt; font-weight: bold; line-height: 1.12; overflow: hidden; overflow-wrap: anywhere; }
 .idc-name { color: #d32f2f; font-size: 7.4pt; }
 .idc-address { font-size: 6.4pt; line-height: 1.15; max-height: 5.2mm; }
-.idc-bottom-row { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; }
+.idc-bottom-row { position: relative; margin-top: auto; min-height: 16mm; display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; }
 .idc-sign { display: flex; flex-direction: column; }
 .idc-sign-space { display: block; height: 1.2mm; }
 .idc-sign-text { color: #1b4fa0; font-size: 6.6pt; font-weight: bold; line-height: 1.15; }
 .idc-year { color: #555; font-size: 6pt; margin-top: 0.4mm; }
-.idc-qr { width: 13mm; height: 13mm; flex: none; background: #fff; }
+.idc-qr { width: 16mm; height: 16mm; flex: none; background: #fff; padding: 1.2mm; border: 0.25mm solid #d7deea; }
 .idc-footer { background: linear-gradient(180deg, #2456c8, #1b4fa0); color: #fff; text-align: center; padding: 1mm 2mm 1.2mm; flex: none; }
 .idc-footer p { font-size: 7pt; line-height: 1.2; overflow-wrap: anywhere; }
 @media print {

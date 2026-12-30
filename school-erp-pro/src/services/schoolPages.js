@@ -2,7 +2,7 @@ import {profileForSettings,SCHOOL_ABOUT_DEFAULTS} from './schoolProfile.js';
 // Text for the "शाळा" menu. Facts come only from the school's UDISE+ profile; everything else is a draft the school approves.
 // Line format: "# heading", "- point", "label | value"; other lines are paragraphs.
 const words={
- 'Yes':'आहे','No':'नाही','Rented':'भाड्याची','Marathi':'मराठी','State':'राज्य मंडळ','Rural':'ग्रामीण','Co-Educational':'सहशिक्षण (मुले व मुली)','Non-Residential':'अनिवासी','Formal School':'औपचारिक शाळा','Govt. Aided':'शासन अनुदानित','Tap water':'नळाचे पाणी','Barbed wire fencing':'तारेचे कुंपण','Naigaon Bhikapur, Tq. & Dist. Chhatrapati Sambhajinagar':'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर',
+ 'Yes':'आहे','No':'नाही','Rented':'भाड्याची','Marathi':'मराठी','State':'राज्य मंडळ','Rural':'ग्रामीण','Co-Educational':'सहशिक्षण (मुले व मुली)','Non-Residential':'अनिवासी','Formal School':'औपचारिक शाळा','Govt. Aided':'शासन अनुदानित','Tap water':'नळाचे पाणी','Barbed wire fencing':'तारेचे कुंपण','Naigaon Bhikapur, Tq. & Dist. Chhatrapati Sambhajinagar':'नायगाव (भिकापूर), पोस्ट सावंगी, ता. जि. छत्रपती संभाजीनगर','Pholambari':'फुलंब्री','JALNA':'जालना',
  'Maharashtra State Board of Secondary and Higher Secondary Education':'महाराष्ट्र राज्य माध्यमिक व उच्च माध्यमिक शिक्षण मंडळ','55-Private Aided 80 (National: 7-Partially Govt. Aided)':'खाजगी, ८०% अनुदानित','Yes — Muslim minority':'अल्पसंख्याक व्यवस्थापन (मुस्लिम)','5-Up. Pr. Secondary and Higher Sec (classes 8 to 12)':'इयत्ता ८ वी ते १२ वी',
  'Permanent: Upper Primary 2003, Secondary 2003, Higher Secondary 2008':'कायम मान्यता: उच्च प्राथमिक २००३, माध्यमिक २००३, उच्च माध्यमिक २००८','56.09.025 (Class IX-X)':'56.09.025 (इयत्ता ९ वी व १० वी)','56.01.091 (Class XI-XII, Arts stream)':'56.01.091 (इयत्ता ११ वी व १२ वी, कला शाखा)',
  'Upper Primary to Secondary 2003; Secondary to Higher Secondary 2008':'माध्यमिक २००३, उच्च माध्यमिक २००८','8 (Upper Primary 1, Secondary 5, Higher Secondary 2; all Pucca, good condition)':'८ (सर्व पक्क्या व सुस्थितीत)','1 (Pucca 1, Double-Storey 1)':'१ (पक्की, दुमजली)','6560 Square Feet':'६,५६० चौ. फूट','Yes for all (210 students)':'सर्व विद्यार्थ्यांसाठी आहे','Yes (fans in 8 classrooms, AC 0)':'आहे (८ वर्गांत पंखे)',
@@ -45,7 +45,7 @@ ${table(s,[['स्थापना','basic','establishmentYear'],['वर्ग�
 'Vision & Mission':({about})=>`# ध्येय
 ग्रामीण भागातील प्रत्येक विद्यार्थी ज्ञानाने समर्थ, विचाराने स्वतंत्र आणि वागण्याने जबाबदार नागरिक व्हावा.
 # ध्येयवाक्य
-ज्ञान, संस्कार आणि स्वावलंबन.
+ज्ञानाचा दिवा, घरोघरी लावा.
 # उद्दिष्टे
 ${custom(about,'objectives')||`- प्रत्येक विद्यार्थ्याला समजेल अशा पद्धतीने दर्जेदार शिक्षण देणे
 - भाषा, गणित व विज्ञान या विषयांचा पाया पक्का करणे
@@ -95,7 +95,7 @@ ${name} या आपल्या विद्यालयात तुमचे
 'School Information':({s,p,name})=>`${name} यांची अधिकृत माहिती.
 # मूलभूत माहिती
 UDISE क्रमांक | ${p.udise||''}
-${table(s,[['पत्ता','basic','address'],['गाव','basic','village'],['केंद्र','basic','cluster'],['तालुका','basic','block'],['जिल्हा','basic','district'],['पिन कोड','basic','pinCode'],['स्थापना वर्ष','basic','establishmentYear'],['क्षेत्र','basic','locationType']])}
+${table(s,[['पत्ता','basic','address'],['गाव','basic','village'],['केंद्र','basic','cluster'],['तालुका','basic','block'],['जिल्हा','basic','district'],['पिन कोड','basic','pinCode'],['स्थापना वर्ष','basic','establishmentYear'],['क्षेत्र','basic','locationType'],['विधानसभा मतदारसंघ','basic','assemblyConstituency'],['लोकसभा मतदारसंघ','basic','parliamentaryConstituency']])}
 # शैक्षणिक माहिती
 ${table(s,[['वर्ग','management','category'],['माध्यम','academic','medium'],['शाळेचा प्रकार','management','schoolType'],['निवासी / अनिवासी','management','residential'],['अभ्यासक्रम','academic','curriculumUpperPrimary'],['कामाचे दिवस (वार्षिक)','academic','instructionalDays']])}
 ${date(s.basic?.sessionStart)?`सत्र | ${s.basic.sessionStart} ते ${s.basic.sessionEnd}`:''}
@@ -115,9 +115,9 @@ UDISE क्रमांक | ${p.udise||''}
 
 'Infrastructure':({s})=>`विद्यार्थ्यांना सुरक्षित व शिक्षणास पोषक वातावरण मिळावे यासाठी विद्यालयात पुढील सुविधा आहेत.
 # इमारत व वर्गखोल्या
-${table(s,[['इमारत','facilities','buildingBlocks'],['इमारतीचा दर्जा','facilities','buildingStatus'],['जागा','facilities','landArea'],['वर्गखोल्या','facilities','classroomsInstructional'],['इतर खोल्या','facilities','otherRooms'],['बाक व फर्निचर','facilities','furniture'],['वीज','facilities','electricity'],['कुंपण','facilities','boundaryWall'],['रॅम्प','facilities','ramp'],['मैदान','facilities','playground']])}
+${table(s,[['इमारत','facilities','buildingBlocks'],['इमारतीचा दर्जा','facilities','buildingStatus'],['जागा','facilities','landArea'],['वर्गखोल्या','facilities','classroomsInstructional'],['इतर खोल्या','facilities','otherRooms'],['मुख्याध्यापक कक्ष','facilities','headRoom'],['कर्मचारी कक्ष','facilities','staffRoom'],['बाक व फर्निचर','facilities','furniture'],['वीज','facilities','electricity'],['कुंपण','facilities','boundaryWall'],['रॅम्प','facilities','ramp'],['मैदान','facilities','playground']])}
 # ग्रंथालय, प्रयोगशाळा व संगणक
-${table(s,[['ग्रंथालय','toiletsWater','libraryBooks'],['वर्तमानपत्रे व मासिके','toiletsWater','newspapersMagazines'],['एकात्मिक विज्ञान प्रयोगशाळा','healthLabs','integratedScienceLab'],['भौतिकशास्त्र प्रयोगशाळा','healthLabs','physicsLab'],['रसायनशास्त्र प्रयोगशाळा','healthLabs','chemistryLab'],['जीवशास्त्र प्रयोगशाळा','healthLabs','biologyLab'],['संगणक','digital','desktops'],['प्रोजेक्टर','digital','projectors'],['स्मार्ट टीव्ही','digital','smartTv'],['इंटरनेट','digital','internet'],['वीज गेल्यास पर्यायी सोय','digital','powerBackup']])}
+${table(s,[['ग्रंथालय','toiletsWater','libraryBooks'],['वर्तमानपत्रे व मासिके','toiletsWater','newspapersMagazines'],['एकात्मिक विज्ञान प्रयोगशाळा','healthLabs','integratedScienceLab'],['भौतिकशास्त्र प्रयोगशाळा','healthLabs','physicsLab'],['रसायनशास्त्र प्रयोगशाळा','healthLabs','chemistryLab'],['जीवशास्त्र प्रयोगशाळा','healthLabs','biologyLab'],['संगणकशास्त्र प्रयोगशाळा','healthLabs','computerScienceLab'],['गणित साहित्य संच','digital','mathsKit'],['विज्ञान साहित्य संच','digital','scienceKit'],['संगणक','digital','desktops'],['लॅपटॉप','digital','laptops'],['प्रिंटर','digital','printers'],['स्कॅनर','digital','scanner'],['प्रोजेक्टर','digital','projectors'],['स्मार्ट टीव्ही','digital','smartTv'],['इंटरनेट','digital','internet'],['वीज गेल्यास पर्यायी सोय','digital','powerBackup']])}
 # पाणी व स्वच्छता
 ${table(s,[['पिण्याचे पाणी','toiletsWater','drinkingWaterSource'],['पाणी शुद्धीकरण (RO)','toiletsWater','waterPurifierRo'],['पाण्याची तपासणी','toiletsWater','waterQualityTested'],['मुलांची शौचालये','toiletsWater','toiletBoys'],['मुलींची शौचालये','toiletsWater','toiletGirls'],['हात धुण्याची सोय','toiletsWater','handwashMeals'],['पर्जन्यजल संधारण','toiletsWater','rainwaterHarvesting']])}`,
 
