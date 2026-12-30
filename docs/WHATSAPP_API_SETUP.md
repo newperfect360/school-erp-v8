@@ -11,8 +11,8 @@
 5. Payment method जोडा.
 6. Business settings → System users → नवीन system user → App द्या → **Generate token**.
    परवानग्या: `whatsapp_business_messaging`, `whatsapp_business_management`.
-7. **Phone number ID** नोंदवा. हा मोबाइल क्रमांक नसतो, वेगळा ID असतो.
-8. WhatsApp Manager → Phone numbers → Profile मध्ये **Display name म्हणून शाळेचे पूर्ण नाव** ठेवा (उदा. स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव) आणि profile photo म्हणून शाळेचा logo लावा. त्यामुळे पालकांना message शाळेच्या नावाने दिसेल आणि लगेच ओळखता येईल. Display name Meta कडून मंजूर व्हावे लागते.
+7. **Phone number ID** नोंदवा. हा मोबाईल क्रमांक नसतो, वेगळा ID असतो.
+8. WhatsApp Manager → Phone numbers → Profile मध्ये **Display name म्हणून शाळेचे पूर्ण नाव** ठेवा (उदा. स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव) आणि profile photo म्हणून शाळेचा logo लावा. त्यामुळे पालकांना message शाळेच्या नावाने दिसेल आणि लगेच ओळखता येईल. Display name Meta कडून मंजूर व्हावे लागते.
 
 ## ब. संदेश नमुने (WhatsApp Manager → Message templates)
 
