@@ -175,7 +175,7 @@ export function renderAttendanceCertificate(student = {}, settings = {}, extras 
     + line(`<span class="sd-f"><span>शाळेचे नाव:-</span>${fill(school.name, 5)}</span>`)
     + (school.address ? `<p class="sd-addr">${esc(school.address)}</p>` : '')
     + `<div class="sd-line sd-between"><span>जा.क्र. ${fill(pick(extras, 'outward_no', 'outwardNo', 'serial_number'), 2)}</span><span>दि.: ${fill(dmy(issueDate(extras)), 2)}</span></div>`
-    + `<h2 class="sd-title">उपस्थिती प्रमाणपत्र</h2>`
+    + `<div class="sd-with-photo"><h2 class="sd-title sd-grow">उपस्थिती प्रमाणपत्र</h2>${photoBox(student)}</div>`
     + `<p class="sd-body">प्रमाणित करण्यात येते की, (विद्यार्थ्याचे संपूर्ण नाव) ${fill(nameOf(student), 4)} ${ha}, जून ${fill(fromYear, 1)} ते ${fill(toYear, 1)} या वर्षी वर्ग ${fill(first(pick(extras, 'class_name', 'className'), classOf(student)), 2)} या वर्गात केंद्र ${fill(pick(extras, 'kendra', 'centre', 'center'), 2)} ता. ${fill(pick(extras, 'taluka') || settings.taluka, 2)} जि. ${fill(pick(extras, 'district') || settings.district, 2)} या शाळेत शिकत आहे. ${tyachi} उपस्थिती खालीलप्रमाणे आहे.</p>`
     + `<table><thead><tr><th>अ.क्र.</th><th>कामाचे एकूण दिवस</th><th>विद्यार्थ्याची उपस्थिती दिवस</th><th>शेकडेवारी %</th><th>शेरा</th></tr></thead><tbody>`
     + rows.map((r, i) => {
@@ -183,7 +183,7 @@ export function renderAttendanceCertificate(student = {}, settings = {}, extras 
       return `<tr><td>${mrDigits(i + 1)}</td><td>${esc(w)}</td><td>${esc(p)}</td><td>${esc(first(r.percentage, attendancePercentage(w, p)))}</td><td>${esc(first(r.remark, r.remarks))}</td></tr>`;
     }).join('')
     + `</tbody></table><div class="sd-foot">${studentQr(school, 'उपस्थिती प्रमाणपत्र', student, extras)}`
-    + signRow('वर्गशिक्षकाची स्वाक्षरी', 'मुख्याध्यापक स्वाक्षरी / शिक्का') + `</div></div>`;
+    + signRow('वर्गशिक्षकाची स्वाक्षरी', 'लिपीक', Number(student.className) >= 11 ? 'प्राचार्य स्वाक्षरी / शिक्का' : 'मुख्याध्यापक स्वाक्षरी / शिक्का') + `</div><p class="sd-note">हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे भौतिक सहीची गरज नाही.</p></div>`;
 }
 
 // ----------------------------------------------------------------- प्रवेश पत्रक
@@ -302,7 +302,7 @@ export const schoolDocumentsCss = `@page sd-a4{size:A4 portrait;margin:10mm}@pag
   + `.sd-att td{height:9mm}.sd-app td{height:4.8mm}.sd-app th,.sd-app td{padding:1mm 1.4mm}.sd-left{text-align:left!important}.sd-nowrap{white-space:nowrap}`
   + `.sd-form{font-size:10.5pt}.sd-app{font-size:9.5pt;line-height:1.3}.sd-app p{margin:0 0 .6mm}.sd-app .sd-rule{margin:2mm 0}.sd-app .sd-head h1{font-size:14.5pt}.sd-app .sd-logo{width:15mm;height:16mm}.sd-app .sd-line{margin-top:1.1mm}.sd-app .sd-boxed{margin:1.2mm auto .4mm;padding:.4mm 3mm;font-size:10.5pt}.sd-app .sd-photo{width:25mm;height:28mm}.sd-app .sd-body{line-height:1.5}.sd-app .sd-captions{font-size:8.5pt}.sd-app table{margin-top:2mm}.sd-app .sd-sign{margin-top:5mm}.sd-app .sd-foot .sd-sign{margin-top:5mm}.sd-form .sd-sign{margin-top:8mm}`
   + `.sd-sign{display:flex;justify-content:space-between;gap:6mm;flex:1;margin-top:12mm;font-weight:600}`
-  + `.sd-foot{display:flex;align-items:flex-end;gap:6mm}.sd-foot .sd-sign{margin-top:12mm}`
+  + `.sd-note{font-size:7.5pt;color:#555;margin-top:2mm}.sd-foot{display:flex;align-items:flex-end;gap:6mm}.sd-foot .sd-sign{margin-top:12mm}`
   + `.sd-qrbox{display:flex;align-items:center;gap:2mm;flex:none}.sd-qr{width:20mm;height:20mm;background:#fff}.sd-qrbox small{font-size:7.5pt;line-height:1.3;color:#333}`
   + `.sd-captions{display:flex;gap:8mm;justify-content:center;font-size:9pt}.sd-captions span{min-width:26mm;text-align:center}`
   + `.sd-subject-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;align-items:start;margin-top:1.5mm}.sd-subjects{min-width:0}.sd-subjects p{margin:0 0 .6mm}`

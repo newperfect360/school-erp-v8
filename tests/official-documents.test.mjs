@@ -54,7 +54,7 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
     'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', 'नायगांव (भिकापूर), ता. जि. औरंगाबाद',
     'बोनाफाईड प्रमाणपत्र', 'प्रमाणित करण्यात येते की, कुमारी', 'ही विद्यार्थी', 'हजेरी क्र.',
     'जन्मतारीख', 'ही आहेत.', 'करीता सन', 'साठी बोनाफाईड प्रमाणपत्र देण्यात येत आहे.',
-    'वरिष्ठ लिपीक', 'प्राचार्य', 'पडताळणीसाठी QR',
+    'लिपीक', 'पडताळणीसाठी QR',
   ]) assert.ok(html.includes(text), `Bonafide missing: ${text}`);
   assert.match(html, qrImg);
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');
@@ -117,4 +117,28 @@ test('TC is compacted to one A4 and bulk documents break per section', () => {
   assert.match(officialCss, /\.document\{break-after:page/);
   assert.match(officialCss, /\.document:last-child\{break-after:auto/);
   assert.match(officialCss, /\.document \.sf-tc,\.document \.sf-bona\{break-after:auto/);
+});
+
+test('footer says computer generated, no PREVIEW/GR note; DOB in Marathi words', async () => {
+  const { dateWords } = await import('../school-erp-pro/src/services/officialForms.js');
+  assert.equal(dateWords('2014-05-01'), 'एक मे दोन हजार चौदा');
+  const html = renderBonafide({ ...student, dob: '2014-05-01' }, { tenantId: 'gbs-school' }, extras, { draft: false });
+  assert.ok(html.includes('हे प्रमाणपत्र संगणकाद्वारे तयार करण्यात आले आहे, त्यामुळे भौतिक सहीची गरज नाही.'));
+  assert.ok(!html.includes('संगणकीय नोंद'));
+  assert.ok(html.includes('एक मे दोन हजार चौदा'));
+});
+
+test('bonafide head label by class: 8-10 मुख्याध्यापक, 11-12 प्राचार्य, only लिपीक', () => {
+  for (const [cls, label] of [[8,'मुख्याध्यापक'],[10,'मुख्याध्यापक'],[11,'प्राचार्य'],[12,'प्राचार्य']]) {
+    const html = renderBonafide({ ...student, className: cls }, { tenantId: 'gbs-school' }, extras, { draft: false });
+    assert.ok(html.includes(label), cls + ' ' + label);
+    assert.ok(!html.includes('वरिष्ठ लिपीक'));
+  }
+});
+
+test('bonafide shows student photo right side, placeholder if missing', () => {
+  const withPhoto = renderBonafide({ ...student, photo: 'data:image/png;base64,iVBORw0KGgo=' }, { tenantId: 'gbs-school' }, extras, { draft: false });
+  assert.ok(withPhoto.includes('class="sf-photo"'));
+  const without = renderBonafide(student, { tenantId: 'gbs-school' }, extras, { draft: false });
+  assert.ok(without.includes('sf-photo-empty'));
 });
