@@ -310,7 +310,7 @@ html, body { margin: 0; padding: 0; }
 .ht-title b { display: block; font-size: 14pt; letter-spacing: 0.4pt; }
 .ht-title span { display: block; font-size: 10.5pt; margin-top: 0.6mm; }
 .ht-student { display: flex; gap: 5mm; margin-top: 3.5mm; align-items: flex-start; }
-.ht-photo { width: 25mm; height: 30mm; object-fit: cover; object-position: center top; border: 0.35mm solid #1b4fa0; background: #fff; flex: none; }
+.ht-photo { width: 25mm; height: 30mm; object-fit: cover; object-position: center 42%; border: 0.35mm solid #1b4fa0; background: #fff; flex: none; }
 .ht-ticket-one .ht-photo { width: 32mm; height: 38mm; }
 .ht-photo-empty { display: flex; align-items: center; justify-content: center; text-align: center; color: #888; font-size: 9pt; font-weight: bold; }
 .ht-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.6mm; padding-top: 1mm; }
@@ -348,7 +348,7 @@ html, body { margin: 0; padding: 0; }
 .ht-qr-box { width: 24mm; flex: none; text-align: center; font-size: 7.5pt; color: #33475f; }
 .ht-qr-box .ht-qr { width: 22mm; height: 22mm; }
 .ht-photo-col { width: 38mm; flex: none; display: flex; flex-direction: column; gap: 2mm; align-items: center; }
-.ht-photo-col .ht-photo { width: 28mm; height: 37mm; object-fit: cover; object-position: center 22%; display: block; }
+.ht-photo-col .ht-photo { width: 28mm; height: 37mm; object-fit: cover; object-position: center 42%; display: block; }
 .ht-ticket-two .ht-photo-col .ht-photo { width: 26mm; height: 34mm; }
 .ht-ticket-two { padding: 3mm 4mm 2.5mm; }
 .ht-ticket-two .ht-logo { width: 18mm; height: 18mm; }

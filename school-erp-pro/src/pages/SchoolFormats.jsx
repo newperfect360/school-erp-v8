@@ -15,6 +15,7 @@ import {createFirebaseRepository} from '../backend/firebaseRepository';
 import { formatTypes, formatFields, groupFormats, placeholders, defaultFormat, templateContext, renderFormat, documentHtml, downloadDocument, sanitizeFormatHtml, safeCss, escapeHtml } from "../services/templates";
 import { OFFICIAL_LAYOUT, officialCss, fieldLabels, fieldChoices, studentOnlyFields, leavingValues, leavingProblems, serialProblem, nextSerial, renderLeaving, renderBonafide } from "../services/officialForms";
 import { aggregateResults } from "../services/results";
+import { renderMarksheetHtml, marksheetCss } from "../services/marksheetHtml";
 import { renderGeneralRegister, renderAttendanceCertificate, renderAdmissionForm, renderAdmissionApplication, schoolDocumentsCss, attendanceSummary } from "../services/schoolDocuments";
 import { renderIdCard, renderIdCardSheet, idCardCss } from "../services/idCard";
 import { normalizeDate } from "../services/studentImport";
@@ -42,8 +43,10 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   const [previewSource, setPreviewSource] = useState(null);
   const frame = useRef(null);
   useEffect(() => { setType(initialType); setPreview(""); setIssued(null); setEditor(null); }, [initialType]);
-  const template = templates.find(item => item.type === type) || defaultFormat(type);
-  const official = template.layout === OFFICIAL_LAYOUT, leaving = official && type === "Leaving Certificate", schoolDoc = ["General Register Extract", "Attendance Certificate", "Admission Form", "Admission Application"].includes(type), idCards = type === "Student ID Card", css = official ? officialCss : schoolDoc ? schoolDocumentsCss : idCards ? idCardCss : template.css;
+  const savedTemplate = templates.find(item => item.type === type);
+  const forcedType = ["Bonafide Certificate","Leaving Certificate","Marksheet","Annual Result","Progress Card","Student ID Card","General Register Extract","Attendance Certificate","Admission Form","Admission Application"].includes(type);
+  const template = forcedType ? { ...defaultFormat(type), approved: savedTemplate?.approved || false } : (savedTemplate || defaultFormat(type));
+  const official = ["Bonafide Certificate","Leaving Certificate"].includes(type), marksheet = ["Marksheet","Annual Result","Progress Card"].includes(type), leaving = official && type === "Leaving Certificate", schoolDoc = ["General Register Extract", "Attendance Certificate", "Admission Form", "Admission Application"].includes(type), idCards = type === "Student ID Card", css = official ? officialCss : marksheet ? marksheetCss : schoolDoc ? schoolDocumentsCss : idCards ? idCardCss : template.css;
   const only = selected.length === 1 ? students.find(s => s.id === selected[0]) : null, known = leaving && only ? leavingValues(only) : {};
   const choose = ids => { setSelected(ids); setConfirmExit(false); setExtras(old => ({ ...old, ...Object.fromEntries([...studentOnlyFields, "serial_number"].map(key => [key, ""])) })); };
   const targets = () => groupFormats.includes(type) ? [{ name: "School group", groupIds: selected }] : students.filter(s => selected.includes(s.id));
@@ -62,14 +65,9 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
     if (type === "Attendance Certificate") { let wd = extras.working_days, pd = extras.present_days; if (!wd || !pd) { const summary = attendanceSummary(readStored("erp_pro_attendance", {}), student.id, extras.academic_year); if (summary.workingDays) { wd = wd || summary.workingDays; pd = pd || summary.presentDays; } } return sanitizeFormatHtml(renderAttendanceCertificate(student, schoolSettings, { ...extras, working_days: wd, present_days: pd })); }
     if (type === "Admission Form") return sanitizeFormatHtml(renderAdmissionForm(student, schoolSettings, extras));
     if (type === "Admission Application") return sanitizeFormatHtml(renderAdmissionApplication(student, schoolSettings, extras));
+    if (marksheet) { const rows = readStored("erp_pro_results", []).filter(r => (r.studentId === student.id || (!r.studentId && r.grNo === student.grNo)) && r.exam === extras.exam && (!r.academicYear || r.academicYear === extras.academic_year)); return sanitizeFormatHtml(renderMarksheetHtml(student, schoolSettings, rows, extras)); }
     if (official) return sanitizeFormatHtml((leaving ? renderLeaving : renderBonafide)(student, schoolSettings, extras, { number, draft: !template.approved }));
     const values = { ...extras, document_type: type, certificate_number: number, last_class: extras.last_class || student.className, previous_school: extras.previous_school || student.previousSchool, admission_date: extras.admission_date || student.admissionDate, emergency_contact: extras.emergency_contact || student.emergencyContact || student.mobile, medical_note: extras.medical_note || student.healthNotes };
-    if (["Marksheet", "Annual Result", "Progress Card"].includes(type)) {
-      const rows = readStored("erp_pro_results", []).filter(r => (r.studentId === student.id || (!r.studentId && r.grNo === student.grNo)) && r.exam === extras.exam && (!r.academicYear || r.academicYear === extras.academic_year));
-      if (!rows.length) throw new Error(`No marks for ${student.name}, ${extras.exam}, ${extras.academic_year}.`);
-      const summary = aggregateResults(rows);
-      Object.assign(values, { total: `${summary.total}/${summary.max}`, percentage: `${summary.percentage}%`, grade: summary.grade, result: summary.pass ? "Pass" : "Fail", subject_marks: `<table><tr><th>Subject</th><th>Component</th><th>Marks</th></tr>${rows.map(r => `<tr><td>${escapeHtml(r.subject)}</td><td>${escapeHtml(r.component || "Theory")}</td><td>${Number(r.obtainedMarks)}/${Number(r.maxMarks)}</td></tr>`).join("")}</table>` });
-    }
     if (["Trip Student List", "Attendance Register"].includes(type)) {
       const members = students.filter(s => selected.includes(s.id)); if (!members.length) throw new Error("Choose students in Bulk Generate for this register.");
       const attendance = readStored("erp_pro_attendance", {}), days = Object.keys(attendance).filter(date => date.startsWith(extras.month || "")).sort();
