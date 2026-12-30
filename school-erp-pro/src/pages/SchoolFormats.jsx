@@ -15,6 +15,8 @@ import {createFirebaseRepository} from '../backend/firebaseRepository';
 import { formatTypes, formatFields, groupFormats, placeholders, defaultFormat, templateContext, renderFormat, documentHtml, downloadDocument, sanitizeFormatHtml, safeCss, escapeHtml } from "../services/templates";
 import { OFFICIAL_LAYOUT, officialCss, fieldLabels, fieldChoices, studentOnlyFields, leavingValues, leavingProblems, serialProblem, nextSerial, renderLeaving, renderBonafide } from "../services/officialForms";
 import { aggregateResults } from "../services/results";
+import { renderGeneralRegister, renderAttendanceCertificate, renderAdmissionForm, renderAdmissionApplication, schoolDocumentsCss } from "../services/schoolDocuments";
+import { renderIdCard, renderIdCardSheet, idCardCss } from "../services/idCard";
 import { normalizeDate } from "../services/studentImport";
 import {resolveSchoolSettings} from '../services/schoolIdentity';
 import { PageHeading, EmptyState } from "../design/SchoolUI";
@@ -39,12 +41,18 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   const [previewSource, setPreviewSource] = useState(null);
   const frame = useRef(null);
   const template = templates.find(item => item.type === type) || defaultFormat(type);
-  const official = template.layout === OFFICIAL_LAYOUT, leaving = official && type === "Leaving Certificate", css = official ? officialCss : template.css;
+  const official = template.layout === OFFICIAL_LAYOUT, leaving = official && type === "Leaving Certificate", schoolDoc = ["General Register Extract", "Attendance Certificate", "Admission Form", "Admission Application"].includes(type), idCards = type === "Student ID Card", css = official ? officialCss : schoolDoc ? schoolDocumentsCss : idCards ? idCardCss : template.css;
   const only = selected.length === 1 ? students.find(s => s.id === selected[0]) : null, known = leaving && only ? leavingValues(only) : {};
   const choose = ids => { setSelected(ids); setExtras(old => ({ ...old, ...Object.fromEntries([...studentOnlyFields, "serial_number"].map(key => [key, ""])) })); };
   const targets = () => groupFormats.includes(type) ? [{ name: "School group", groupIds: selected }] : students.filter(s => selected.includes(s.id));
   const sourceSnapshot = () => JSON.stringify(["erp_pro_students", "erp_pro_results", "erp_pro_attendance", "erp_pro_document_templates", "schoolSettings"].map(key => readStored(key,null)));
   const build = (student, number = "PREVIEW") => {
+    const schoolSettings = resolveSchoolSettings(settings);
+    if (type === "General Register Extract") { const members = selected.length ? classStudents.filter(s => selected.includes(s.id)) : classStudents; return sanitizeFormatHtml(renderGeneralRegister(members, schoolSettings, { className: members[0]?.className, division: members[0]?.division, academicYear: extras.academic_year, issue_date: extras.issue_date })); }
+    if (idCards) { const members = selected.length ? students.filter(s => selected.includes(s.id)) : classStudents; return sanitizeFormatHtml(members.length > 1 ? renderIdCardSheet(members, schoolSettings) : renderIdCard(members[0] || student, schoolSettings)); }
+    if (type === "Attendance Certificate") { let wd = extras.working_days, pd = extras.present_days; if (!wd || !pd) { const att = readStored("erp_pro_attendance", {}), days = Object.entries(att).filter(([d]) => d.startsWith((extras.academic_year || "").slice(0, 4)) || true); const marked = days.filter(([, r]) => r && r[student.id]); if (marked.length) { wd = wd || marked.length; pd = pd || marked.filter(([, r]) => /^(present|p|उपस्थित)$/i.test(String(r[student.id]))).length; } } return sanitizeFormatHtml(renderAttendanceCertificate(student, schoolSettings, { ...extras, working_days: wd, present_days: pd })); }
+    if (type === "Admission Form") return sanitizeFormatHtml(renderAdmissionForm(student, schoolSettings, extras));
+    if (type === "Admission Application") return sanitizeFormatHtml(renderAdmissionApplication(student, schoolSettings, extras));
     if (official) return sanitizeFormatHtml((leaving ? renderLeaving : renderBonafide)(student, resolveSchoolSettings(settings), extras, { number, draft: !template.approved }));
     const values = { ...extras, certificate_number: number, last_class: extras.last_class || student.className, previous_school: extras.previous_school || student.previousSchool, admission_date: extras.admission_date || student.admissionDate, emergency_contact: extras.emergency_contact || student.emergencyContact || student.mobile, medical_note: extras.medical_note || student.healthNotes };
     if (["Marksheet", "Annual Result", "Progress Card"].includes(type)) {
