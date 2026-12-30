@@ -6,7 +6,7 @@ import {parseStaffFile,mergeStaff} from '../services/staffImport';
 import { useLanguage } from "../design/language";
 import { normalizeMobile, staffContactOf } from "../../../shared/activityPhotos.js";
 
-const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:''};
+const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:'',signature:''};
 // Activity photos go to every staff member on WhatsApp, so mobile/WhatsApp
 // must be real 10-digit Indian numbers (UDISE imports only have masked ones).
 const tenDigit = value => normalizeMobile(value) ? normalizeMobile(value).slice(3) : '';
@@ -25,13 +25,13 @@ export default function Teachers() {
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
-    if (name === "photo") {
+    if (name === "photo" || name === "signature") {
       if (!files?.[0]) return;
       if (!files[0].type.startsWith("image/") || files[0].size > 2 * 1024 * 1024) { notify("2 MB पेक्षा लहान image निवडा"); return; }
       setImageLoading(true);
       const reader = new FileReader();
       reader.onerror = () => { setImageLoading(false); notify("फोटो वाचता आला नाही. पुन्हा निवडा."); };
-      reader.onload = () => { setForm(current => ({ ...current, photo: reader.result })); setImageLoading(false); };
+      reader.onload = () => { setForm(current => ({ ...current, [name]: reader.result })); setImageLoading(false); };
       reader.readAsDataURL(files[0]);
     } else {
       setForm({ ...form, [name]: value });
@@ -125,6 +125,7 @@ export default function Teachers() {
           <label>पत्ता<input name="address" value={form.address} onChange={handleChange} /></label>
 
           <label>फोटो<input ref={photoInput} type="file" name="photo" accept="image/*" onChange={handleChange} /></label>
+          <label>{t("Signature image (for bonafide/TC)", "सहीचा फोटो (बोनाफाईड/TC साठी)")}<input type="file" name="signature" accept="image/png,image/jpeg,image/webp" onChange={handleChange} /></label>{form.signature && <img src={form.signature} width="140" alt={t("Signature", "सही")} />}
 
       </div></section>
 
@@ -140,7 +141,7 @@ export default function Teachers() {
         <button disabled={connection.busy} onClick={confirmImport}>हो, Import करा</button>
         <button onClick={()=>{setImportPreview(null);setImportStatus('Import रद्द केला.');}}>रद्द करा</button>
       </section>}
-      <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,...row})=>row),'teachers.xlsx')}>Export Excel</button>
+      <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,signature:_sig,...row})=>row),'teachers.xlsx')}>Export Excel</button>
 
 
       <p role="status">{connection.status}</p>

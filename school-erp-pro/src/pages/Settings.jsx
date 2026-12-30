@@ -18,13 +18,13 @@ export default function Settings({ onSaved, onNavigate }) {
 
   const change = (e) => {
     const { name, value, files } = e.target;
-    if (name === "logo") {
+    if (["logo","headmasterSignature","clerkSignature","classTeacherSignature"].includes(name)) {
       if (!files?.[0]) return;
       if (!["image/png","image/jpeg","image/webp"].includes(files[0].type) || files[0].size > 500 * 1024) { notify("500 KB पेक्षा लहान PNG, JPEG किंवा WebP image निवडा"); return; }
       setImageLoading(true);
       const reader = new FileReader();
       reader.onerror = () => { setImageLoading(false); notify("फोटो वाचता आला नाही. पुन्हा निवडा."); };
-      reader.onload = () => { setSettings(current => ({ ...current, logo: reader.result })); setImageLoading(false); };
+      reader.onload = () => { setSettings(current => ({ ...current, [name]: reader.result })); setImageLoading(false); };
       reader.readAsDataURL(files[0]);
     } else {
       setSettings({ ...settings, [name]: value });
@@ -83,6 +83,10 @@ export default function Settings({ onSaved, onNavigate }) {
       </div>
 
       {settings.logo && <img src={settings.logo} width="100" alt={t("School logo", "शाळेचा लोगो")} />}
+      <div className="form-grid"><label>{t("Headmaster/Principal signature (PNG/JPEG/WebP, under 500 KB) — shown on bonafide/TC for online PDF sharing", "मुख्याध्यापक/प्राचार्य सही (PNG/JPEG/WebP, 500 KB पेक्षा लहान) — बोनाफाईड/TC वर online PDF साठी दिसेल")}<input type="file" name="headmasterSignature" accept="image/png,image/jpeg,image/webp" onChange={change} /></label></div>
+      {settings.headmasterSignature && <img src={settings.headmasterSignature} width="160" alt={t("Headmaster signature", "मुख्याध्यापक सही")} />}
+      <div className="form-grid"><label>{t("Senior clerk signature", "वरिष्ठ लिपीक सही")}<input type="file" name="clerkSignature" accept="image/png,image/jpeg,image/webp" onChange={change} /></label><label>{t("Class teacher signature (fallback; per-teacher signature in Teachers page is used first)", "वर्गशिक्षक सही (Teachers page मधील प्रत्येक शिक्षकाची सही आधी वापरली जाईल)")}<input type="file" name="classTeacherSignature" accept="image/png,image/jpeg,image/webp" onChange={change} /></label></div>
+      {settings.clerkSignature && <img src={settings.clerkSignature} width="140" alt={t("Clerk signature", "लिपीक सही")} />}{settings.classTeacherSignature && <img src={settings.classTeacherSignature} width="140" alt={t("Class teacher signature", "वर्गशिक्षक सही")} />}
 
       <br />
       <button disabled={imageLoading||saving} onClick={save}>{saving?t('Saving to school database...','शाळेच्या डेटाबेसमध्ये जतन होत आहे…'):t('Save Settings','सेटिंग्ज जतन करा')}</button>

@@ -49,3 +49,8 @@
 .table-scroll td { overflow-wrap: anywhere; }
 .core-page img, .page img { max-width: 100%; }
 .message-sample, .message-empty p { overflow-wrap: anywhere; }
+
+.doc-print-bar{position:sticky;bottom:12px;z-index:50;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#0b3b5c;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);margin:10px 0}
+.doc-print-bar button{background:#f59e0b;color:#111;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:16px;cursor:pointer}
+.doc-print-bar button.secondary{background:#fff}
+@media print{.doc-print-bar{display:none!important}}

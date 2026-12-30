@@ -251,7 +251,7 @@ export default function HallTickets({ settings = {} }) {
     />
 
     {preview
-      ? <iframe ref={frame} title="Hall ticket preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} />
+      ? <><div className="doc-print-bar"><span>🖨️ Hall Ticket</span><button onClick={print}>Print / प्रिंट करा ({warnings.total})</button></div><iframe ref={frame} title="Hall ticket preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
       : <EmptyState icon="badge" title={t("No hall tickets to show", "दाखवण्यासाठी हॉल तिकीटे नाहीत")}
           description={t("Choose a class with students and check the academic year.",
                          "विद्यार्थी असलेला वर्ग निवडा व शैक्षणिक वर्ष तपासा.")} />}

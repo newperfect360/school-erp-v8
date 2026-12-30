@@ -141,7 +141,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
     </section>
 
     {preview
-      ? <iframe ref={frame} title="ID card preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} />
+      ? <><div className="doc-print-bar"><span>🖨️ ID Card</span><button onClick={print}>Print / प्रिंट करा ({warnings.total})</button></div><iframe ref={frame} title="ID card preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
       : <EmptyState icon="badge" title={t("No ID cards to show", "दाखवण्यासाठी ओळखपत्रे नाहीत")}
           description={t("Choose the whole school, a class, or a student, and check the academic year.",
                          "संपूर्ण शाळा, वर्ग किंवा विद्यार्थी निवडा व शैक्षणिक वर्ष तपासा.")} />}
