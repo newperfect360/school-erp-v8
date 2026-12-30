@@ -310,3 +310,6 @@
 .portal-design .portal-main button.share-parent:hover{background:#e8f4ed}
 .portal-design .portal-main a.share-chat{display:inline-flex;align-items:center;min-height:36px;padding:5px 12px;margin:2px 6px;border-radius:6px;background:#17653f;color:#fff;font-size:14px;font-weight:600;text-decoration:none}
 .share-note{padding:12px 14px;border-radius:8px;background:#fff6e0;color:#6b4a00;font-size:15px;line-height:1.6}
+/* Student/staff passport photos: source ID-card crops have a blue bar at top.
+   Consistent crop everywhere — blue bar out, face centred. */
+.school-avatar img,td img,.record-card>img,.record-avatar,.selection-row img,.tiny-avatar,.followup-heading img,.student-photo img,img.student-photo{object-fit:cover!important;object-position:center 68%!important}

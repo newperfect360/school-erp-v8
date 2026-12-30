@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fixMarathiSurname } from '../services/bilingualStudent';
 import { groupByClass } from "../services/games";
 
 // Reusable tick picker: वर्ग निवडा, हजेरी क्रमांकानुसार tick करा, नाव type करायची गरज नाही.
@@ -22,7 +23,7 @@ export default function StudentTickPicker({ students, selected, onChange, label 
     <div className="check-grid">
       {rows.map(s => <label key={s.id}><input type="checkbox" checked={selected.includes(s.id)}
         onChange={e => toggle(s.id, e.target.checked)} />
-        {s.rollNo ? `${s.rollNo}. ` : ""}{s.nameMr || s.name} · GR {s.grNo || "-"}</label>)}
+        {s.rollNo ? `${s.rollNo}. ` : ""}{fixMarathiSurname(s.nameMr || s.student_name_mr || s.name)} · GR {s.grNo || "-"}</label>)}
     </div>
     {!students.length && <p>विद्यार्थी नाहीत — आधी Student Master मध्ये विद्यार्थी भरा.</p>}
   </div>;

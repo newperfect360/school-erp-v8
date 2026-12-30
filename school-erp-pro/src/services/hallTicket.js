@@ -1,3 +1,4 @@
+import { fixMarathiSurname } from './bilingualStudent.js';
 import { qrImage } from '../qr.js';
 import { escapeHtml } from './html.js';
 import { buildVerifyUrl } from './verifyQr.js';
@@ -186,7 +187,7 @@ export function renderHallTicket(student = {}, exam = {}, settings = {}, options
   const logo = safeImage(logoSrc, 'ht-logo', 'School logo');
   const watermark = safeImage(logoSrc, 'ht-watermark', '');
 
-  const nameMr = String(student.student_name_mr || student.name_mr || '').trim();
+  const nameMr = fixMarathiSurname(String(student.student_name_mr || student.name_mr || '').trim());
   const nameEn = String(student.name || '').trim();
   const mother = String(student.mother_name_mr || student.motherName || '').trim();
   const classText = student.division

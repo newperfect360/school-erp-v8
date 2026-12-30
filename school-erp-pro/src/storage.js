@@ -5,6 +5,7 @@ import { notify } from "./components/Feedback";
 import { useEffect, useRef, useState } from "react";
 import {demoActive,demoCommit} from './backend/demoClient';
 import {tagNewYearRecords,yearForDate,academicYears} from './services/academicYears';
+import {normalizeStudents} from './services/bilingualStudent';
 const operationalKey=key=>key.startsWith('erp_pro_')&&key!=='erp_pro_language';
 
 export function readStored(key, fallback) {
@@ -18,7 +19,7 @@ export function readStored(key, fallback) {
     if (Array.isArray(fallback) ? !Array.isArray(value) : !value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("Invalid saved data");
     }
-    return key === "schoolSettings" ? resolveSchoolSettings(value) : Array.isArray(fallback) ? value : { ...fallback, ...value };
+    return key === "schoolSettings" ? resolveSchoolSettings(value) : key === 'erp_pro_students' && Array.isArray(value) ? normalizeStudents(value) : Array.isArray(fallback) ? value : { ...fallback, ...value };
   } catch {
     return key === "schoolSettings" ? resolveSchoolSettings(fallback) : fallback;
   }

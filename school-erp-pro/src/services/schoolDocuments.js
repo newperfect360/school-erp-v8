@@ -1,3 +1,4 @@
+import { fixMarathiSurname } from './bilingualStudent.js';
 // शाळेच्या छापील नमुन्यांप्रमाणे: जनरल रजिस्टर (प्रवेश-निर्गम), उपस्थिती प्रमाणपत्र,
 // प्रवेश पत्रक व प्रवेश अर्ज (कला). Output uses only sanitize-safe tags
 // (div,p,span,b,table,thead,tbody,tr,td,th,img,h1,h2,small,br) so saved issues reprint unchanged.
@@ -11,7 +12,7 @@ import { buildVerifyUrl } from './verifyQr.js';
 
 const first = (...values) => values.find(v => String(v ?? '').trim()) ?? '';
 const pick = (extras, ...keys) => first(...keys.map(k => extras?.[k]));
-const nameOf = s => first(s.student_name_mr, s.name_mr, s.name);
+const nameOf = s => fixMarathiSurname(first(s.student_name_mr, s.name_mr, s.name));
 const fatherOf = s => first(s.father_name_mr, s.fatherName);
 const motherOf = s => first(s.mother_name_mr, s.motherName);
 const classOf = s => [s.className, s.division].filter(Boolean).join(' / ');

@@ -1,4 +1,5 @@
 import ShareToParent from "../components/ShareToParent";
+import { fixMarathiSurname } from '../services/bilingualStudent';
 import { htmlToPdf } from "../services/htmlPdf";
 import { sharePdf } from "../services/pdf";
 import { uiText } from "../design/marathiUi";
@@ -37,7 +38,7 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   const [classKey, setClassKey] = useState(() => { const init = students.find(s => s.id === initialStudent); return init ? classKeyOf(init) : ""; });
   const activeClassKey = classOptions.some(s => classKeyOf(s) === classKey) ? classKey : (classOptions[0] ? classKeyOf(classOptions[0]) : "");
   const classStudents = students.filter(s => classKeyOf(s) === activeClassKey).sort((a, b) => (Number(a.rollNo) || 999) - (Number(b.rollNo) || 999) || String(a.name || "").localeCompare(String(b.name || "")));
-  const studentLabel = s => `${s.rollNo ? `${s.rollNo} — ` : ""}${s.student_name_mr || s.name} (${s.className}वी${s.division ? `/${s.division}` : ""})`;
+  const studentLabel = s => `${s.rollNo ? `${s.rollNo} — ` : ""}${fixMarathiSurname(s.student_name_mr || s.name)} (${s.className}वी${s.division ? `/${s.division}` : ""})`;
   const [extras, setExtras] = useState({ issue_date: localDate(), academic_year: settings.academicYear || "2026-27", exam: "Annual Exam", month: localDate().slice(0, 7), reason: "", last_class: "", progress: "", conduct: "", content: "", remarks: "" });
   const [editor, setEditor] = useState(null), [preview, setPreview] = useState(""), [issued, setIssued] = useState(null);
   const [confirmExit,setConfirmExit]=useState(false);

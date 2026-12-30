@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { fixMarathiSurname } from '../services/bilingualStudent';
 import { readStored } from "../storage";
 import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { useLanguage } from "../design/language";
@@ -55,7 +56,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
   }, [members, settings, validYear]);
 
   const studentLabel = s =>
-    `${s.rollNo ? `${s.rollNo} — ` : ""}${s.student_name_mr || s.name} (${s.className}वी${s.division ? `/${s.division}` : ""})`;
+    `${s.rollNo ? `${s.rollNo} — ` : ""}${fixMarathiSurname(s.student_name_mr || s.name)} (${s.className}वी${s.division ? `/${s.division}` : ""})`;
   const warningLabel = s => `${s.name} · ${t("Class", "इयत्ता")} ${s.className}${s.division ? `/${s.division}` : ""}${s.rollNo ? ` · Roll ${s.rollNo}` : ""}`;
 
   const print = () => {
