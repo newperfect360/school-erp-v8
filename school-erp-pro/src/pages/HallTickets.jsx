@@ -4,6 +4,7 @@ import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { useLanguage } from "../design/language";
 import { notify } from "../components/Feedback";
 import { resolveSchoolSettings } from "../services/schoolIdentity";
+import { fallbackClassTeacher, fallbackHeadmaster } from "../services/staffFallback";
 import { currentAcademicYear, normalizeYear } from "../services/academicYears";
 import { documentHtml, downloadDocument, sanitizeFormatHtml } from "../services/templates";
 import {
@@ -95,7 +96,7 @@ export default function HallTickets({ settings = {} }) {
     const base = resolveSchoolSettings(settings);
     const ct = staff.find(r => String(r.classTeacher||'').replace(/\s/g,'') === `${className}/${division||'A'}` || String(r.classTeacher||'').trim() === String(className));
     const head = staff.find(r => /head|principal|मुख्याध्यापक|प्राचार्य/i.test(r.designation||''));
-    const schoolSettings = { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || '', headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || '' };
+    const schoolSettings = { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || fallbackClassTeacher(base, className), headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || fallbackHeadmaster(base) };
     if (output !== "tickets") {
       const listExam = { name: exam.examName, academicYear: exam.academicYear, className, division, subjects: scheduled };
       return documentHtml(sanitizeFormatHtml(renderExamLists(seated, listExam, schoolSettings, output)), examListsCss);
@@ -127,7 +128,7 @@ export default function HallTickets({ settings = {} }) {
     const base = resolveSchoolSettings(settings);
     const ct = staff.find(r => String(r.classTeacher||'').replace(/\s/g,'') === `${className}/${division||'A'}` || String(r.classTeacher||'').trim() === String(className));
     const head = staff.find(r => /head|principal|मुख्याध्यापक|प्राचार्य/i.test(r.designation||''));
-    return { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || '', headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || '' };
+    return { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || fallbackClassTeacher(base, className), headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || fallbackHeadmaster(base) };
   };
   const oneTicketPdf = async s => htmlToPdf(documentHtml(sanitizeFormatHtml(renderHallTicket(s, exam, ticketSettings(), { seatNo: s.seatNo, layout: "one" })), hallTicketCss));
   const schoolName = () => ticketSettings().schoolName || "शाळा";
