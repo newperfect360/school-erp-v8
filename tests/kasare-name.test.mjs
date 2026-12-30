@@ -22,7 +22,9 @@ test('TC 3 copies, PEN and Aadhaar boxes filled',()=>{
  assert.ok(one.includes('प्रथम प्रत')); assert.ok(!one.includes('मूळ प्रत'));
 });
 
-test('mother tongue by religion wins over stored value',()=>{
- assert.equal(leavingValues({religion:'Muslim',motherTongue:'Marathi'}).mother_tongue,'उर्दू');
- assert.equal(leavingValues({religion:'Hindu',motherTongue:'Urdu'}).mother_tongue,'मराठी');
+test('leaving certificate prints the recorded mother tongue and birth place, never a guess',()=>{
+  const a=leavingValues({student_name_mr:'पाखरे आरती अरविंद',religion:'Muslim',motherTongue:'Marathi',birthTaluka:'Paithan'});
+  assert.equal(a.mother_tongue,'मराठी');assert.equal(a.birth_taluka,'Paithan');
+  const b=leavingValues({student_name_mr:'पाखरे आरती अरविंद',religion:'Hindu',motherTongue:'Other'});
+  assert.deepEqual([b.mother_tongue,b.birth_taluka,b.birth_district,b.birth_state],['','','','']);
 });

@@ -57,10 +57,15 @@ export function mergeStaff(existing, rows, makeId = () => crypto.randomUUID()) {
     if (!staff.name) { skipped++; continue; }
     // Distinct UDISE codes are distinct people, even if an email was
     // copied wrongly in UDISE (seen: peon sharing the clerk's email).
-    const match = result.findIndex((r) =>
+    let match = result.findIndex((r) =>
       (staff.udiseTeacherCode && r.udiseTeacherCode === staff.udiseTeacherCode)
       || (!staff.udiseTeacherCode && !r.udiseTeacherCode && staff.email && r.email && r.email.toLowerCase() === staff.email.toLowerCase())
       || (!staff.udiseTeacherCode && !r.udiseTeacherCode && r.name?.toLowerCase() === staff.name.toLowerCase()));
+    // A contact list has no UDISE codes: match by full name, only when that name is unique.
+    if (match < 0 && !staff.udiseTeacherCode) {
+      const same = result.map((r, i) => (r.name?.trim().toLowerCase() === staff.name.toLowerCase() ? i : -1)).filter((i) => i >= 0);
+      if (same.length === 1) match = same[0];
+    }
     if (match >= 0) {
       const merged = { ...result[match] };
       for (const [k, v] of Object.entries(staff)) if (v) merged[k] = v;

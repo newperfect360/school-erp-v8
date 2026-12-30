@@ -4,7 +4,6 @@ import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
 import {parseStaffFile,mergeStaff} from '../services/staffImport';
 import { useLanguage } from "../design/language";
-import { withStaffFallback } from "../services/staffFallback";
 import { normalizeMobile, staffContactOf } from "../../../shared/activityPhotos.js";
 
 const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:'',signature:''};
@@ -89,7 +88,7 @@ export default function Teachers() {
     }
   };
 
-  const displayTeachers = teachers.map(withStaffFallback);
+  const displayTeachers = teachers;
   const visibleTeachers = displayTeachers.filter(row=>(typeFilter==='All'||(row.staffType||'Teaching')===typeFilter)&&Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
   const missingNumberCount = displayTeachers.filter(row=>!staffContactOf(row)).length;
 

@@ -34,3 +34,10 @@ test("parses the UDISE staff CSV structure (quoted commas, masked mobile)", asyn
   assert.equal(staff[0].mobileMasked, "94******64");
   assert.throws(() => parseStaffCsvText("foo,bar\n1,2\n"), /name column/);
 });
+
+test('a contact list without UDISE codes updates the one staff member of that name',()=>{
+  const old=[{id:'1',name:'Test Teacher',udiseTeacherCode:'T1'},{id:'2',name:'Same Name',udiseTeacherCode:'T2'},{id:'3',name:'Same Name',udiseTeacherCode:'T3'}];
+  const r=mergeStaff(old,[{name:'test teacher',mobile:'9000000001'},{name:'Same Name',mobile:'9000000002'}],()=>'n');
+  assert.equal(r.updated,1);assert.equal(r.staff[0].mobile,'9000000001');assert.equal(r.staff[0].udiseTeacherCode,'T1');
+  assert.equal(r.added,1);assert.ok(!r.staff[1].mobile&&!r.staff[2].mobile);
+});
