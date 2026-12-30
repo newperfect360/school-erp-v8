@@ -60,3 +60,24 @@
  .portal-design .campus-actions button{min-height:42px;margin:0;padding:6px 16px}
  .campus-units{grid-template-columns:1fr}.campus-links>div{grid-template-columns:1fr 1fr}.portal-design .campus-links button{flex-direction:column;align-items:flex-start;gap:8px}
 }
+
+.info-body{max-width:78ch;margin-top:16px;font-size:16px;line-height:1.75}
+.info-body p{margin:0 0 12px}.info-body ul,.info-admin ul{margin:0 0 14px;padding-left:22px;list-style:disc}.info-body li,.info-admin li{margin:4px 0;line-height:1.65}
+.portal-design .info-body h2{margin:24px 0 8px;font-size:18px;color:#102e50}
+.portal-design .info-body table{width:100%;min-width:0;border-collapse:collapse;margin:4px 0 16px}
+.portal-design .info-body :is(th,td){padding:10px 12px;border-bottom:1px solid #e3e9ef;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere;font-size:15px}
+.portal-design .info-body th{width:42%;font-weight:600;background:transparent;color:#43566a}
+.info-draft{margin:16px 0 0;padding:10px 14px;border-radius:6px;background:#fdf3dc;color:#6b4a00;font-weight:600}
+.info-admin p{margin:0;font-size:14px;color:#43566a}
+@media print{.info-page .campus-bar,.info-admin{display:none!important}}
+.report-groups{display:flex;flex-wrap:wrap;gap:8px}
+.portal-design .report-groups button{min-height:42px;padding:6px 14px;border:1px solid #c9d5e0;border-radius:6px;background:#fff;color:#17497a;font-weight:600}
+.portal-design .report-groups button[aria-pressed=true]{background:#17497a;border-color:#17497a;color:#fff}
+.portal-design .report-title{margin:0 0 2px}
+.report-fields{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:10px 14px;border:1px solid #dce3ea;border-radius:6px}
+.report-fields legend{padding:0 6px;font-weight:600}
+.portal-design .campus-form .report-fields label{display:flex;align-items:center;gap:8px;min-height:40px}
+.portal-design .campus-form .report-fields input{width:18px;height:18px}
+@media print{.report-choose{display:none!important}}
+.portal-design .campus-table+.campus-hint{margin-top:12px}
+@media(max-width:700px){.campus-table tfoot,.campus-table tfoot tr{display:block;width:100%}.campus-table tfoot tr{padding:10px 0}.portal-design .campus-table tfoot td:has(strong:empty){display:none}}
