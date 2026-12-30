@@ -83,7 +83,7 @@ test('leaving name splits surname-first Marathi; 2/4-word names fall back to Eng
   assert.equal(leavingValues({ student_name_mr: 'पवार आरव दिलीप', father_name_mr: 'दिलीप पवार' }).father_name, 'दिलीप');
   for (const mr of ['पवार आरव', 'पवार आरव दिलीप रावसाहेब']) {
     const v = leavingValues({ student_name_mr: mr, firstName: 'Aarav', middleName: 'Dilip', lastName: 'Pawar' });
-    assert.deepEqual([v.first_name, v.father_name, v.surname], ['Aarav', 'Dilip', 'Pawar'], mr);
+    assert.deepEqual([v.first_name, v.father_name, v.surname], ['आरव', 'दिलीप', 'पवार'], mr); // TC Marathi-only
   }
   // No English parts: best-effort Marathi split, never blank.
   const two = leavingValues({ student_name_mr: 'पवार आरव' });
