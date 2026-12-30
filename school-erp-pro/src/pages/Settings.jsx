@@ -1,4 +1,5 @@
 import ClassDivisionSettings from "../components/ClassDivisionSettings";
+import WhatsAppSenders from "../components/WhatsAppSenders";
 import { notify } from "../components/Feedback";
 import { useState } from "react";
 import { schoolForForms } from "../services/officialForms";
@@ -81,7 +82,7 @@ export default function Settings({ onSaved, onNavigate }) {
 
       <br />
       <button disabled={imageLoading||saving} onClick={save}>{saving?'Saving to school database...':'Save Settings'}</button>
-      <button onClick={testWhatsApp}>Test WhatsApp</button><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/>
+      <button onClick={testWhatsApp}>Test WhatsApp</button><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { configured, sendTemplate, settings, templates, uploadPdf, clean } from '../lib/whatsapp.js';
+import { configured, sendTemplate, settings, templates, clean, senderEntries, selectSender } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
 import { createHash } from 'node:crypto';
 
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     const attendance = ['Present', 'Absent', 'Late'].includes(kind), text = kind === 'Notice' ? clean(body.text) : '';
     if (attendance && date !== indiaToday()) return reply(res, 400, { error: 'आपोआप संदेश फक्त आजच्या उपस्थितीसाठी जातात.' });
     if (kind === 'Notice' && text.length < 5) return reply(res, 400, { error: 'सूचना लिहा.' });
-    const general = await store.get('settings', 'general').catch(() => null), school = clean(general?.data?.schoolName || general?.data?.schoolNameMr || body.schoolName, 120), results = [];
+    const general = await store.get('settings', 'general').catch(() => null), school = clean(general?.data?.schoolName || general?.data?.schoolNameMr || body.schoolName, 120), senders = senderEntries(general?.data?.whatsappSenders), results = [];
     for (const item of items) results.push({ studentId: item.studentId, ...await one(item) });
     return reply(res, 200, { results });
 
@@ -50,15 +50,19 @@ export default async function handler(req, res) {
       const pdf = withPdf.includes(kind) ? Buffer.from(String(item.pdf || ''), 'base64') : null;
       if (pdf && (pdf.length > 3e6 || pdf.subarray(0, 5).toString() !== '%PDF-')) return { state: 'skipped', reason: 'PDF योग्य नाही' };
       const subject = attendance ? kind : createHash('sha256').update(kind === 'Result' ? `${item.exam}|${item.year}` : item.recordId && withPdf.includes(kind) ? item.recordId : own).digest('hex').slice(0, 16), id = `auto_${date}_${kind === 'Result' ? 'result' : kind}_${subject}_${createHash('sha256').update(item.studentId).digest('hex').slice(0, 24)}`;
-      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school, text: own, exam: item.exam, marks: item.marks, result: item.result };
+      const senderChoice = { senderIndex: Number.isInteger(item.senderIndex) ? item.senderIndex : Number.isInteger(body.senderIndex) ? body.senderIndex : undefined, className: s.className, division: s.division, senders };
+      const senderLabel = selectSender(config, { ...senderChoice, peek: true })?.label || '';
+      // School name stays first; the assigned class teacher/sender label follows it.
+      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school: senderLabel ? clean(`${school} — ${senderLabel}`, 160) : school, text: own, exam: item.exam, marks: item.marks, result: item.result };
       const data = { studentId: item.studentId, studentName: s.name, className: s.className || '', division: s.division || '', attendanceDate: date, parentName: contact.name, parentMobile: contact.mobile, contactType: contact.id, initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Automatic WhatsApp', type: kind, message: own || kind, bulkKey: clean(item.key, 900), status: 'Sending', remark: '' };
       const old = await store.get('communication_logs', id);
       if (old && old.data.status !== 'Failed') return { state: 'already' };
       const claim = await store.writeLog(id, row.class_id, old, data); if (!claim) return { state: 'already' };
       let outcome;
       try {
-        const document = pdf ? { id: await uploadPdf(config, pdf, clean(item.filename, 80)), filename: clean(item.filename, 80) } : undefined;
-        outcome = { status: 'Accepted', providerId: await sendTemplate(config, kind, contact.mobile, values, document) };
+        const document = pdf ? { bytes: pdf, filename: clean(item.filename, 80) } : undefined;
+        const sent = await sendTemplate(config, kind, contact.mobile, values, document, senderChoice);
+        outcome = { status: 'Accepted', providerId: sent.id, senderIndex: sent.senderIndex, senderLabel: sent.senderLabel, senderFallback: sent.fallback };
       } catch (error) {
         // A timeout may still have been delivered, so it is not marked for an automatic retry.
         outcome = error.provider ? { status: 'Failed', failureReason: `WhatsApp code ${error.provider}` } : { status: 'Unconfirmed', failureReason: 'WhatsApp did not answer in time' };

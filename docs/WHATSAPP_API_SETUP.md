@@ -36,7 +36,8 @@ www.perfectedu.co.in चा project → Settings → Environment Variables → P
 | नाव | किंमत |
 |---|---|
 | `WHATSAPP_TOKEN` | system user token (Sensitive निवडा) |
-| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID |
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone number ID (एकच नंबर असेल तर) |
+| `WHATSAPP_PHONE_NUMBER_IDS` | जास्तीत जास्त ५ sender नंबरांचे Phone number ID, स्वल्पविरामाने (उदा. `111,222,333`) — एक नंबर बंद झाला तरी इतरांवरून message जातात |
 | `WHATSAPP_SCHOOL_IDS` | `gbs-school` |
 | `WHATSAPP_ENABLED` | `true` (थांबवण्यासाठी `false`) |
 
@@ -53,3 +54,10 @@ www.perfectedu.co.in चा project → Settings → Environment Variables → P
 - पालकांची WhatsApp संदेशासाठी संमती प्रवेश अर्जावर घ्या आणि नोंद ठेवा.
 - "WhatsApp कडे दिले" म्हणजे Meta ने संदेश स्वीकारला. पालकाला पोहोचल्याची नोंद अजून software मध्ये येत नाही.
 - संदेश फक्त त्याच दिवसाच्या अंतिम सबमिट केलेल्या उपस्थितीसाठी जातात. एकच संदेश दोनदा जात नाही.
+
+## इ. ५ sender नंबर (वर्गशिक्षकानुसार)
+
+1. Meta WhatsApp Manager मध्ये एकाच WhatsApp Business खात्यात जास्तीत जास्त ५ नंबर जोडा व पडताळणी करा; प्रत्येकाचा Phone number ID नोंदवा.
+2. Vercel मध्ये `WHATSAPP_PHONE_NUMBER_IDS` मध्ये ते ID स्वल्पविरामाने टाका आणि Redeploy करा. Token एकच राहतो.
+3. PerfectEdu → Settings → "WhatsApp Sender Numbers" मध्ये प्रत्येक नंबरचे नाव (वर्गशिक्षक/वर्ग), नंबर, Phone Number ID आणि नेमलेले वर्ग भरा. येथे key/token कधीही टाकू नका.
+4. त्या वर्गाच्या विद्यार्थ्यांना message त्या वर्गशिक्षकाच्या नंबरवरून जाईल; message ची सुरुवात शाळेच्या नावाने, पुढे वर्गशिक्षकाचे नाव असेल. एखादा नंबर restricted झाला तर पुढच्या नंबरवरून एकदा पुन्हा प्रयत्न होतो.
