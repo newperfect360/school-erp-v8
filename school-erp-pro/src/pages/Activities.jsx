@@ -9,8 +9,9 @@ import { localDate } from '../storage';
 import { smallImage } from '../services/smallImage';
 import { activitySendAvailable, activitySummary, activityWhatsAppStatus, sendActivityPhotos } from '../services/activitySend';
 import {
-  ACTIVITY_CLASSES, ACTIVITY_FOLDER_PRESETS, MAX_ACTIVITY_PHOTOS, activityCaption, activityNeedsRetry, activityStatus, activityStatusLabel,
-  audienceLabel, chunkPhotoIds, cleanFolderName, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
+  ACTIVITY_CLASSES, ACTIVITY_FOLDER_PRESETS, MAX_ACTIVITY_PHOTOS, academicYearForDate, activityCaption, activityNeedsRetry, activityStatus, activityStatusLabel,
+  audienceLabel, chunkPhotoIds, cleanFolderName, createZipBytes, dataUriToBytes, findActivityFolder, folderAcademicYear, folderMatchesYear,
+  normalizeAcademicYear, normalizeAudience, selectActivityRecipients, showDate, validateActivityInput,
 } from '../../../shared/activityPhotos.js';
 import './Activities.css';
 
@@ -32,6 +33,9 @@ export default function Activities({ settings = {} }) {
   const [folders, saveFolders] = useSharedRecords('settings', 'erp_pro_activity_folders', { kind: 'activity_folder' });
   const [form, setForm] = useState({ title: '', date: localDate(), description: '' });
   const [mode, setMode] = useState('store');
+  const currentYear = normalizeAcademicYear(settings.academicYear) || academicYearForDate();
+  const [uploadYear, setUploadYear] = useState(currentYear);
+  const [yearFilter, setYearFilter] = useState(currentYear);
   const [folderId, setFolderId] = useState('');
   const [newFolder, setNewFolder] = useState('');
   const [openFolderId, setOpenFolderId] = useState('');
@@ -58,7 +62,11 @@ export default function Activities({ settings = {} }) {
   const schoolName = settings.schoolName || '';
   const photosById = useMemo(() => new Map(photos.map(p => [p.id, p])), [photos]);
   const history = [...activities].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 30);
-  const storedActivities = activities.filter(a => a.folderId);
+  // Only the original stored uploads list folder photos; dispatch records
+  // created when sending from a folder reference the same photos.
+  const storedActivities = activities.filter(a => a.folderId && (a.mode === 'store' || a.status === 'stored'));
+  const yearOptions = [...new Set([currentYear, uploadYear, ...folders.map(folderAcademicYear), ...activities.map(a => normalizeAcademicYear(a.academicYear))].filter(Boolean))].sort().reverse();
+  const visibleFolders = folders.filter(f => folderMatchesYear(f, yearFilter));
   const folderPhotos = fid => storedActivities.filter(a => a.folderId === fid).flatMap(a => (a.photoIds || []).map(id => photosById.get(id)).filter(Boolean).map(ph => ({ ...ph, activityId: a.id, title: a.title, date: a.date })));
   const openFolder = folders.find(f => f.id === openFolderId);
   const sendAudience = normalizeAudience({ wholeSchool: sendWhole, classes: sendClasses });
@@ -117,7 +125,9 @@ export default function Activities({ settings = {} }) {
     const files = [...(event.target.files || [])];
     event.target.value = '';
     if (!files.length || busy) return;
-    const folderName = cleanFolderName(newFolder) || folders.find(f => f.id === folderId)?.name || '';
+    const chosenFolder = folders.find(f => f.id === folderId);
+    const folderName = cleanFolderName(newFolder) || chosenFolder?.name || '';
+    const academicYear = folderAcademicYear(chosenFolder) || uploadYear;
     const invalid = validateActivityInput({ ...form, title: form.title.trim() || folderName, ...audience, photoCount: files.length, mode });
     if (mode === 'store' && !folderName) return notify(t('Choose or create a folder to store photos in.', 'फोटो साठवण्यासाठी फोल्डर निवडा किंवा नवीन बनवा.'));
     if (invalid) return notify(invalid);
@@ -143,22 +153,22 @@ export default function Activities({ settings = {} }) {
       for (const [index, file] of files.entries()) {
         setProgress({ activityId, stage: 'compressing', done: index, total: files.length });
         const src = await smallImage(file, 1280, 200000);
-        photoRows.push({ id: crypto.randomUUID(), activityId, src, name: file.name, order: index, createdAt: new Date().toISOString() });
+        photoRows.push({ id: crypto.randomUUID(), activityId, src, name: file.name, order: index, academicYear, createdAt: new Date().toISOString() });
       }
       setProgress({ activityId, stage: 'saving', done: files.length, total: files.length });
       if (!await savePhotosRef.current([...photosRef.current, ...photoRows])) throw Error(t('Photos could not be saved. Check the internet and try again.', 'फोटो जतन झाले नाहीत. इंटरनेट तपासून पुन्हा प्रयत्न करा.'));
       let targetFolderId = folderId;
       if (mode === 'store' && cleanFolderName(newFolder)) {
-        const existing = foldersRef.current.find(f => f.name === cleanFolderName(newFolder));
+        const existing = findActivityFolder(foldersRef.current, newFolder, academicYear);
         if (existing) targetFolderId = existing.id;
         else {
           targetFolderId = crypto.randomUUID();
-          if (!await saveFoldersRef.current([...foldersRef.current, { id: targetFolderId, name: cleanFolderName(newFolder), createdAt: new Date().toISOString() }])) throw Error(t('Folder could not be created.', 'फोल्डर बनवता आले नाही.'));
+          if (!await saveFoldersRef.current([...foldersRef.current, { id: targetFolderId, name: cleanFolderName(newFolder), academicYear, createdAt: new Date().toISOString() }])) throw Error(t('Folder could not be created.', 'फोल्डर बनवता आले नाही.'));
         }
       }
       const activity = {
         id: activityId, title: form.title.trim() || folderName, date: form.date, description: form.description.trim(),
-        mode, folderId: mode === 'store' ? targetFolderId : (folderId || ''), folderName: mode === 'store' ? folderName : '',
+        mode, academicYear, folderId: mode === 'store' ? targetFolderId : (folderId || ''), folderName: mode === 'store' ? folderName : '',
         wholeSchool: audience.wholeSchool, classes: audience.classes,
         photoIds: photoRows.map(p => p.id), photoCount: photoRows.length,
         recipientCount: preview.recipientCount, parentRecipientCount: preview.parentCount, staffRecipientCount: preview.staffCount,
@@ -173,7 +183,7 @@ export default function Activities({ settings = {} }) {
       }
       setForm({ title: '', date: localDate(), description: '' }); setNewFolder('');
       if (mode === 'store') {
-        setFolderId(targetFolderId); setOpenFolderId(targetFolderId); setProgress(null);
+        setFolderId(targetFolderId); setOpenFolderId(targetFolderId); setYearFilter(academicYear); setProgress(null);
         notify(t(`Photos stored in “${folderName}” folder. Nothing sent to parents.`, `फोटो “${folderName}” फोल्डरमध्ये साठवले. पालकांना काहीही पाठवले नाही.`));
         return;
       }
@@ -200,15 +210,16 @@ export default function Activities({ settings = {} }) {
   async function createFolder(name) {
     const clean = cleanFolderName(name);
     if (!clean || busy) return;
-    const existing = foldersRef.current.find(f => f.name === clean);
-    if (existing) { setFolderId(existing.id); setOpenFolderId(existing.id); return; }
-    const folder = { id: crypto.randomUUID(), name: clean, createdAt: new Date().toISOString() };
+    const academicYear = yearFilter === 'all' ? uploadYear : yearFilter;
+    const existing = findActivityFolder(foldersRef.current, clean, academicYear);
+    if (existing) { setFolderId(existing.id); setOpenFolderId(existing.id); setUploadYear(academicYear); return; }
+    const folder = { id: crypto.randomUUID(), name: clean, academicYear, createdAt: new Date().toISOString() };
     if (await saveFoldersRef.current([...foldersRef.current, folder])) { setFolderId(folder.id); setOpenFolderId(folder.id); setNewFolder(''); notify(t(`Folder “${clean}” created.`, `“${clean}” फोल्डर बनवले.`)); }
   }
   async function renameFolder(folder) {
     const name = cleanFolderName(window.prompt(t('Folder name', 'फोल्डरचे नाव'), folder.name) || '');
     if (!name || name === folder.name) return;
-    if (foldersRef.current.some(f => f.id !== folder.id && f.name === name)) return notify(t('A folder with this name already exists.', 'या नावाचे फोल्डर आधीच आहे.'));
+    if (foldersRef.current.some(f => f.id !== folder.id && cleanFolderName(f.name) === name && folderAcademicYear(f) === folderAcademicYear(folder))) return notify(t('A folder with this name already exists for this year.', 'या वर्षासाठी या नावाचे फोल्डर आधीच आहे.'));
     await saveFoldersRef.current(foldersRef.current.map(f => f.id === folder.id ? { ...f, name } : f));
     await saveActivitiesRef.current(activitiesRef.current.map(a => a.folderId === folder.id ? { ...a, folderName: name } : a));
   }
@@ -252,7 +263,7 @@ export default function Activities({ settings = {} }) {
         for (const chunk of chunkPhotoIds(rows.map(r => r.id))) {
           const dispatchActivity = {
             id: crypto.randomUUID(), title: source.title || folder.name, date: source.date || localDate(), description: source.description || '',
-            mode: 'send', dispatchOf: sourceId, sourceActivityId: sourceId, folderId: folder.id, folderName: folder.name,
+            mode: 'send', academicYear: folderAcademicYear(folder) || normalizeAcademicYear(source.academicYear), dispatchOf: sourceId, sourceActivityId: sourceId, folderId: folder.id, folderName: folder.name,
             wholeSchool: sendAudience.wholeSchool, classes: sendAudience.classes,
             photoIds: chunk, photoCount: chunk.length,
             recipientCount: sendPreview.recipientCount, parentRecipientCount: sendPreview.parentCount, staffRecipientCount: sendPreview.staffCount,
@@ -268,6 +279,22 @@ export default function Activities({ settings = {} }) {
       setSelectedPhotos([]);
     } catch (error) { notify(error.message); }
     finally { setBusy(''); }
+  }
+
+  // Backup: download stored photos as ZIP, grouped year/folder inside.
+  function downloadZip(filename, folderList) {
+    const entries = [];
+    for (const folder of folderList) {
+      folderPhotos(folder.id).forEach((ph, i) => {
+        const data = dataUriToBytes(ph.src);
+        if (data) entries.push({ name: `${folderAcademicYear(folder) || t('no-year', 'वर्ष-नाही')}/${folder.name}/${ph.date || ''}-${String(i + 1).padStart(3, '0')}.jpg`, data });
+      });
+    }
+    if (!entries.length) return notify(t('No stored photos to back up.', 'Backup साठी साठवलेले फोटो नाहीत.'));
+    const url = URL.createObjectURL(new Blob([createZipBytes(entries)], { type: 'application/zip' }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    notify(t(`ZIP backup downloaded (${entries.length} photos).`, `ZIP backup डाउनलोड झाला (${entries.length} फोटो).`));
   }
 
   async function remove(activity) {
@@ -328,9 +355,12 @@ export default function Activities({ settings = {} }) {
         <label><input type="radio" name="activity-mode" checked={mode === 'store'} onChange={() => setMode('store')} disabled={!!busy} />{t('Store only in folder (do not send now)', 'फक्त फोल्डरमध्ये साठवा (आत्ता पाठवू नका)')}</label>
         <label><input type="radio" name="activity-mode" checked={mode === 'send'} onChange={() => setMode('send')} disabled={!!busy} />{t('Send now to parents & staff', 'आत्ताच पालक व कर्मचाऱ्यांना पाठवा')}</label>
         {mode === 'store' && <div className="form-grid">
-          <label>{t('Folder', 'फोल्डर')}<select aria-label="Photo folder" value={folderId} onChange={e => { setFolderId(e.target.value); setNewFolder(''); }} disabled={!!busy}>
+          <label>{t('Academic year', 'शैक्षणिक वर्ष')}<select aria-label="Photo academic year" value={uploadYear} onChange={e => { setUploadYear(e.target.value); setFolderId(''); }} disabled={!!busy}>
+            {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+          </select></label>
+          <label>{t('Folder', 'फोल्डर')}<select aria-label="Photo folder" value={folderId} onChange={e => { setFolderId(e.target.value); setNewFolder(''); const f = folders.find(x => x.id === e.target.value); if (folderAcademicYear(f)) setUploadYear(folderAcademicYear(f)); }} disabled={!!busy}>
             <option value="">{t('— Choose folder —', '— फोल्डर निवडा —')}</option>
-            {folders.map(f => <option key={f.id} value={f.id}>{f.name} ({folderPhotos(f.id).length})</option>)}
+            {folders.filter(f => folderMatchesYear(f, uploadYear)).map(f => <option key={f.id} value={f.id}>{f.name}{folderAcademicYear(f) ? ` (${folderAcademicYear(f)})` : ` (${t('old, no year', 'जुने, वर्ष नाही')})`} — {folderPhotos(f.id).length}</option>)}
           </select></label>
           <label>{t('Or new folder name', 'किंवा नवीन फोल्डरचे नाव')}<input aria-label="New folder name" value={newFolder} placeholder={t('e.g. Annual day', 'उदा. स्नेहसंमेलन')} onChange={e => setNewFolder(e.target.value)} disabled={!!busy} /></label>
         </div>}
@@ -377,19 +407,32 @@ export default function Activities({ settings = {} }) {
 
     <section className="school-panel workflow-panel">
       <h2>{t('Photo folders (stored — not sent)', 'फोटो फोल्डर (साठवलेले — पाठवलेले नाहीत)')}</h2>
+      <div className="form-grid">
+        <label>{t('Academic year', 'शैक्षणिक वर्ष')}<select aria-label="Folder year filter" value={yearFilter} onChange={e => { setYearFilter(e.target.value); setOpenFolderId(''); setSelectedPhotos([]); }}>
+          <option value="all">{t('All years', 'सर्व वर्षे')}</option>
+          {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
+        </select></label>
+      </div>
+      <p className="activity-auto-note">{t('Photos stay separate for each academic year — the same program next year gets its own folder. Download a ZIP backup per folder or for the whole year.', 'प्रत्येक शैक्षणिक वर्षाचे फोटो वेगळे राहतात — पुढच्या वर्षी त्याच कार्यक्रमाचे वेगळे फोल्डर होईल. फोल्डरचा किंवा संपूर्ण वर्षाचा ZIP backup डाउनलोड करा.')}</p>
       {admin && <div className="import-actions">
-        {ACTIVITY_FOLDER_PRESETS.filter(name => !folders.some(f => f.name === name)).map(name =>
+        {ACTIVITY_FOLDER_PRESETS.filter(name => !findActivityFolder(folders, name, yearFilter === 'all' ? uploadYear : yearFilter)).map(name =>
           <button key={name} onClick={() => createFolder(name)} disabled={!!busy}>+ {name}</button>)}
       </div>}
-      {folders.length ? <div className="activity-history">{folders.map(folder => {
+      <div className="import-actions">
+        <button onClick={() => downloadZip(`perfectedu-photos-${yearFilter === 'all' ? 'all-years' : yearFilter}.zip`, visibleFolders)} disabled={!!busy}>
+          {yearFilter === 'all' ? t('Download ZIP backup — all years', 'ZIP backup डाउनलोड — सर्व वर्षे') : t(`Download ZIP backup — ${yearFilter}`, `ZIP backup डाउनलोड — ${yearFilter}`)}
+        </button>
+      </div>
+      {visibleFolders.length ? <div className="activity-history">{visibleFolders.map(folder => {
         const rows = folderPhotos(folder.id);
         const open = openFolderId === folder.id;
         return <article key={folder.id} className="activity-card"><div className="activity-card-body">
-          <strong>📁 {folder.name}</strong>
+          <strong>📁 {folder.name}</strong>{' '}<span className="school-status">{folderAcademicYear(folder) || t('Old folder (no year)', 'जुने फोल्डर (वर्ष नाही)')}</span>
           <p>{rows.length} {t('photos stored', 'फोटो साठवलेले')}{folder.lastSentAt ? ` · ${t('last sent', 'शेवटचे पाठवले')} ${showDate(String(folder.lastSentAt).slice(0, 10))}` : ''}</p>
           <div className="import-actions">
             <button onClick={() => { setOpenFolderId(open ? '' : folder.id); setSelectedPhotos([]); }}>{open ? t('Close', 'बंद करा') : t('Open folder', 'फोल्डर उघडा')}</button>
             {admin && <button onClick={() => renameFolder(folder)} disabled={!!busy}>{t('Rename', 'नाव बदला')}</button>}
+            <button onClick={() => downloadZip(`perfectedu-${folder.name}-${folderAcademicYear(folder) || 'photos'}.zip`, [folder])} disabled={!!busy || !rows.length}>{t('ZIP backup', 'ZIP backup')}</button>
             {admin && <button onClick={() => deleteFolder(folder)} disabled={!!busy}>{t('Delete folder', 'फोल्डर काढा')}</button>}
           </div>
           {open && <>
@@ -416,7 +459,7 @@ export default function Activities({ settings = {} }) {
             </div>}
           </>}
         </div></article>;
-      })}</div> : <EmptyState icon="spark" title={t('No folders yet', 'अद्याप फोल्डर नाहीत')} description={t('Create folders like पालक सभा, १५ ऑगस्ट, २६ जानेवारी above and store program photos without sending.', 'वर पालक सभा, १५ ऑगस्ट, २६ जानेवारी अशी फोल्डर बनवा आणि कार्यक्रमाचे फोटो न पाठवता साठवा.')} />}
+      })}</div> : <EmptyState icon="spark" title={t('No folders for this year yet', 'या वर्षासाठी अद्याप फोल्डर नाहीत')} description={t('Create program/jayanti folders above for this academic year and store photos without sending.', 'या शैक्षणिक वर्षासाठी वर कार्यक्रम/जयंती फोल्डर बनवा आणि फोटो न पाठवता साठवा.')} />}
     </section>
 
     <section className="school-panel workflow-panel">

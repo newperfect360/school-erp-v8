@@ -5,9 +5,102 @@
 
 export const ACTIVITY_CLASSES = ['8', '9', '10', '11', '12'];
 export const MAX_ACTIVITY_PHOTOS = 10;
-// Preset storage folders the owner asked for; custom folders can be added.
-export const ACTIVITY_FOLDER_PRESETS = ['पालक सभा', '१५ ऑगस्ट', '२६ जानेवारी', 'शैक्षणिक कार्यक्रम'];
+// Preset storage folders for common school programs/jayantis; custom folders
+// can be added. Each folder belongs to one academic year, so the same event
+// in a different year is a separate folder with its own photos.
+export const ACTIVITY_FOLDER_PRESETS = [
+  'महात्मा फुले जयंती', 'डॉ. बाबासाहेब आंबेडकर जयंती', 'छत्रपती शिवाजी महाराज जयंती',
+  'सावित्रीबाई फुले जयंती', 'गांधी जयंती', 'शिक्षक दिन', 'बाल दिन',
+  '१५ ऑगस्ट', '२६ जानेवारी', 'पालक सभा', 'वृक्षारोपण',
+  'वार्षिक स्नेहसंमेलन', 'क्रीडा दिन', 'विज्ञान प्रदर्शन', 'इतर शैक्षणिक कार्यक्रम',
+];
 export const cleanFolderName = value => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+
+// Academic year "2026-27" (June-May). Invalid/legacy values normalize to ''
+// so folders created before year tagging keep working as year-less folders.
+export function normalizeAcademicYear(value) {
+  const m = /^(\d{4})[-–](\d{2}|\d{4})$/.exec(String(value ?? '').trim());
+  if (!m) return '';
+  const y = Number(m[1]);
+  return Number(m[2]) === (y + 1) % 100 || Number(m[2]) === y + 1 ? `${y}-${String(y + 1).slice(-2)}` : '';
+}
+export function academicYearForDate(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const y = d.getMonth() >= 5 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-${String(y + 1).slice(-2)}`;
+}
+export const folderAcademicYear = folder => normalizeAcademicYear(folder?.academicYear);
+// Same name + same year = same folder; same name in another year is separate.
+// A year-less legacy folder only matches a year-less lookup.
+export const findActivityFolder = (folders, name, academicYear) => (folders || []).find(f =>
+  cleanFolderName(f.name) === cleanFolderName(name)
+  && folderAcademicYear(f) === normalizeAcademicYear(academicYear)) || null;
+// Year filter: 'all' shows everything; a specific year shows that year's
+// folders plus year-less legacy folders (so old stored photos never vanish).
+export const folderMatchesYear = (folder, yearFilter) => !yearFilter || yearFilter === 'all'
+  || !folderAcademicYear(folder) || folderAcademicYear(folder) === normalizeAcademicYear(yearFilter);
+
+// --- ZIP backup (store method, no dependency) ---
+const crcTable = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c; }
+  return table;
+})();
+export function crc32(bytes) {
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 0xff];
+  return (crc ^ -1) >>> 0;
+}
+export const safeZipPath = value => String(value ?? '').split('/').map(part =>
+  part.replace(/[\\:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().replace(/^\.+$/, '')).filter(Boolean).join('/') || 'photo.jpg';
+export function dataUriToBytes(src) {
+  const m = /^data:[^;,]*;base64,(.*)$/s.exec(String(src ?? ''));
+  if (!m) return null;
+  const binary = atob(m[1].replace(/\s/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+// entries: [{ name, data: Uint8Array }] -> ZIP bytes (UTF-8 names, stored).
+export function createZipBytes(entries) {
+  const encoder = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const seen = new Map();
+  for (const entry of entries || []) {
+    if (!entry?.data?.length) continue;
+    let name = safeZipPath(entry.name);
+    const count = (seen.get(name) || 0) + 1; seen.set(name, count);
+    if (count > 1) name = name.replace(/(\.[^/.]+)?$/, ` (${count})$1`);
+    const nameBytes = encoder.encode(name);
+    const crc = crc32(entry.data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8 filename flag
+    local.setUint32(14, crc, true);
+    local.setUint32(18, entry.data.length, true); local.setUint32(22, entry.data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, entry.data);
+    const head = new DataView(new ArrayBuffer(46));
+    head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true);
+    head.setUint16(8, 0x0800, true); head.setUint32(16, crc, true);
+    head.setUint32(20, entry.data.length, true); head.setUint32(24, entry.data.length, true);
+    head.setUint16(28, nameBytes.length, true); head.setUint32(42, offset, true);
+    central.push(new Uint8Array(head.buffer), nameBytes);
+    offset += 30 + nameBytes.length + entry.data.length;
+  }
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, seen.size ? [...seen.values()].reduce((a, b) => a + b, 0) : 0, true);
+  end.setUint16(10, end.getUint16(8, true), true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((sum, c) => sum + c.length, 0));
+  let at = 0; for (const chunk of all) { out.set(chunk, at); at += chunk.length; }
+  return out;
+}
 // Split a folder's photos into sendable chunks (server cap per activity).
 export const chunkPhotoIds = (ids, size = MAX_ACTIVITY_PHOTOS) => { const list=[...new Set((ids||[]).filter(Boolean))]; const out=[]; for(let i=0;i<list.length;i+=size) out.push(list.slice(i,i+size)); return out; };
 

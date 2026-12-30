@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/activity-photos.js';
 import {
-  activityCaption, activityNeedsRetry, activityStatusLabel, activityStatus, activityTemplateValues, logRetryDecision,
+  ACTIVITY_FOLDER_PRESETS, academicYearForDate, activityCaption, activityNeedsRetry, activityStatusLabel, activityStatus, activityTemplateValues,
+  createZipBytes, dataUriToBytes, findActivityFolder, folderMatchesYear, logRetryDecision, normalizeAcademicYear,
   mergeMessageResult, normalizeAudience, parentContactOf, selectActivityRecipients, selectRecipients,
   selectStaffRecipients, staffContactOf, statusCounts, validateActivityInput,
 } from '../shared/activityPhotos.js';
@@ -339,9 +340,9 @@ test('missing school name stops activity photos with a clear error', async t => 
   assert.equal(w.sent.length, 0);
 });
 
-import { ACTIVITY_FOLDER_PRESETS, chunkPhotoIds, cleanFolderName } from '../shared/activityPhotos.js';
+import { chunkPhotoIds, cleanFolderName } from '../shared/activityPhotos.js';
 test('storage folders: presets, name cleaning, send chunking, store validation', () => {
-  assert.deepEqual(ACTIVITY_FOLDER_PRESETS, ['पालक सभा', '१५ ऑगस्ट', '२६ जानेवारी', 'शैक्षणिक कार्यक्रम']);
+  assert.ok(ACTIVITY_FOLDER_PRESETS.includes('पालक सभा') && ACTIVITY_FOLDER_PRESETS.length >= 15);
   assert.equal(cleanFolderName('  पालक   सभा '), 'पालक सभा');
   assert.deepEqual(chunkPhotoIds(['a','b','a','c'], 2), [['a','b'],['c']]);
   assert.equal(chunkPhotoIds(Array.from({length:25},(_,i)=>'p'+i)).length, 3);
@@ -350,4 +351,45 @@ test('storage folders: presets, name cleaning, send chunking, store validation',
   assert.match(validateActivityInput({ title: 'पालक सभा', date: '2026-12-30', photoCount: 3, mode: 'send' }), /इयत्ता/);
   assert.equal(activityStatusLabel('stored', 'mr'), 'फक्त साठवले — पाठवले नाही');
   assert.equal(activityNeedsRetry({ queued: 5 }, 'stored', 3), false);
+});
+
+test('preset folders, academic year tagging and year separation', () => {
+  for (const name of ['महात्मा फुले जयंती', 'डॉ. बाबासाहेब आंबेडकर जयंती', 'छत्रपती शिवाजी महाराज जयंती', 'सावित्रीबाई फुले जयंती', 'गांधी जयंती', 'शिक्षक दिन', 'बाल दिन', '१५ ऑगस्ट', '२६ जानेवारी', 'पालक सभा', 'वृक्षारोपण', 'वार्षिक स्नेहसंमेलन', 'क्रीडा दिन', 'विज्ञान प्रदर्शन', 'इतर शैक्षणिक कार्यक्रम'])
+    assert.ok(ACTIVITY_FOLDER_PRESETS.includes(name), name);
+  assert.equal(normalizeAcademicYear('2026-27'), '2026-27');
+  assert.equal(normalizeAcademicYear('2026-2027'), '2026-27');
+  assert.equal(normalizeAcademicYear('2026-28'), '');
+  assert.equal(normalizeAcademicYear(''), '');
+  assert.equal(academicYearForDate(new Date(2026, 11, 30)), '2026-27');
+  assert.equal(academicYearForDate(new Date(2027, 0, 26)), '2026-27');
+  assert.equal(academicYearForDate(new Date(2027, 5, 15)), '2027-28');
+  const folders = [
+    { id: 'a', name: 'पालक सभा', academicYear: '2026-27' },
+    { id: 'b', name: 'पालक सभा', academicYear: '2027-28' },
+    { id: 'legacy', name: 'वृक्षारोपण' },
+  ];
+  assert.equal(findActivityFolder(folders, 'पालक सभा', '2027-28').id, 'b');
+  assert.equal(findActivityFolder(folders, 'पालक सभा', '2028-29'), null);
+  assert.equal(findActivityFolder(folders, 'वृक्षारोपण', '2026-27'), null); // legacy not silently reused for a year
+  assert.equal(folderMatchesYear(folders[0], '2026-27'), true);
+  assert.equal(folderMatchesYear(folders[1], '2026-27'), false);
+  assert.equal(folderMatchesYear(folders[2], '2026-27'), true); // legacy stays visible
+  assert.equal(folderMatchesYear(folders[1], 'all'), true);
+});
+
+test('ZIP backup bytes: stored entries, UTF-8 names, duplicate names', () => {
+  const jpg = dataUriToBytes('data:image/jpeg;base64,/9j/4AAQ');
+  assert.ok(jpg.length > 0);
+  assert.equal(dataUriToBytes('not-a-data-uri'), null);
+  const zip = createZipBytes([
+    { name: '2026-27/पालक सभा/2026-12-30-001.jpg', data: jpg },
+    { name: '2026-27/पालक सभा/2026-12-30-001.jpg', data: jpg },
+    { name: 'empty.jpg', data: new Uint8Array(0) },
+  ]);
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  assert.equal(view.getUint32(0, true), 0x04034b50); // local file header
+  assert.equal(view.getUint16(zip.length - 22 + 10, true), 2); // 2 entries in EOCD
+  const text = new TextDecoder().decode(zip);
+  assert.ok(text.includes('2026-27/पालक सभा/2026-12-30-001.jpg'));
+  assert.ok(text.includes('2026-12-30-001 (2).jpg'));
 });
