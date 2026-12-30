@@ -221,7 +221,7 @@ html, body { margin: 0; padding: 0; }
 .idc-gr { width: 11mm; text-align: center; }
 .idc-gr-label { display: block; background: #2456c8; color: #fff; font-size: 6.5pt; font-weight: bold; border-radius: 1.2mm; padding: 0.7mm 0; }
 .idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; white-space: nowrap; }
-.idc-photo { width: 17mm; height: 22mm; object-fit: cover; object-position: center 42%; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
+.idc-photo { width: 17mm; height: 22mm; object-fit: cover; object-position:center 68%; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
 .idc-photo-empty { display: flex; align-items: center; justify-content: center; color: #888; font-size: 7pt; font-weight: bold; letter-spacing: 0.5pt; }
 .idc-emblem { width: 13mm; height: 13mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
 .idc-emblem-empty { visibility: hidden; }

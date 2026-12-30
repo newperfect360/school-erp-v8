@@ -297,7 +297,7 @@ export const schoolDocumentsCss = `@page sd-a4{size:A4 portrait;margin:10mm}@pag
   + `.sd-rule{border-top:1.4px solid #111;margin:3mm 0}`
   + `.sd-with-photo{display:flex;gap:4mm;align-items:flex-start}.sd-grow{flex:1;min-width:0}`
   + `.sd-photo{width:30mm;height:38mm;border:1.4px solid #111;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}`
-  + `.sd-photo-img{width:100%;height:100%;object-fit:cover;object-position:center 42%}`
+  + `.sd-photo-img{width:100%;height:100%;object-fit:cover;object-position:center 68%}`
   + `.sd-doc table{border-collapse:collapse;width:100%;margin-top:3mm}.sd-doc thead{display:table-header-group}.sd-doc tr{break-inside:avoid;page-break-inside:avoid}`
   + `.sd-doc th,.sd-doc td{border:1px solid #333;padding:1.4mm 2mm;text-align:center;font-variant-numeric:tabular-nums}`
   + `.sd-att td{height:9mm}.sd-app td{height:4.8mm}.sd-app th,.sd-app td{padding:1mm 1.4mm}.sd-left{text-align:left!important}.sd-nowrap{white-space:nowrap}`
