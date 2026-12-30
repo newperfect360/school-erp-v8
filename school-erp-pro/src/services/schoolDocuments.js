@@ -4,6 +4,7 @@
 // Extras accept snake_case (officialForms style) or camelCase; typed extras win over
 // student fields, and anything still missing renders as a blank dotted line to fill by hand.
 import { escapeHtml as esc } from './html.js';
+import { displayGrNo } from './grNumber.js';
 import { schoolForForms, dateWords, validDate } from './officialForms.js';
 import { qrImage } from '../qr.js';
 import { buildVerifyUrl } from './verifyQr.js';
@@ -85,7 +86,7 @@ export const generalRegisterHeaders = [
 function grRow(student, index) {
   const parent = [fatherOf(student), motherOf(student)].filter(Boolean).join(' व ') || student.guardianName || '';
   const cells = [
-    first(student.grNo, student.admissionNo, String(index + 1)),
+    displayGrNo(student) === '-' ? String(index + 1) : displayGrNo(student),
     nameOf(student),
     parent,
     [student.caste, student.subcaste].filter(Boolean).join(' / '),
@@ -242,7 +243,7 @@ export function renderAdmissionApplication(student = {}, settings = {}, extras =
     + `<p>${mrDigits(2)}) इ.बी.सी. धारक / पूर्ण फी देणारा ${fill(pick(extras, 'ebc'), 2)}</p>`
     + `<p>${mrDigits(3)}) पावती क्रमांक ${fill(pick(extras, 'receipt_no', 'receiptNo'), 2)}</p>`
     + `<p>${mrDigits(4)}) शिष्यवृत्ती धारक ${fill(pick(extras, 'scholarship'), 2)}</p>`
-    + `<p>प्रवेश निर्गम रजी. क्र. ${fill(first(student.grNo, student.admissionNo), 2)}</p></div>${photoBox(student)}</div>`
+    + `<p>प्रवेश निर्गम रजी. क्र. ${fill(displayGrNo(student), 2)}</p></div>${photoBox(student)}</div>`
     + `<div class="sd-rule"></div><p>प्रती,</p><p>प्राचार्य</p><p>${esc(school.name)},</p><p>${esc(school.address)}.</p>`
     + `<p class="sd-body">महोदय,<br>श्री. / कुमारी / श्रीमती ${fill(nameOf(student), 5)}<br><small class="sd-captions"><span>(आडनाव)</span><span>(स्वतःचे नाव)</span><span>(वडीलांचे नाव)</span><span>(आईचे नाव)</span></small></p>`
     + `<h2 class="sd-boxed">◆ ज्या वर्गात प्रवेश घेऊ इच्छितो त्याचा तपशील ◆</h2>`

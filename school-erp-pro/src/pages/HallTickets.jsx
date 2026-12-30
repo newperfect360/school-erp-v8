@@ -11,6 +11,11 @@ import {
   assignSeatNumbers, hallTicketWarnings, normalizeSubjects,
 } from "../services/hallTicket";
 import ExamReminders from "../components/ExamReminders";
+import { useSharedRecords } from "../backend/useSharedRecords";
+import { renderHallTicket } from "../services/hallTicket";
+import { htmlToPdf } from "../services/htmlPdf";
+import { sharePdf, downloadFile } from "../services/pdf";
+import { sendAutomatically, summary as autoSummary } from "../services/autoMessages";
 import { renderExamLists, examListsCss } from "../services/examLists";
 
 // Exam hall tickets: enter the exam name + subject schedule once, pick
@@ -36,6 +41,8 @@ const defaultSetup = () => ({
 export default function HallTickets({ settings = {} }) {
   const { t } = useLanguage();
   const students = readStored("erp_pro_students", []);
+  const [staff] = useSharedRecords('teachers', "erp_pro_teachers");
+  const [sending, setSending] = useState(false);
   const frame = useRef(null);
   const [setup, setSetup] = useState(() => {
     const saved = readStored(SETUP_KEY, defaultSetup());
@@ -84,7 +91,10 @@ export default function HallTickets({ settings = {} }) {
   const [output, setOutput] = useState("tickets");
   const preview = useMemo(() => {
     if (!members.length || !validYear) return "";
-    const schoolSettings = resolveSchoolSettings(settings);
+    const base = resolveSchoolSettings(settings);
+    const ct = staff.find(r => String(r.classTeacher||'').replace(/\s/g,'') === `${className}/${division||'A'}` || String(r.classTeacher||'').trim() === String(className));
+    const head = staff.find(r => /head|principal|मुख्याध्यापक|प्राचार्य/i.test(r.designation||''));
+    const schoolSettings = { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || '', headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || '' };
     if (output !== "tickets") {
       const listExam = { name: exam.examName, academicYear: exam.academicYear, className, division, subjects: scheduled };
       return documentHtml(sanitizeFormatHtml(renderExamLists(seated, listExam, schoolSettings, output)), examListsCss);
@@ -93,7 +103,7 @@ export default function HallTickets({ settings = {} }) {
       sanitizeFormatHtml(renderHallTicketSheet(members, exam, schoolSettings, { layout: setup.layout })),
       hallTicketCss,
     );
-  }, [members, seated, exam, settings, setup.layout, validYear, output, className, division, scheduled]);
+  }, [members, seated, exam, settings, setup.layout, validYear, output, className, division, scheduled, staff]);
 
   const warningLabel = s => `${s.student_name_mr || s.name} · ${t("Class", "इयत्ता")} ${s.className}${s.division ? `/${s.division}` : ""}${s.rollNo ? ` · Roll ${s.rollNo}` : ""}`;
 
@@ -111,6 +121,40 @@ export default function HallTickets({ settings = {} }) {
     frame.current?.contentWindow?.print();
   };
 
+
+  const ticketSettings = () => {
+    const base = resolveSchoolSettings(settings);
+    const ct = staff.find(r => String(r.classTeacher||'').replace(/\s/g,'') === `${className}/${division||'A'}` || String(r.classTeacher||'').trim() === String(className));
+    const head = staff.find(r => /head|principal|मुख्याध्यापक|प्राचार्य/i.test(r.designation||''));
+    return { ...base, classTeacherSignature: ct?.signature || base.classTeacherSignature || '', classTeacherName: ct?.name || base.classTeacherName || '', headmasterSignature: head?.signature || base.headmasterSignature || '', headmasterName: head?.name || base.headmasterName || '' };
+  };
+  const oneTicketPdf = async s => htmlToPdf(documentHtml(sanitizeFormatHtml(renderHallTicket(s, exam, ticketSettings(), { seatNo: s.seatNo, layout: "one" })), hallTicketCss));
+  const schoolName = () => ticketSettings().schoolName || "शाळा";
+  const shareOne = async s => {
+    try {
+      const text = `${schoolName()} — आदरणीय पालक, ${s.student_name_mr || s.name} (${className}वी${division ? "/" + division : ""}) यांचे ${exam.examName || "परीक्षा"} हॉल तिकीट सोबत पाठवले आहे. आसन क्रमांक: ${s.seatNo}`;
+      const how = await sharePdf(await oneTicketPdf(s), `hall-ticket-${s.seatNo}.pdf`, { mobile: s.whatsapp || s.mobile || "", text });
+      if (how === "download") window.open(`https://wa.me/${String(s.whatsapp || s.mobile || "").replace(/\D/g, "")}?text=${encodeURIComponent(text + " PDF डाउनलोड झाला आहे, तो जोडून पाठवा.")}`, "_blank");
+    } catch (e) { notify(e.message); }
+  };
+  const downloadAll = async () => {
+    try { downloadFile(await htmlToPdf(preview), `hall-tickets-${className}${division}-${validYear}.pdf`); }
+    catch (e) { notify(e.message); }
+  };
+  const bulkWhatsApp = async () => {
+    if (!seated.length || sending) return;
+    setSending(true);
+    try {
+      const items = seated.map(s => ({
+        studentId: s.id, exam: exam.examName || "परीक्षा", year: exam.academicYear,
+        filename: `hall-ticket-${s.seatNo}.pdf`,
+        text: `${exam.examName || "परीक्षा"} हॉल तिकीट — आसन क्रमांक ${s.seatNo}. PDF सोबत जोडला आहे.`,
+        prepare: async () => { const bytes = new Uint8Array(await (await oneTicketPdf(s)).arrayBuffer()); let bin = ""; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { pdf: btoa(bin) }; },
+      }));
+      const results = await sendAutomatically({ kind: "HallTicket", date: new Date().toISOString().slice(0, 10), items, schoolName: schoolName(), onProgress: (done, total) => notify(`हॉल तिकीटे WhatsApp: ${done}/${total}`) });
+      notify(autoSummary(results) || "हॉल तिकीटे रांगेत ठेवली.");
+    } catch (e) { notify(e.message); } finally { setSending(false); }
+  };
   return <div className="core-page">
     <PageHeading
       eyebrow="EXAMINATIONS"
@@ -241,9 +285,20 @@ export default function HallTickets({ settings = {} }) {
           onClick={() => downloadDocument(preview, `hall-tickets-${className}${division}-${validYear}.html`)}>
           {t("Download HTML", "HTML डाउनलोड करा")}
         </button>
+        <button className="school-button secondary" disabled={!preview} onClick={downloadAll}>
+          {t("Download all PDFs", "सर्व हॉल तिकीटे PDF डाउनलोड करा")}
+        </button>
+        <button className="school-button" disabled={!seated.length || sending} onClick={bulkWhatsApp}>
+          {sending ? "पाठवत आहे…" : t("Send all to parents on WhatsApp", "सर्व पालकांना WhatsApp वर पाठवा")}
+        </button>
       </div>
     </section>
 
+    {seated.length > 0 && <section className="school-panel workflow-panel">
+      <h3>{t("Per student WhatsApp", "विद्यार्थीनिहाय WhatsApp")}</h3>
+      {seated.map(s => <p key={s.id}>{s.rollNo} — {s.student_name_mr || s.name} · {t("Seat", "आसन")} {s.seatNo}{" "}
+        <button className="school-button secondary" onClick={() => shareOne(s)}>PDF WhatsApp वर पाठवा</button></p>)}
+    </section>}
     <ExamReminders
       exam={{ name: setup.examName, className, division, subjects: scheduled }}
       students={students}

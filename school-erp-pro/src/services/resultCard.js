@@ -1,5 +1,6 @@
 // निकाल पत्रक: one drawing used for the preview, printing and the PDF sent to parents.
 import { qrImage } from '../qr.js';
+import { displayGrNo } from './grNumber.js';
 import { buildVerifyUrl } from './verifyQr.js';
 import { aggregateResults, gradeFor } from './results.js';
 import { resolveSchoolSettings } from './schoolIdentity.js';
@@ -27,6 +28,11 @@ const TENS=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','
 export function marksInWords(value){const n=Math.round(Number(value));if(!Number.isFinite(n)||n<0)return String(value??'');if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?' '+ONES[n%10]:'');if(n<1000)return ONES[Math.floor(n/100)]+' HUNDRED'+(n%100?' AND '+marksInWords(n%100):'');return String(n);}
 const SUBJECT_CODES=[[/marathi|मराठी/i,'01'],[/hindi|हिंदी/i,'15'],[/english|इंग्रजी/i,'17'],[/math|गणित/i,'71'],[/science|विज्ञान/i,'72'],[/social|history|geography|समाज|इतिहास|भूगोल/i,'73'],[/physical|शारीरिक/i,'P1'],[/defence|संरक्षण/i,'P4'],[/water|जल/i,'R8'],[/sanskrit|संस्कृत/i,'33'],[/urdu|उर्दू/i,'16']];
 export const subjectCode=name=>SUBJECT_CODES.find(([re])=>re.test(name||''))?.[1]||'—';
+const SUBJECT_NAMES=[[/marathi|मराठी/i,'MARATHI (1ST LANG)'],[/hindi|हिंदी/i,'HINDI (2/3 LANG)'],[/english|इंग्रजी/i,'ENGLISH (2/3 LANG)'],[/math|गणित/i,'MATHEMATICS'],[/science|विज्ञान/i,'SCIENCE & TECHNOLOGY'],[/social|समाज/i,'SOCIAL SCIENCES'],[/history|इतिहास/i,'HISTORY & POLITICAL SCIENCE'],[/geography|भूगोल/i,'GEOGRAPHY'],[/physical|शारीरिक/i,'HEALTH & PHYSICAL EDUCATION'],[/defence|संरक्षण/i,'DEFENCE STUDIES'],[/water|जल/i,'WATER SECURITY'],[/sanskrit|संस्कृत/i,'SANSKRIT'],[/urdu|उर्दू/i,'URDU']];
+export const subjectDisplayName=name=>SUBJECT_NAMES.find(([re])=>re.test(name||''))?.[1]||String(name||'').toUpperCase();
+export const schoolIndexNo=student=>Number(student?.className)>=11?'56.01.091':'56.09.025';
+const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+export function dobInWords(dob){const m=String(dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return '';const year=Number(m[1]);const yearWords=year>=2000?'TWO THOUSAND'+(year%100?' '+marksInWords(year%100):''):marksInWords(year);return `${marksInWords(Number(m[3]))} ${MONTHS[Number(m[2])-1]} ${yearWords}`;}
 export const resultGrade=p=>p>=75?'DISTINCTION / विशेष प्राविण्य':p>=60?'FIRST / प्रथम श्रेणी':p>=45?'SECOND / द्वितीय श्रेणी':p>=35?'PASS / उत्तीर्ण':'—';
 const load = src => new Promise(resolve => { if (!/^data:image\//.test(src || '')) return resolve(null); const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = src; });
 const today = () => new Date().toLocaleDateString('en-GB');
@@ -43,7 +49,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
     c.fillText(string, x, y, max);
   };
   const rect = (x, y, w, h, fill, stroke, width = 1.5) => { if (fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.strokeRect(x, y, w, h); } };
-  const picture = (image, x, y, w, h, cover) => { const r = (cover ? Math.max : Math.min)(w / image.width, h / image.height), iw = image.width * r, ih = image.height * r; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(image, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); c.restore(); };
+  const picture = (image, x, y, w, h, cover) => { const r = (cover ? Math.max : Math.min)(w / image.width, h / image.height), iw = image.width * r, ih = image.height * r; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(image, x + (w - iw) / 2, cover ? y : y + (h - ih) / 2, iw, ih); c.restore(); };
   // decorative school border (own design, not board seal/hologram)
   rect(28, 28, W - 56, H - 56, null, navy, 6); rect(44, 44, W - 88, H - 88, null, gold, 2.5); rect(56, 56, W - 112, H - 112, null, maroon, 1.5);
   if (logo) { c.save(); c.globalAlpha = 0.07; picture(logo, W/2 - 300, 620, 600, 600); c.restore(); }
@@ -71,10 +77,11 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text(mother || '—', 420, 544, { size: 27, weight: 600, max: 700 });
   // info strip
   const info = [['इयत्ता / तुकडी\nCLASS / DIVISION', `${student.className || '—'} / ${student.division || '—'}`],
-    ['हजेरी / आसन क्र.\nROLL / SEAT NO.', student.seatNo || student.rollNo || '—'],
-    ['GR / PEN क्र.', student.grNo || student.pen || '—'],
+    ['आसन क्रमांक\nSEAT NO.', student.seatNo || student.rollNo || '—'],
+    ['केंद्र क्रमांक\nCENTRE', 'NAIGAON'],
+    ['माध्य.शाळा सांकेतिकांक\nSCHOOL INDEX NO.', schoolIndexNo(student)],
     ['परीक्षा\nEXAM', `${examNames[exam] || exam} ${year}`],
-    ['अनु.क्र.\nSERIAL NO.', student.admissionNo || student.grNo || '—']];
+    ['अनुक्रमांक / GR क्र.\nSERIAL NO.', displayGrNo(student)]];
   const iw = (W - 168) / info.length, iy = 566;
   info.forEach(([label, value], i) => { const x = 84 + i * iw; rect(x, iy, iw, 92, i % 2 ? '#f7ecd2' : '#e8eef7', line);
     label.split('\n').forEach((l, j) => text(l, x + iw/2, iy + 28 + j * 24, { size: 17, weight: 700, color: soft, align: 'center', max: iw - 10 }));
@@ -83,13 +90,13 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text('गुणपत्रक / STATEMENT OF MARKS', W/2, 700, { size: 27, weight: 700, color: maroon, align: 'center' });
   const cols = [84, 640, 790, 920, W - 84], top = 716;
   const rowH = Math.max(38, Math.min(48, Math.floor(420 / (rows.length + 1))));
-  const head = ['विषयाचा सांकेतिक क्रमांक व विषयाचे नाव\nSubject Code No. and Name of the Subject', 'कमाल गुण\nMax. Marks', 'प्राप्त गुण\nIn Figures', 'अक्षरांत / श्रेणी\nIn Words / Grade'];
+  const head = ['विषयाचा सांकेतिक क्रमांक व विषयाचे नाव\nSubject Code No. and Name of the Subject', 'कमाल गुण\nMax. Marks', 'प्राप्त गुण किंवा श्रेणी / Marks or Grade Obtained\nअंकात / In Figures', 'प्राप्त गुण किंवा श्रेणी\nअक्षरांत / In Words'];
   rect(84, top, W - 168, 64, '#d9e2ef', line);
   head.forEach((h, i) => h.split('\n').forEach((l, j) => text(l, i === 0 ? cols[i] + 14 : (cols[i] + cols[i+1]) / 2, top + 27 + j * 26, { size: 19, weight: 700, color: navy, align: i === 0 ? 'left' : 'center', max: cols[i+1] - cols[i] - 14 })));
   rows.forEach((r, i) => { const y = top + 64 + i * rowH, p = Number(r.maxMarks) ? Number(r.obtainedMarks) / Number(r.maxMarks) * 100 : 0;
     const gradeOnly = !Number(r.maxMarks) || /physical|शारीरिक|defence|water/i.test(r.subject || '') && Number(r.maxMarks) <= 0;
     if (i % 2) rect(84, y, W - 168, rowH, 'rgba(232,238,247,.55)');
-    const subj = `${subjectCode(r.subject)}  ${String(r.subject || '').toUpperCase()}${parts[r.component] ? ` (${parts[r.component]})` : ''}`;
+    const subj = `${subjectCode(r.subject)}  ${subjectDisplayName(r.subject)}${parts[r.component] ? ` (${parts[r.component]})` : ''}`;
     text(subj, cols[0] + 14, y + rowH * .66, { size: 23, weight: 600, max: cols[1] - cols[0] - 24 });
     text(gradeOnly ? '—' : r.maxMarks, (cols[1] + cols[2]) / 2, y + rowH * .66, { size: 24, align: 'center' });
     text(gradeOnly ? gradeFor(p || 75) : String(r.obtainedMarks).padStart(3, '0'), (cols[2] + cols[3]) / 2, y + rowH * .66, { size: 24, weight: 700, align: 'center' });
@@ -103,18 +110,19 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   // totals / result / dob
   let y = tableBottom + 14;
   const strip = (label, value, yy, h = 44) => { rect(84, yy, W - 168, h, '#f7ecd2', line); text(label, 100, yy + h * .68, { size: 22, weight: 700, color: navy, max: 520 }); text(value, W - 100, yy + h * .68, { size: 24, weight: 700, align: 'right', max: 560 }); };
-  strip('टक्केवारी / Percentage', `${summary.percentage}%`, y); y += 50;
-  strip('एकूण गुण / Total Marks', `${summary.total} / ${summary.max}  (${marksInWords(summary.total)})`, y); y += 50;
+  strip('टक्केवारी / Percentage', `${Number(summary.percentage).toFixed(2)}    एकूण गुण / Total Marks: ${summary.max}  ${summary.total}  (${marksInWords(summary.total)})`, y); y += 50;
   strip('निकाल / Result', summary.pass ? 'PASS / उत्तीर्ण' : 'FAIL / अनुत्तीर्ण', y); y += 50;
   const dob = /^\d{4}-\d{2}-\d{2}$/.test(student.dob || '') ? student.dob.split('-').reverse().join('/') : (student.dob || '—');
-  strip('जन्म दिनांक / Date of Birth', dob, y); y += 50;
-  strip('जन्म ठिकाण / Place of Birth', student.birthPlace || '—', y); y += 58;
+  strip('जन्म दिनांक / Date of Birth', dobInWords(student.dob) ? `${dob} (${dobInWords(student.dob)})` : dob, y); y += 50;
+  strip('जन्म ठिकाण / Place of Birth', String(student.birthPlace || '—').toUpperCase(), y); y += 58;
   // certificate statement
-  rect(84, y, W - 168, 142, 'rgba(255,255,255,.72)', gold, 2);
+  rect(84, y, W - 168, 196, 'rgba(255,255,255,.72)', gold, 2);
   text('प्रमाणपत्र / CERTIFICATE', W/2, y + 38, { size: 25, weight: 700, color: maroon, align: 'center' });
   text('असे प्रमाणित करण्यात येते की,', W/2, y + 72, { size: 23, align: 'center' });
   text(nameEn || nameMr || '—', W/2, y + 106, { size: 28, weight: 700, align: 'center', max: 980 });
-  text(summary.pass ? `वरील परीक्षेत ${resultGrade(summary.percentage)} श्रेणीमध्ये उत्तीर्ण झाला/झाली आहे.` : 'वरील परीक्षेत अनुत्तीर्ण झाला/झाली आहे.', W/2, y + 138, { size: 23, align: 'center', max: 980 });
+  text(summary.pass ? `वरील परीक्षेत ${resultGrade(summary.percentage)} श्रेणीमध्ये उत्तीर्ण झाला/झाली आहे.` : 'वरील परीक्षेत अनुत्तीर्ण झाला/झाली आहे.', W/2, y + 136, { size: 23, align: 'center', max: 980 });
+  text('This is to certify that,', W/2, y + 166, { size: 22, align: 'center' });
+  text(summary.pass ? `has passed the above examination in Grade ${resultGrade(summary.percentage).split(' /')[0]}.` : 'has not passed the above examination.', W/2, y + 192, { size: 22, weight: 600, align: 'center', max: 980 });
   // QR, date, signatures
   if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 84, H - 262, 190, 190); c.imageSmoothingEnabled = true; }
   text('पडताळणीसाठी QR स्कॅन करा', 179, H - 52, { size: 18, color: soft, align: 'center' });

@@ -179,3 +179,10 @@ test('print CSS is A4 with page breaks and exact colour', () => {
   assert.match(hallTicketCss, /\.ht-ticket-two \{ min-height: 133mm; \}/);
   assert.match(hallTicketCss, /\.ht-ticket-one \{ min-height: 272mm;/);
 });
+
+import { displayGrNo } from '../school-erp-pro/src/services/grNumber.js';
+test('GR prints admission number, never PEN', () => {
+  assert.equal(displayGrNo({ grNo: '22587859957', pen: '22587859957', admissionNo: '1420' }), '1420');
+  assert.equal(displayGrNo({ grNo: '22587859957', pen: '22587859957' }), '-');
+  assert.equal(displayGrNo({ grNo: '998', pen: '123' }), '998');
+});

@@ -7,13 +7,13 @@ import { createHash } from 'node:crypto';
 // photos, whose preview must match what the server sends to).
 export const parentOf = parentContactOf;
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-const withPdf = ['Result', 'Receipt', 'Document'], personal = ['Receipt', 'Document', 'Dues', 'Homework', 'Exam'];
+const withPdf = ['Result', 'Receipt', 'Document', 'HallTicket'], personal = ['Receipt', 'Document', 'Dues', 'Homework', 'Exam', 'HallTicket'];
 // Kinds whose subject is stable across days (one exam result, one saved
 // receipt/document, one exam-paper reminder slot): their log id carries no
 // date, so sending again on a later day is deduped instead of delivering a
 // second copy. Attendance, notices, dues and homework are dated subjects
 // and keep the date. (The Exam subject hash itself includes the paper date.)
-const stableSubject = ['Result', 'Receipt', 'Document', 'Exam'];
+const stableSubject = ['Result', 'Receipt', 'Document', 'Exam', 'HallTicket'];
 const reply = (res, code, body) => res.status(code).json(body);
 const hash = (value, length) => createHash('sha256').update(String(value)).digest('hex').slice(0, length);
 
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
 
     function subjectFor(item, own) {
       if (attendance) return kind;
-      if (kind === 'Result') return hash(`${item.exam}|${item.year}`, 16);
+      if (kind === 'Result' || kind === 'HallTicket') return hash(`${item.exam}|${item.year}`, 16);
       // One reminder per paper + slot per student, whichever day it is
       // retried on; eve and morning are distinct subjects.
       if (kind === 'Exam') return hash(`${date}|${clean(item.exam, 80)}|${clean(item.subject, 80)}|${item.slot}`, 16);

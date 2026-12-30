@@ -3,6 +3,7 @@ import { escapeHtml } from './html.js';
 import { buildVerifyUrl } from './verifyQr.js';
 import { idCardEligible, hasIdCardPhoto } from './idCard.js';
 import { schoolLogoFor } from './schoolLogo.js';
+import { displayGrNo } from './grNumber.js';
 
 // Exam hall tickets generated automatically from the live student list:
 // pick class/division, enter the exam + subject schedule once, and every
@@ -124,6 +125,7 @@ export function formatExamTime(value) {
   return `${hour % 12 || 12}:${match[2]} ${suffix}`;
 }
 
+const sigImg = (data, alt) => /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data || '') ? `<img class="ht-sign-img" src="${data}" alt="${escapeHtml(alt)}">` : '';
 const safeImage = (data, className, alt) =>
   /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(data || '')
     ? `<img class="${className}" src="${data}" alt="${escapeHtml(alt)}">`
@@ -189,8 +191,9 @@ export function renderHallTicket(student = {}, exam = {}, settings = {}, options
   const mother = String(student.mother_name_mr || student.motherName || '').trim();
   const classText = student.division
     ? `${student.className || '-'} / ${student.division}` : String(student.className || '-');
-  const grNo = String(student.grNo || student.admissionNo || '').trim();
+  const grNo = displayGrNo(student);
 
+  const headLabel = Number(student.className) >= 11 ? 'प्राचार्य' : 'मुख्याध्यापक';
   const verifyUrl = hallTicketVerifyUrl(student, exam, settings, seatNo);
   const qr = safeImage(qrImage(verifyUrl), 'ht-qr', 'Hall ticket QR code');
   const photo = safeImage(student.photo, 'ht-photo', 'Student photo')
@@ -235,7 +238,7 @@ export function renderHallTicket(student = {}, exam = {}, settings = {}, options
       ${field("आईचे नाव / MOTHER NAME", mother.toUpperCase())}
       ${field('CLASS / DIVISION · इयत्ता / तुकडी', classText)}
       ${field('ROLL NO. / हजेरी क्रमांक', student.rollNo)}
-      ${grNo ? field('GR NO.', grNo) : ''}
+      ${field('GR NO. / जनरल रजिस्टर क्र.', grNo)}
       ${field('CENTRE / परीक्षा केंद्र', [school, address].filter(Boolean).join(', '))}
       ${udise ? field('UDISE CODE', 'UDISE: ' + udise) : ''}
     </div>
@@ -258,8 +261,8 @@ ${instructions}
     </ul>
   </div>
   <footer class="ht-signatures">
-    <div class="ht-sign"><span class="ht-sign-space"></span><span>वर्गशिक्षक सही / Class Teacher</span></div>
-    <div class="ht-sign ht-sign-hm"><span class="ht-sign-space"></span><span>मुख्याध्यापक सही व शिक्का / Headmaster Sign &amp; Stamp</span></div>
+    <div class="ht-sign">${sigImg(settings.classTeacherSignature,'वर्गशिक्षक सही') || '<span class="ht-sign-space"></span>'}<span>वर्गशिक्षक सही / Class Teacher</span>${settings.classTeacherName ? `<span class="ht-sign-name">${escapeHtml(settings.classTeacherName)}</span>` : ''}</div>
+    <div class="ht-sign ht-sign-hm">${sigImg(settings.headmasterSignature,'मुख्याध्यापक सही') || '<span class="ht-sign-space"></span>'}<span>${headLabel} सही व शिक्का / Headmaster Sign &amp; Stamp</span>${settings.headmasterName ? `<span class="ht-sign-name">${escapeHtml(settings.headmasterName)}</span>` : ''}</div>
   </footer>
   <small class="ht-verify">${escapeHtml(verifyUrl)}</small>
 </div>`;
@@ -307,7 +310,7 @@ html, body { margin: 0; padding: 0; }
 .ht-title b { display: block; font-size: 14pt; letter-spacing: 0.4pt; }
 .ht-title span { display: block; font-size: 10.5pt; margin-top: 0.6mm; }
 .ht-student { display: flex; gap: 5mm; margin-top: 3.5mm; align-items: flex-start; }
-.ht-photo { width: 25mm; height: 30mm; object-fit: cover; border: 0.35mm solid #1b4fa0; background: #fff; flex: none; }
+.ht-photo { width: 25mm; height: 30mm; object-fit: cover; object-position: center top; border: 0.35mm solid #1b4fa0; background: #fff; flex: none; }
 .ht-ticket-one .ht-photo { width: 32mm; height: 38mm; }
 .ht-photo-empty { display: flex; align-items: center; justify-content: center; text-align: center; color: #888; font-size: 9pt; font-weight: bold; }
 .ht-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.6mm; padding-top: 1mm; }
@@ -345,7 +348,18 @@ html, body { margin: 0; padding: 0; }
 .ht-qr-box { width: 24mm; flex: none; text-align: center; font-size: 7.5pt; color: #33475f; }
 .ht-qr-box .ht-qr { width: 22mm; height: 22mm; }
 .ht-photo-col { width: 38mm; flex: none; display: flex; flex-direction: column; gap: 2mm; align-items: center; }
-.ht-photo-col .ht-photo { width: 32mm; height: 38mm; }
+.ht-photo-col .ht-photo { width: 30mm; height: 36mm; object-fit: cover; object-position: center top; }
+.ht-ticket-two .ht-photo-col .ht-photo { width: 27mm; height: 32mm; }
+.ht-ticket-two { padding: 3mm 4mm 2.5mm; }
+.ht-ticket-two .ht-logo { width: 18mm; height: 18mm; }
+.ht-ticket-two .ht-qr-box { width: 19mm; } .ht-ticket-two .ht-qr-box .ht-qr { width: 17mm; height: 17mm; }
+.ht-ticket-two .ht-school b { font-size: 13pt; } .ht-ticket-two .ht-trust { font-size: 8.5pt; }
+.ht-ticket-two .ht-student { margin-top: 2mm; } .ht-ticket-two .ht-fields { gap: 1mm; }
+.ht-ticket-two .ht-schedule { margin-top: 2mm; } .ht-ticket-two .ht-schedule th, .ht-ticket-two .ht-schedule td { padding: 0.7mm 1.5mm; font-size: 9pt; }
+.ht-ticket-two .ht-instructions { margin-top: 1.5mm; font-size: 7.5pt; line-height: 1.3; }
+.ht-ticket-two .ht-student-sign { min-height: 9mm; } .ht-ticket-two .ht-seat-no { font-size: 14pt; }
+.ht-sign-img { display:block; height:10mm; max-width:38mm; object-fit:contain; margin:0 auto; }
+.ht-sign-name { display:block; font-size:8.5pt; margin-top:0.5mm; }
 .ht-photo-empty span { font-size: 7.5pt; line-height: 1.5; }
 .ht-student-sign { width: 100%; border: 0.3mm solid #33475f; min-height: 12mm; display: flex; align-items: flex-end; justify-content: center; padding: 1mm; font-size: 7.5pt; color: #33475f; text-align: center; }
 .ht-photo-col .ht-seat { width: 100%; }

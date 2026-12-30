@@ -1,6 +1,7 @@
 // शाळेने दिलेल्या छापील नमुन्यांप्रमाणे शाळा सोडल्याचे प्रमाणपत्र व बोनाफाईड.
 // Output uses only tags/classes accepted by sanitizeFormatHtml, so saved issues reprint unchanged.
 import { escapeHtml as esc } from './html.js';
+import { displayGrNo } from './grNumber.js';
 import { qrImage } from '../qr.js';
 import { buildVerifyUrl } from './verifyQr.js';
 
@@ -76,7 +77,7 @@ const optional = ['copy_type', 'religion', 'caste', 'subcaste', 'previous_school
 /** Problems that must be fixed before a school-approved (non-draft) certificate is issued. */
 export function leavingProblems(student, extras) {
   const v = merge(student, extras), issue = extras.issue_date, out = officialFields['Leaving Certificate'].filter(k => !optional.includes(k) && !String(v[k] ?? '').trim()).map(k => `${fieldLabels[k] || k} भरा`);
-  if (!student.grNo) out.push('जनरल रजि. क्र. भरा');
+  if (displayGrNo(student) === '-') out.push('जनरल रजि. क्र. भरा');
   if (!validDate(student.dob)) out.push('जन्मदिनांक Student Master मध्ये तपासा');
   if (v.admission_date && student.dob >= v.admission_date) out.push('प्रवेश दिनांक जन्मदिनांकानंतरचा हवा');
   if (v.leaving_date && v.admission_date > v.leaving_date) out.push('शाळा सोडल्याचा दिनांक प्रवेशानंतरचा हवा');
@@ -113,7 +114,7 @@ export function renderLeaving(student, settings, extras, { number = '', draft = 
   const s = schoolForForms(settings), v = merge(student, extras), dob = validDate(student.dob) ? student.dob.split('-') : ['', '', ''], id = String(student.saralId || '').replace(/\D/g, ''), uid = extras.print_aadhaar === 'yes' ? String(student.aadhaar || '').replace(/\D/g, '') : '';
   return `<div class="sf-tc${draft ? ' sf-draft' : ''}"><div class="sf-c">${v.copy_type === 'duplicate' ? 'द्वितीय प्रत' : 'मूळ प्रत'}</div><header>${image(s.logo)}<div class="sf-htext"><p>${esc(s.trust)}</p><p class="sf-s">${esc(s.trustNote)}</p><h1>${esc(s.name)},</h1><p>${esc(s.address)}${s.pinCode ? '. ' + esc(s.pinCode) : ''}</p><p>ई-मेल : ${esc(s.email)}</p></div><span class="sf-right">${qrBlock(verificationText(s, 'शाळा सोडल्याचे प्रमाणपत्र', student, { name: [v.first_name, v.father_name, v.surname].filter(Boolean).join(' '), issueDate: v.issue_date, serial: v.serial_number, number }))}${studentPhoto(student)}</span></header>
 <div class="sf-r"><span>शाळा मान्यता क्र. ${esc(s.recognitionNo)}</span><span>माध्यम : ${esc(s.medium)}</span></div><div class="sf-r"><span>यु डायस क्र. ${esc(s.udise)}</span><span>बोर्ड : ${esc(s.board)}</span><span>संलग्नता क्र. ${esc(s.affiliationNo)}</span></div>
-<div class="sf-r sf-m"><span>अनु.क्र. <b class="sf-no">${esc(v.serial_number)}</b></span><h2>शाळा सोडल्याचे प्रमाणपत्र</h2><span>जनरल रजि. क्र. <b>${esc(student.grNo)}</b></span></div>
+<div class="sf-r sf-m"><span>अनु.क्र. <b class="sf-no">${esc(v.serial_number)}</b></span><h2>शाळा सोडल्याचे प्रमाणपत्र</h2><span>जनरल रजि. क्र. <b>${esc(displayGrNo(student))}</b></span></div>
 <div class="sf-id"><span>स्टुडंट्स आय डी :</span>${boxes(id, 19)}</div><div class="sf-id sf-end"><span>यु.आय डी.नं.(आधार कार्ड क्रमांक)</span>${boxes(uid, 12)}</div>
 <div class="sf-l sf-name"><span class="sf-lab">विद्यार्थ्याचे संपूर्ण नाव :</span>${[['first_name', 'नाव'], ['father_name', 'वडिलांचे नाव'], ['surname', 'आडनाव']].map(([k, l]) => `<span class="sf-n"><b>${esc(v[k]) || '&nbsp;'}</b><small>(${l})</small></span>`).join('')}</div>
 ${line(field('आईचे नाव :', v.mother_name, 'sf-g'), field('राष्ट्रीयत्व :', v.nationality), field('मातृभाषा :', v.mother_tongue))}${line(field('धर्म', v.religion), field('जात', v.caste), field('पोटजात :', v.subcaste))}${line(field('जन्मस्थळ (गाव/शहर) :', v.birth_place, 'sf-g'), field('तालुका :', v.birth_taluka), field('जिल्हा :', v.birth_district))}${line(field('राज्य :', v.birth_state), field('देश :', v.birth_country))}

@@ -1,6 +1,8 @@
 import { qrImage } from '../qr.js';
+import { displayGrNo } from './grNumber.js';
 import { buildVerifyUrl } from './verifyQr.js';
 import { escapeHtml } from './html.js';
+import { schoolLogoFor } from './schoolLogo.js';
 
 // Student ID card matching id-card-design-spec.md: portrait 50x80mm
 // (actual small ID-card size, NOT A4), 9 per A4 sheet (3x3 grid with
@@ -21,7 +23,7 @@ const DEFAULTS = {
   trustLine: 'Late Amanulla Motiwala Shikshan Prasarak Mandal, Aurangabad (Minority Trust)',
   schoolLine: 'LATE GURUBAKSHSING SABARWAL',
   schoolSubLine: 'SEC & HIGHER SEC SCHOOL',
-  footerLine1: 'Naigaon (Bhikapur)',
+  footerLine1: 'Naigaon (Bhikapur), Sawangi',
   footerLine2: 'Tq. & Dist. Chhatrapati Sambhajinagar',
 };
 
@@ -129,7 +131,7 @@ export function renderIdCard(student = {}, settings = {}) {
   const name = String(student.name || '').trim();
   const classRoman = romanClass(student.className);
   const classText = student.division ? `${classRoman} - ${student.division}` : classRoman;
-  const grNo = student.grNo || student.admissionNo || student.pen || '';
+  const grNo = displayGrNo(student) === '-' ? '' : displayGrNo(student);
   // The year chosen in the UI (settings.academicYear) wins over the year
   // stored on the student record, so cards can be regenerated for a new
   // academic year before/without editing every student.
@@ -148,7 +150,7 @@ export function renderIdCard(student = {}, settings = {}) {
 
   const photo = safeImage(student.photo, 'idc-photo', 'Student photo')
     || '<div class="idc-photo idc-photo-empty"><span>PHOTO</span></div>';
-  const emblem = safeImage(settings.logo, 'idc-emblem', 'School emblem')
+  const emblem = safeImage(schoolLogoFor(settings), 'idc-emblem', 'School emblem')
     || '<div class="idc-emblem idc-emblem-empty"></div>';
 
   return `<div class="idc-card">
@@ -215,13 +217,13 @@ html, body { margin: 0; padding: 0; }
 .idc-ribbon { position: absolute; width: 22mm; height: 4.5mm; border-radius: 999px; background: linear-gradient(90deg, #7b5ea7, #e58bb1); opacity: 0.75; }
 .idc-ribbon-left { left: -9mm; top: 7mm; transform: rotate(-14deg); }
 .idc-ribbon-right { right: -10mm; top: 24mm; transform: rotate(-14deg); }
-.idc-top-row { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5mm; }
-.idc-gr { width: 11mm; padding-top: 6mm; text-align: center; }
+.idc-top-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; }
+.idc-gr { width: 11mm; text-align: center; }
 .idc-gr-label { display: block; background: #2456c8; color: #fff; font-size: 6.5pt; font-weight: bold; border-radius: 1.2mm; padding: 0.7mm 0; }
-.idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; word-break: break-all; }
-.idc-photo { width: 13mm; height: 16mm; object-fit: cover; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
+.idc-gr-value { display: block; margin-top: 1mm; font-size: 8pt; color: #d32f2f; white-space: nowrap; }
+.idc-photo { width: 17mm; height: 22mm; object-fit: cover; object-position: center top; border: 0.35mm solid #2456c8; background: #fff; flex: none; }
 .idc-photo-empty { display: flex; align-items: center; justify-content: center; color: #888; font-size: 7pt; font-weight: bold; letter-spacing: 0.5pt; }
-.idc-emblem { width: 11mm; height: 11mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
+.idc-emblem { width: 13mm; height: 13mm; object-fit: contain; border-radius: 50%; flex: none; margin-top: 1mm; }
 .idc-emblem-empty { visibility: hidden; }
 .idc-fields { position: relative; margin-top: 1.4mm; display: flex; flex-direction: column; gap: 0.6mm; }
 .idc-field { display: flex; align-items: baseline; gap: 1.5mm; }
