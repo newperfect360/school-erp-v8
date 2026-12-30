@@ -1,4 +1,4 @@
-import { configured, sendTemplate, settings, templates, clean, senderEntries, selectSender } from '../lib/whatsapp.js';
+import { configured, examConfigured, sendTemplate, settings, templates, clean, senderEntries, selectSender } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
 import { logRetryDecision, parentContactOf, SENDING_LEASE_MS, UNCONFIRMED_RETRY_MS } from '../shared/activityPhotos.js';
 import { createHash } from 'node:crypto';
@@ -7,12 +7,13 @@ import { createHash } from 'node:crypto';
 // photos, whose preview must match what the server sends to).
 export const parentOf = parentContactOf;
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-const withPdf = ['Result', 'Receipt', 'Document'], personal = ['Receipt', 'Document', 'Dues', 'Homework'];
+const withPdf = ['Result', 'Receipt', 'Document'], personal = ['Receipt', 'Document', 'Dues', 'Homework', 'Exam'];
 // Kinds whose subject is stable across days (one exam result, one saved
-// receipt/document): their log id carries no date, so sending again on a
-// later day is deduped instead of delivering a second copy. Attendance,
-// notices, dues and homework are dated subjects and keep the date.
-const stableSubject = ['Result', 'Receipt', 'Document'];
+// receipt/document, one exam-paper reminder slot): their log id carries no
+// date, so sending again on a later day is deduped instead of delivering a
+// second copy. Attendance, notices, dues and homework are dated subjects
+// and keep the date. (The Exam subject hash itself includes the paper date.)
+const stableSubject = ['Result', 'Receipt', 'Document', 'Exam'];
 const reply = (res, code, body) => res.status(code).json(body);
 const hash = (value, length) => createHash('sha256').update(String(value)).digest('hex').slice(0, length);
 
@@ -24,12 +25,24 @@ export default async function handler(req, res) {
   const store = schoolStore({ projectId, schoolId: body.schoolId, token });
   try {
     const member = await store.member(), ready = configured(config) && config.schools.includes(body.schoolId);
-    if (body.action === 'status') return reply(res, 200, { ready });
+    // Exam reminders additionally need the approved perfectedu_exam
+    // template named in WHATSAPP_EXAM_TEMPLATE; until then they queue.
+    const examReady = examConfigured(config) && config.schools.includes(body.schoolId);
+    if (body.action === 'status') return reply(res, 200, { ready, examReady, examTemplateConfigured: !!config.examTemplate });
     if (/^(read.?only|view.?only)$/i.test(member.role)) return reply(res, 403, { error: 'या खात्याला संदेश पाठवण्याचा अधिकार नाही.' });
     const { kind, date, items } = body;
     if (!templates[kind] || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Array.isArray(items) || !items.length || items.length > (withPdf.includes(kind) ? 1 : 5) || items.some(i => !safeId(i?.studentId))) return reply(res, 400, { error: 'संदेशाची माहिती अपूर्ण आहे.' });
     const attendance = ['Present', 'Absent', 'Late'].includes(kind), text = kind === 'Notice' ? clean(body.text) : '';
     if (kind === 'Notice' && text.length < 5) return reply(res, 400, { error: 'सूचना लिहा.' });
+    // Exam paper reminder: date is the paper date, each item names the exam,
+    // subject and slot ('eve' = day before 18:00 IST, 'morning' = paper day
+    // 06:00 IST; scheduling itself lives in examReminders.js on the client).
+    // A paper already past is refused so a stale queued reminder can never
+    // go out late with a wrong उद्या/आज text.
+    if (kind === 'Exam') {
+      if (date < indiaToday()) return reply(res, 400, { error: 'पेपरची तारीख निघून गेली आहे; आठवण पाठवली नाही.' });
+      if (items.some(i => clean(i?.exam, 80).length < 2 || clean(i?.subject, 80).length < 2 || !['eve', 'morning'].includes(i?.slot))) return reply(res, 400, { error: 'परीक्षा आठवणीची माहिती अपूर्ण आहे.' });
+    }
     // Attendance is normally today-only. The exception is a message already
     // queued/failed/stuck for that past day (e.g. WhatsApp was not set up
     // when attendance was submitted): it stays retryable later instead of
@@ -49,7 +62,10 @@ export default async function handler(req, res) {
     // clearly instead of sending/queueing a message headed '-'.
     if (!school || school === '-') return reply(res, 400, { error: 'शाळेचे नाव सेट केलेले नाही. आधी Settings मध्ये शाळेचे नाव भरा, मग संदेश पाठवा.' });
     const senders = senderEntries(general?.data?.whatsappSenders);
-    const queueReason = ready ? '' : 'WhatsApp API अजून सेट केलेली नाही. सेट झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत संदेश रांगेत राहील, पाठवलेला नाही.';
+    const kindReady = kind === 'Exam' ? examReady : ready;
+    const queueReason = kindReady ? ''
+      : kind === 'Exam' && ready ? 'परीक्षा आठवणीचा template (perfectedu_exam) अजून मंजूर/सेट नाही. मंजूर झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत आठवण रांगेत राहील, पाठवलेली नाही.'
+      : 'WhatsApp API अजून सेट केलेली नाही. सेट झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत संदेश रांगेत राहील, पाठवलेला नाही.';
     const results = [];
     // Per-item isolation: one student's record/log error must not lose the
     // rest of the batch or the results already earned.
@@ -57,11 +73,14 @@ export default async function handler(req, res) {
       try { results.push({ studentId: item.studentId, ...await one(item) }); }
       catch { results.push({ studentId: item.studentId, state: 'failed', reason: 'या विद्यार्थ्याचा संदेश जतन/पाठवता आला नाही. पुन्हा प्रयत्न करा.' }); }
     }
-    return reply(res, 200, { ready, mode: ready ? 'sent' : 'queued', queueReason, results });
+    return reply(res, 200, { ready: kindReady, mode: kindReady ? 'sent' : 'queued', queueReason, results });
 
     function subjectFor(item, own) {
       if (attendance) return kind;
       if (kind === 'Result') return hash(`${item.exam}|${item.year}`, 16);
+      // One reminder per paper + slot per student, whichever day it is
+      // retried on; eve and morning are distinct subjects.
+      if (kind === 'Exam') return hash(`${date}|${clean(item.exam, 80)}|${clean(item.subject, 80)}|${item.slot}`, 16);
       if (item.recordId && withPdf.includes(kind)) return hash(item.recordId, 16);
       return hash(own, 16);
     }
@@ -108,13 +127,13 @@ export default async function handler(req, res) {
       // The sender is chosen server-side (class mapping, then rotation, then
       // fallback). A client-supplied senderIndex is dropped, never honoured.
       const senderChoice = { className: s.className, division: s.division, senders };
-      const senderLabel = ready ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
+      const senderLabel = kindReady ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
       // School name stays first; the assigned class teacher/sender label follows it.
-      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school: senderLabel ? clean(`${school} — ${senderLabel}`, 160) : school, text: own, exam: item.exam, marks: item.marks, result: item.result };
+      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school: senderLabel ? clean(`${school} — ${senderLabel}`, 160) : school, text: own, exam: clean(item.exam, 80), subject: clean(item.subject, 80), time: clean(item.time, 40) || 'ठरलेल्या वेळेत', marks: item.marks, result: item.result };
       const attempts = (oldData?.attempts || 0) + 1;
       const data = { studentId: item.studentId, studentName: s.name, className: s.className || '', division: s.division || '', attendanceDate: date, parentName: contact.name, parentMobile: contact.mobile, contactType: contact.id, initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Automatic WhatsApp', type: kind, message: own || kind, bulkKey: clean(item.key, 900), status: 'Sending', remark: '', attempts };
-      if (!ready) {
-        // WhatsApp off: queue the message as a Queued log instead of losing
+      if (!kindReady) {
+        // WhatsApp off (or, for Exam, template not set): queue the message as a Queued log instead of losing
         // it to a 503. It is honestly reported queued, never sent, and a
         // later retry (even on a later day for attendance) sends it.
         if (oldData?.status === 'Queued') return { state: 'queued', reason: queueReason };

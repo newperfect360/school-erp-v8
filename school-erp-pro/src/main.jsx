@@ -9,6 +9,7 @@ import PlatformAdministration from './pages/PlatformAdministration'
 import PerfectEduHome from './pages/PerfectEduHome'
 import './design/perfectedu.css'
 import LegalPage,{legalPath} from './pages/LegalPage'
+import VerifyPage from './pages/VerifyPage'
 import { LanguageProvider } from './design/language.jsx'
 import './design/design-system.css'
 import './audit-upgrade.css'
@@ -23,6 +24,6 @@ initializeSchoolIdentity();
 document.title='PerfectEdu | School Management';
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <LanguageProvider>{['/platform-admin','/platform-admin/login'].includes(window.location.pathname.replace(/\/$/,''))?<PlatformAdministration/>:window.location.pathname==='/'?<PerfectEduHome/>:window.location.pathname.replace(/\/$/, '') === '/admin' ? (developmentEnabled?<PerfectEduPlatform/>:<PlatformAdministration/>) : legalPath(window.location.pathname) ? <LegalPage path={window.location.pathname}/> : <App />}</LanguageProvider>
+    <LanguageProvider>{['/platform-admin','/platform-admin/login'].includes(window.location.pathname.replace(/\/$/,''))?<PlatformAdministration/>:window.location.pathname==='/'?<PerfectEduHome/>:window.location.pathname.replace(/\/$/, '') === '/admin' ? (developmentEnabled?<PerfectEduPlatform/>:<PlatformAdministration/>) : window.location.pathname.replace(/\/$/,'')==='/verify' ? <VerifyPage/> : legalPath(window.location.pathname) ? <LegalPage path={window.location.pathname}/> : <App />}</LanguageProvider>
   </StrictMode>,
 )

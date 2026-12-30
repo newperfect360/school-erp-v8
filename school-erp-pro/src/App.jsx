@@ -30,6 +30,7 @@ import GeneralRegister from "./pages/GeneralRegister";
 import Scholarships from "./pages/Scholarships";
 import Communications from "./pages/Communications";
 import Activities from "./pages/Activities";
+import HallTickets from "./pages/HallTickets";
 import AccessSetup from "./pages/AccessSetup";
 import BackupRestore from "./pages/BackupRestore";
 import Reports from "./pages/Reports";
@@ -51,7 +52,7 @@ import ParentInteractions from "./pages/ParentInteractions";
 import {prepareDailyMessages} from "./services/messageStore";
 import {notify} from "./components/Feedback";
 
-const pages = { Campus, AcademicYears, EmergencyContacts, Lifecycle: StudentLifecycle, LongAbsence, PhotoImport, Automation: AutomationSettings, Checkout: StudentCheckout, Fees, Meetings: ParentInteractions, Visits: ParentInteractions, PortalInfo, PortalContent, Academics, Students, Teachers, Attendance, Homework, Classwork, Certificates, Formats: SchoolFormats, Admissions: GeneralRegister, Scholarships, Communications, Activities, AccessSetup, Backup: BackupRestore, Results, IDCard, Reports, Parents, Trips, Sports, Library };
+const pages = { Campus, AcademicYears, EmergencyContacts, Lifecycle: StudentLifecycle, LongAbsence, PhotoImport, Automation: AutomationSettings, Checkout: StudentCheckout, Fees, Meetings: ParentInteractions, Visits: ParentInteractions, PortalInfo, PortalContent, Academics, Students, Teachers, Attendance, Homework, Classwork, Certificates, Formats: SchoolFormats, Admissions: GeneralRegister, Scholarships, Communications, Activities, HallTickets, AccessSetup, Backup: BackupRestore, Results, IDCard, Reports, Parents, Trips, Sports, Library };
 const defaults = {};
 
 export default function App() {
@@ -61,9 +62,10 @@ export default function App() {
   const {session,status,logout}=useSchoolSession();
   const dataGate=useSharedDataGate(session);
   const login=!!session, role=session?.role;
-  // Activities rides on the existing parent-communication grant so current
-  // accounts see it without a module re-grant; an explicit Activities grant also works.
-  const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page) || (page==="Activities" && session.modules.includes("Communications")) || (page==="Campus" && ["Super Admin","Admin","Headmaster"].includes(role)));
+  // Activities rides on the existing parent-communication grant and
+  // HallTickets on the exams/results grant, so current accounts see them
+  // without a module re-grant; explicit grants also work.
+  const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page) || (page==="Activities" && session.modules.includes("Communications")) || (page==="HallTickets" && session.modules.includes("Results")) || (page==="Campus" && ["Super Admin","Admin","Headmaster"].includes(role)));
   const [active,setActive]=useState("Dashboard"),[pageOptions,setPageOptions]=useState({});
   const navigate=(key,options={})=>{setPageVersion(v=>v+1);if(!allowed(key)){setActive("PortalInfo");setPageOptions({title:"Access not granted to this account",titleMr:"या भूमिकेच्या पूर्वदृश्यात प्रवेश उपलब्ध नाही"});return;}setActive(key);setPageOptions(options);window.scrollTo({top:0});};
   useEffect(()=>{if(!login||sharedOperationalEnabled)return;const prepare=()=>{try{prepareDailyMessages()}catch(e){notify(e.message)}};prepare();const timer=setInterval(prepare,60000);return()=>clearInterval(timer)},[login]);

@@ -442,7 +442,7 @@ Parent requested|पालकांची विनंती
 Parent Response|पालकांचा प्रतिसाद
 Parent Visit|पालक भेट
 Passed Out|शिक्षण पूर्ण
-PDF uses the browser’s Print → Save as PDF. QR identifies an internal student record; it is not a public certificate verification service.|PDF साठी छपाई → Save as PDF वापरा. QR शाळेतील विद्यार्थी नोंद ओळखतो.
+PDF uses the browser’s Print → Save as PDF. Scanning the QR opens the public PerfectEdu verify page (www.perfectedu.co.in/verify) with the details as printed; it never contains Aadhaar, mobile or date of birth.|PDF साठी छपाई → Save as PDF वापरा. QR स्कॅन केल्यावर PerfectEdu पडताळणी पान (www.perfectedu.co.in/verify) उघडते व छापील तपशील दिसतो; त्यात आधार, मोबाईल किंवा जन्मतारीख नसते.
 Pending|प्रलंबित
 PEOPLE OPERATIONS|कर्मचारी
 percentage|टक्के

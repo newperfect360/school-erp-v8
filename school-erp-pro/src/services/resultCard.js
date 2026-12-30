@@ -1,5 +1,6 @@
 // निकाल पत्रक: one drawing used for the preview, printing and the PDF sent to parents.
 import { qrImage } from '../qr.js';
+import { buildVerifyUrl } from './verifyQr.js';
 import { aggregateResults, gradeFor } from './results.js';
 import { resolveSchoolSettings } from './schoolIdentity.js';
 
@@ -7,8 +8,17 @@ export const examNames = { 'Unit Test': 'घटक चाचणी', 'Unit Test 
 const parts = { Practical: 'प्रात्यक्षिक', Internal: 'अंतर्गत' };
 export const examRows = (results, student, exam, year) => results.filter(r => !r.archivedAt && r.exam === exam && (!r.academicYear || r.academicYear === year) && (r.studentId ? String(r.studentId) === String(student.id) : r.grNo && r.grNo === student.grNo));
 export function resultSummary(rows) { const s = aggregateResults(rows); return { ...s, resultMr: s.pass ? 'उत्तीर्ण' : 'अनुत्तीर्ण' }; }
+// Scanning opens the public PerfectEdu verify page with the result as
+// printed. No DOB/mobile/Aadhaar in the payload (see verifyQr.js).
 export function qrText({ school, student, exam, year, summary, date }) {
-  return ['PerfectEdu Result', school.schoolNameEn || school.schoolName, `UDISE: ${school.udise || '-'}`, `Name: ${student.student_name_en || student.name}`, `GR: ${student.grNo}`, `Class: ${student.className}/${student.division || '-'}`, `Exam: ${exam} ${year}`, `Marks: ${summary.total}/${summary.max} (${summary.percentage}%)`, `Result: ${summary.pass ? 'Pass' : 'Fail'}`, `Date: ${date}`].join('\n');
+  return buildVerifyUrl({
+    school: school.schoolNameEn || school.schoolName,
+    doc: 'निकाल पत्रक',
+    student, name: student.student_name_en || student.name, date,
+    extra: [`${exam} ${year}`, `Marks: ${summary.total}/${summary.max} (${summary.percentage}%)`,
+      `Result: ${summary.pass ? 'Pass' : 'Fail'}`,
+      school.udise && `UDISE: ${school.udise}`].filter(Boolean).join(' · '),
+  });
 }
 const load = src => new Promise(resolve => { if (!/^data:image\//.test(src || '')) return resolve(null); const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = src; });
 const today = () => new Date().toLocaleDateString('en-GB');
@@ -56,7 +66,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   const bw = (W - 168 - 40) / 3; [['टक्केवारी', `${summary.percentage}%`], ['श्रेणी', summary.grade], ['निकाल', summary.resultMr]].forEach(([label, value], i) => { const x = 84 + i * (bw + 20); rect(x, bottom + 24, bw, 104, '#f5f8fb', line); text(label, x + bw / 2, bottom + 60, { size: 22, color: soft, align: 'center' }); text(value, x + bw / 2, bottom + 106, { size: 36, weight: 700, color: i === 2 && !summary.pass ? '#8c2f1d' : navy, align: 'center' }); });
   text('उत्तीर्णतेसाठी प्रत्येक विषयात किमान 35% गुण आवश्यक.', 84, bottom + 164, { size: 20, color: soft });
   // QR and signatures
-  if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 78, H - 334, 230, 230); c.imageSmoothingEnabled = true; } text('निकालाचा QR', 193, H - 84, { size: 19, color: soft, align: 'center' });
+  if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 78, H - 334, 230, 230); c.imageSmoothingEnabled = true; } text('पडताळणीसाठी QR स्कॅन करा', 193, H - 84, { size: 19, color: soft, align: 'center' });
   text(`दिनांक: ${issueDate}`, 340, H - 250, { size: 23 });
   [['वर्गशिक्षक', 520], ['पालक', 780], ['मुख्याध्यापक', 1040]].forEach(([label, x]) => { c.beginPath(); c.moveTo(x - 105, H - 130); c.lineTo(x + 105, H - 130); c.strokeStyle = ink; c.stroke(); text(label, x, H - 98, { size: 23, align: 'center' }); });
   return canvas;

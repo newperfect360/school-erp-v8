@@ -6,6 +6,7 @@
 import { escapeHtml as esc } from './html.js';
 import { schoolForForms, dateWords, validDate } from './officialForms.js';
 import { qrImage } from '../qr.js';
+import { buildVerifyUrl } from './verifyQr.js';
 
 const first = (...values) => values.find(v => String(v ?? '').trim()) ?? '';
 const pick = (extras, ...keys) => first(...keys.map(k => extras?.[k]));
@@ -34,15 +35,19 @@ const fill = (value, w = 2) => `<b class="sd-fill sd-w${w}">${esc(value)}</b>`;
 const line = (...items) => `<div class="sd-line">${items.join('')}</div>`;
 const field = (label, value, w = 2) => `<span class="sd-f sd-g${w}"><span>${label}</span>${fill(value, w)}</span>`;
 
-// QR verification block: school, document, student, class, GR/PEN, issue date.
-function qrBlock(lines) {
-  const img = safeImg(qrImage(lines.filter(Boolean).join('\n')), 'पडताळणी QR', 'sd-qr');
+// QR verification block: scanning opens the public PerfectEdu verify page
+// (www.perfectedu.co.in/verify) with the details as printed. The payload
+// never carries Aadhaar/mobile/DOB (see verifyQr.js).
+function qrBlock(url) {
+  const img = safeImg(qrImage(url), 'पडताळणी QR', 'sd-qr');
   return img ? `<div class="sd-qrbox">${img}<small>पडताळणीसाठी<br>QR स्कॅन करा</small></div>` : '';
 }
-const studentQr = (school, doc, student, extras) => qrBlock([
-  doc, `विद्यार्थी: ${nameOf(student)}`,
-  [classOf(student) && `इयत्ता: ${classOf(student)}`, first(student.grNo, student.pen, student.admissionNo) && `GR/PEN: ${first(student.grNo, student.pen, student.admissionNo)}`, `दिनांक: ${dmy(issueDate(extras))}`].filter(Boolean).join(' · '),
-]);
+const studentQr = (school, doc, student, extras) => qrBlock(buildVerifyUrl({
+  school, doc, student, name: nameOf(student),
+  grPen: first(student.grNo, student.pen, student.admissionNo),
+  date: issueDate(extras),
+  serial: pick(extras, 'outward_no', 'outwardNo', 'serial_number', 'serial', 'certificate_number', 'receipt_no'),
+}));
 
 // Trust + school + address header, as on the printed प्रवेश पत्रक / प्रवेश अर्ज.
 function schoolHeader(school) {
@@ -112,10 +117,11 @@ export function renderGeneralRegister(students = [], settings = {}, options = {}
   const className = first(options.className, list[0]?.className), division = first(options.division, list[0]?.division);
   const year = first(options.academicYear, options.academic_year, settings.academicYear, list[0]?.academicYear);
   const date = issueDate(options);
-  const qr = qrBlock([
-    'विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर',
-    [`इयत्ता: ${[className, division].filter(Boolean).join('/')}`, year && `वर्ष: ${year}`, `विद्यार्थी: ${list.length}`, `दिनांक: ${dmy(date)}`].filter(Boolean).join(' · '),
-  ]);
+  const qr = qrBlock(buildVerifyUrl({
+    school, doc: 'विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर',
+    className, division, date,
+    extra: [year && `वर्ष: ${year}`, `विद्यार्थी संख्या: ${list.length}`].filter(Boolean).join(' · '),
+  }));
   const rows = list.length ? list.map(grRow).join('') : Array.from({ length: 15 }, (_, i) => grRow({}, i)).join('');
   return `<div class="sd-doc sd-gr"><div class="sd-gr-top"><div><h1>विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर</h1>`
     + line(field('शाळेचे नाव :', school.name, 4), field('तालुका :', pick(options, 'taluka') || settings.taluka, 2),
@@ -297,7 +303,7 @@ export const schoolDocumentsCss = `@page sd-a4{size:A4 portrait;margin:10mm}@pag
   + `.sd-form{font-size:10.5pt}.sd-app{font-size:9.5pt;line-height:1.3}.sd-app p{margin:0 0 .6mm}.sd-app .sd-rule{margin:2mm 0}.sd-app .sd-head h1{font-size:14.5pt}.sd-app .sd-logo{width:15mm;height:16mm}.sd-app .sd-line{margin-top:1.1mm}.sd-app .sd-boxed{margin:1.2mm auto .4mm;padding:.4mm 3mm;font-size:10.5pt}.sd-app .sd-photo{width:25mm;height:28mm}.sd-app .sd-body{line-height:1.5}.sd-app .sd-captions{font-size:8.5pt}.sd-app table{margin-top:2mm}.sd-app .sd-sign{margin-top:5mm}.sd-app .sd-foot .sd-sign{margin-top:5mm}.sd-form .sd-sign{margin-top:8mm}`
   + `.sd-sign{display:flex;justify-content:space-between;gap:6mm;flex:1;margin-top:12mm;font-weight:600}`
   + `.sd-foot{display:flex;align-items:flex-end;gap:6mm}.sd-foot .sd-sign{margin-top:12mm}`
-  + `.sd-qrbox{display:flex;align-items:center;gap:2mm;flex:none}.sd-qr{width:19mm;height:19mm}.sd-qrbox small{font-size:7.5pt;line-height:1.3;color:#333}`
+  + `.sd-qrbox{display:flex;align-items:center;gap:2mm;flex:none}.sd-qr{width:20mm;height:20mm;background:#fff}.sd-qrbox small{font-size:7.5pt;line-height:1.3;color:#333}`
   + `.sd-captions{display:flex;gap:8mm;justify-content:center;font-size:9pt}.sd-captions span{min-width:26mm;text-align:center}`
   + `.sd-subject-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;align-items:start;margin-top:1.5mm}.sd-subjects{min-width:0}.sd-subjects p{margin:0 0 .6mm}`
   + `.sd-gr{page:sd-gr;width:281mm;font-size:7.5pt;line-height:1.22}`
@@ -307,7 +313,7 @@ export const schoolDocumentsCss = `@page sd-a4{size:A4 portrait;margin:10mm}@pag
   + `.sd-gr td{height:5mm}.sd-gr .sd-v{height:34mm;vertical-align:bottom;background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact}`
   + `.sd-gr .sd-v span{writing-mode:vertical-rl;transform:rotate(180deg);max-height:32mm;line-height:1.2;text-align:left}`
   + `.sd-gr .sd-num{background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:.5mm}`
-  + `.sd-gr thead{display:table-header-group}.sd-gr .sd-qr{width:15mm;height:15mm}`
+  + `.sd-gr thead{display:table-header-group}.sd-gr .sd-qr{width:18mm;height:18mm}`
   + grWidths.map((w, i) => `.sd-gr th:nth-child(${i + 1}){width:${w}%}`).join('')
   + `.sd-gr-foot{display:flex;justify-content:space-between;align-items:center;gap:10mm;margin-top:6mm;font-size:9.5pt}.sd-gr-foot .sd-sign-name{padding:0 6mm 2mm 0}`
   + `.sd-stamp{border:1.4px dashed #555;border-radius:50%;width:22mm;height:22mm;flex:none;margin:0 4mm;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;line-height:1.3}`

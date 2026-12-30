@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderLeaving, renderBonafide, schoolForForms, verificationText, officialCss, leavingValues, fieldLabels } from '../school-erp-pro/src/services/officialForms.js';
+import { decodeVerifyPayload } from '../school-erp-pro/src/services/verifyQr.js';
 
 const student = {
   name: 'Test Student', student_name_mr: 'चाचणी विद्यार्थी', gender: 'Female',
@@ -59,19 +60,20 @@ test('bonafide matches printed form wording, signatures and carries QR', () => {
   assert.ok(!html.includes('style='), 'no inline styles (sanitizer would strip them)');
 });
 
-test('QR verification text carries school, document, student, class, GR/PEN, date and serial', () => {
+test('QR verification URL carries school, document, student, class, GR/PEN, date and serial', () => {
   const s = schoolForForms({});
   const tc = verificationText(s, 'शाळा सोडल्याचे प्रमाणपत्र', student, { name: 'चाचणी वडील विद्यार्थी', issueDate: extras.issue_date, serial: extras.serial_number, number: 'LC-1' });
-  // Short payload: no long school name (printed on the certificate itself).
-  assert.deepEqual(tc.split('\n'), [
-    'शाळा सोडल्याचे प्रमाणपत्र',
-    'विद्यार्थी: चाचणी वडील विद्यार्थी',
-    'इयत्ता: 9/A · GR/PEN: 1135/2719010096',
-    'दिनांक: 30/12/2026 · अनु.क्र.: 1006 · क्र.: LC-1',
-  ]);
-  const bona = verificationText(s, 'बोनाफाईड प्रमाणपत्र', student, { issueDate: extras.issue_date, number: 'DOC-1' });
-  assert.ok(bona.includes('बोनाफाईड प्रमाणपत्र') && bona.includes('विद्यार्थी: चाचणी विद्यार्थी') && bona.includes('क्र.: DOC-1'));
-  assert.match(officialCss, /\.sf-qr img\{width:17mm;height:17mm/);
+  assert.ok(tc.startsWith('https://www.perfectedu.co.in/verify?d='));
+  assert.deepEqual(decodeVerifyPayload(tc), {
+    school: s.name, doc: 'शाळा सोडल्याचे प्रमाणपत्र', name: 'चाचणी वडील विद्यार्थी',
+    className: '9', division: 'A', grPen: '1135/2719010096', roll: '12',
+    date: extras.issue_date, serial: '1006', extra: 'क्र.: LC-1',
+  });
+  const bona = decodeVerifyPayload(verificationText(s, 'बोनाफाईड प्रमाणपत्र', student, { issueDate: extras.issue_date, number: 'DOC-1' }));
+  assert.equal(bona.doc, 'बोनाफाईड प्रमाणपत्र');
+  assert.equal(bona.name, 'चाचणी विद्यार्थी');
+  assert.equal(bona.serial, 'DOC-1');
+  assert.match(officialCss, /\.sf-qr img\{width:20mm;height:20mm/);
 });
 
 test('leaving name splits surname-first Marathi; 2/4-word names fall back to English', () => {

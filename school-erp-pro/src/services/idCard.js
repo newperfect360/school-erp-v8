@@ -1,4 +1,5 @@
 import { qrImage } from '../qr.js';
+import { buildVerifyUrl } from './verifyQr.js';
 import { escapeHtml } from './html.js';
 
 // Student ID card matching id-card-design-spec.md: portrait 50x80mm
@@ -134,13 +135,16 @@ export function renderIdCard(student = {}, settings = {}) {
   // academic year before/without editing every student.
   const year = settings.academicYear || student.academicYear || '';
 
-  const qrText = [
-    name,
-    [classText && `Class ${classText}`, grNo && `GR ${grNo}`,
-     student.pen && String(student.pen) !== String(grNo) && `PEN ${student.pen}`,
-     year && `Valid ${year}`].filter(Boolean).join(' · '),
-  ].filter(Boolean).join('\n');
-  const qr = safeImage(qrImage(qrText), 'idc-qr', 'Student QR code');
+  // Scanning opens the public PerfectEdu verify page. School name as
+  // printed on the card (short English line) keeps the QR low-density;
+  // no DOB/mobile/Aadhaar in the payload (see verifyQr.js).
+  const qrUrl = buildVerifyUrl({
+    school: [schoolLine, schoolSubLine].filter(Boolean).join(' '),
+    doc: 'Student ID Card', student, name,
+    grPen: [...new Set([grNo, student.pen].filter(Boolean).map(String))].join('/'),
+    extra: year ? `Valid: ${year}` : '',
+  });
+  const qr = safeImage(qrImage(qrUrl), 'idc-qr', 'Student QR code');
 
   const photo = safeImage(student.photo, 'idc-photo', 'Student photo')
     || '<div class="idc-photo idc-photo-empty"><span>PHOTO</span></div>';
@@ -227,10 +231,10 @@ html, body { margin: 0; padding: 0; }
 .idc-address { font-size: 6.4pt; line-height: 1.15; max-height: 5.2mm; }
 .idc-bottom-row { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; }
 .idc-sign { display: flex; flex-direction: column; }
-.idc-sign-space { display: block; height: 2.6mm; }
+.idc-sign-space { display: block; height: 1.2mm; }
 .idc-sign-text { color: #1b4fa0; font-size: 6.6pt; font-weight: bold; line-height: 1.15; }
 .idc-year { color: #555; font-size: 6pt; margin-top: 0.4mm; }
-.idc-qr { width: 9mm; height: 9mm; flex: none; background: #fff; }
+.idc-qr { width: 13mm; height: 13mm; flex: none; background: #fff; }
 .idc-footer { background: linear-gradient(180deg, #2456c8, #1b4fa0); color: #fff; text-align: center; padding: 1mm 2mm 1.2mm; flex: none; }
 .idc-footer p { font-size: 7pt; line-height: 1.2; overflow-wrap: anywhere; }
 @media print {

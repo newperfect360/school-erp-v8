@@ -90,9 +90,9 @@ test('print CSS is mm-exact: 50x80mm card, 3x3=9 per A4 sheet', () => {
   assert.ok(idCardCss.includes('outline: 0.2mm dashed'), 'dashed cut guide');
   assert.ok(idCardCss.includes('html, body { margin: 0; padding: 0; }'), 'no body-margin drift');
   assert.match(idCardCss, /@media print \{[\s\S]*\.idc-page \{ margin: 0 auto; \}/);
-  // Photo/QR shrunk so header, fields, sign, QR and footer fit the 80mm card.
+  // Photo shrunk and QR enlarged (>=11mm, scannable) so header, fields, sign, QR and footer fit the 80mm card.
   assert.match(idCardCss, /\.idc-photo \{ width: 13mm; height: 16mm;/);
-  assert.match(idCardCss, /\.idc-qr \{ width: 9mm; height: 9mm;/);
+  assert.match(idCardCss, /\.idc-qr \{ width: 13mm; height: 13mm;/);
 });
 
 test('bulk pagination: every page holds at most 9 cards', () => {
