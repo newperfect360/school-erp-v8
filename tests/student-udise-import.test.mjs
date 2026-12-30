@@ -43,3 +43,18 @@ test('normalizeStudentRow passes through mapped UDISE values',()=>{
   const student=normalizeStudentRow({'Student PEN':' 123 ','Mother Tongue':'Urdu'},mapHeaders(['Student PEN','Mother Tongue']));
   assert.deepEqual(student,{pen:'123',motherTongue:'Urdu'});
 });
+test('update mode fills religion, caste and admission date from register rows',()=>{
+  for(const field of ['religion','caste','admissionDate','previousSchool','category','bloodGroup','gender','aadhaar']) assert.ok(updateFields.includes(field),field+' update field');
+  const existing=[{id:'s1',name:'Existing Student',className:'9',division:'A',grNo:'PEN1',pen:'PEN1',dob:'2012-01-01',religion:'',caste:''}];
+  const headers=['pen','grNo','rollNo','student_name_mr','mother_name_mr','religion','caste','subcaste','admissionDate'];
+  const row={pen:'PEN1',grNo:'PEN1',rollNo:'7',student_name_mr:'विद्यार्थी',mother_name_mr:'आई',religion:'हिंदू',caste:'मराठा',subcaste:'',admissionDate:'15/06/2026'};
+  const [result]=reviewStudentImport([row],mapHeaders(headers),existing,{mode:'update'});
+  assert.deepEqual(result.errors,[]);
+  const changed=result.changes.map(c=>c.field);
+  for(const field of ['rollNo','student_name_mr','mother_name_mr','religion','caste','admissionDate']) assert.ok(changed.includes(field),field+' in changes');
+  assert.equal(result.changes.find(c=>c.field==='admissionDate').after,'2026-06-15');
+  const {students,updated}=applyStudentImport(existing,[result],{0:'update'});
+  assert.equal(updated,1);
+  assert.equal(students[0].religion,'हिंदू');assert.equal(students[0].caste,'मराठा');
+  assert.equal(students[0].admissionDate,'2026-06-15');assert.equal(students[0].rollNo,'7');
+});

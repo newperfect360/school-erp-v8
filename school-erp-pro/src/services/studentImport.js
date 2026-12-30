@@ -4,7 +4,10 @@ import { normalizeStudentRow } from "./excel.js";
 export const canonical = value => String(value ?? "").trim().normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ");
 // UDISE / TC fields that may be bulk-filled onto existing students (blank cells never erase data).
 export const udiseFields = ["saralId","nationality","motherTongue","subcaste","birthPlace","birthTaluka","birthDistrict","birthState","birthCountry","admissionClass","pen","apaarId","apaarStatus","minorityGroup","contactEmail","pincode","mediumOfInstruction","academicStream","previousYearStatus","isRepeater","cwsn","bplBeneficiary","distanceFromSchool","heightCm","weightKg","aadhaarValidationStatus","entryStatus","mobileMaskedLast4","alternateMobileMaskedLast4"];
-export const updateFields = [...udiseFields, "emergencyName","emergencyRelation","fatherWhatsapp","motherWhatsapp","photoNumber", "father_name_mr", "mother_name_mr", "address_mr","mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact", "address", "className", "division", "rollNo", "scholarship", "sports", "academicYear", "fatherName", "motherName", "guardianName", "alternateName", "healthNotes", "student_name_mr"];
+// TC/register fields (religion, caste, admissionDate, previousSchool) and other
+// non-identity details may also be bulk-updated; identity keys (name, grNo,
+// admissionNo, dob) and lifecycle status stay out so matching cannot rewrite them.
+export const updateFields = [...udiseFields, "religion", "caste", "admissionDate", "previousSchool", "category", "bloodGroup", "gender", "aadhaar", "emergencyName","emergencyRelation","fatherWhatsapp","motherWhatsapp","photoNumber", "father_name_mr", "mother_name_mr", "address_mr","mobile", "whatsapp", "fatherMobile", "motherMobile", "guardianMobile", "alternateMobile", "emergencyContact", "address", "className", "division", "rollNo", "scholarship", "sports", "academicYear", "fatherName", "motherName", "guardianName", "alternateName", "healthNotes", "student_name_mr"];
 export function normalizeDate(value) {
   const input = String(value ?? "").trim();
   if (!input) return "";
