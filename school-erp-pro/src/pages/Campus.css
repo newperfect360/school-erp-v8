@@ -60,3 +60,4 @@
  .portal-design .campus-actions button{min-height:42px;margin:0;padding:6px 16px}
  .campus-units{grid-template-columns:1fr}.campus-links>div{grid-template-columns:1fr 1fr}.portal-design .campus-links button{flex-direction:column;align-items:flex-start;gap:8px}
 }
+.info-section{margin:0 0 22px}.info-section h3{margin:0 0 6px;font-size:19px}

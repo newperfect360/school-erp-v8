@@ -35,7 +35,7 @@ test('card shows spec header, fields and footer', () => {
   for (const text of [
     'Late Amanulla Motiwala Shikshan Prasarak Mandal, Aurangabad (Minority Trust)',
     'LATE GURUBAKSHSING SABARWAL',
-    'SEC &amp; HIGHER SEC SCHOOL',
+    'SEC &amp; HIGHER SEC SCHOOL, NAIGAON',
     'GR No', '1234',
     'NAME', 'AARAV PATIL',
     'MOTHER', 'SUNITA PATIL',
@@ -92,8 +92,8 @@ test('print CSS is mm-exact: 50x80mm card, 3x3=9 per A4 sheet', () => {
   assert.ok(idCardCss.includes('html, body { margin: 0; padding: 0; }'), 'no body-margin drift');
   assert.match(idCardCss, /@media print \{[\s\S]*\.idc-page \{ margin: 0 auto; \}/);
   // Photo shrunk and QR enlarged (>=11mm, scannable) so header, fields, sign, QR and footer fit the 80mm card.
-  assert.match(idCardCss, /\.idc-photo \{ width: 17mm; height: 22mm;/);
-  assert.match(idCardCss, /\.idc-qr \{ width: 13mm; height: 13mm;/);
+  assert.match(idCardCss, /\.idc-photo \{ width: 18mm; height: 23mm;/);
+  assert.match(idCardCss, /\.idc-qr \{ width: 16mm; height: 16mm;/);
 });
 
 test('bulk pagination: every page holds at most 9 cards', () => {
@@ -166,7 +166,7 @@ test('warnings count missing photos and mobiles for the audience', () => {
 test('header wraps instead of clipping; address clamped; card stays 50x80mm', () => {
   assert.ok(!/\.idc-school-pill b \{[^}]*nowrap/.test(idCardCss), 'school line may wrap');
   assert.ok(!/\.idc-school-sub b \{[^}]*nowrap/.test(idCardCss), 'sub line may wrap');
-  assert.match(idCardCss, /\.idc-school-pill b \{[^}]*font-size: 7\.4pt/);
+  assert.match(idCardCss, /\.idc-school-pill b \{[^}]*font-size: 7pt/);
   assert.match(idCardCss, /\.idc-address \{[^}]*max-height: 5\.2mm/);
   assert.match(idCardCss, /\.idc-footer \{[^}]*flex: none/);
   assert.match(idCardCss, /\.document \{[^}]*break-after: page/);
@@ -195,6 +195,6 @@ test('ID card: PEN never prints as GR, school emblem, photo fit, Sawangi address
   assert.equal(displayGrNo({ grNo: '22587859957', admissionNo: '1420' }), '1420');
   const src = readFileSync(new URL('../school-erp-pro/src/services/idCard.js', import.meta.url), 'utf8');
   assert.match(src, /schoolLogoFor\(settings\)/);
-  assert.match(src, /width: 17mm; height: 22mm; object-fit: cover; object-position:center 68%/);
+  assert.match(src, /width: 18mm; height: 23mm; object-fit: cover; object-position:center 68%/);
   assert.match(src, /Naigaon \(Bhikapur\), Sawangi/);
 });

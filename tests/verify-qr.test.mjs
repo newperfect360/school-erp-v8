@@ -97,7 +97,7 @@ test('all document QR generators encode verify URLs at scannable sizes', () => {
   assert.match(schoolDocumentsCss, /\.sd-gr \.sd-qr\{width:18mm;height:18mm/);
 
   assert.match(renderIdCard(student, settings), /<img class="idc-qr" src="data:image\/gif;base64,/);
-  assert.match(idCardCss, /\.idc-qr \{ width: 13mm; height: 13mm;/);
+  assert.match(idCardCss, /\.idc-qr \{ width: 16mm; height: 16mm;/);
 
   // resultCard.js imports the vite-only @development-auth alias (via
   // schoolIdentity), so node cannot import qrText; guard its wiring in
