@@ -12,6 +12,8 @@ export default function Teachers() {
   const [teachers, setTeachers, connection] = useSharedRecords("teachers","erp_pro_teachers");
   const [query,setQuery]=useState('');
   const [form, setForm] = useState(blankForm);
+  const [importPreview, setImportPreview] = useState(null);
+  const [importStatus, setImportStatus] = useState('');
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -41,15 +43,39 @@ export default function Teachers() {
     notify("शिक्षक Save झाले");
   };
 
+  // In-page preview instead of window.confirm: confirm dialogs are
+  // suppressed in some in-app browsers/webviews, which made the import
+  // silently do nothing. Status and errors are shown on the page itself.
   const importStaff = async (e) => {
     const file = e.target.files?.[0]; e.target.value = "";
     if (!file) return;
+    setImportPreview(null);
+    setImportStatus(`फाइल वाचत आहे: ${file.name}`);
     try {
       const rows = await parseStaffFile(file);
       const { staff, added, updated, skipped } = mergeStaff(teachers, rows);
-      if (!window.confirm(`${rows.length} नोंदी: ${added} नवीन, ${updated} update, ${skipped} वगळल्या. Import करायचे का?`)) return;
-      if (await setTeachers(staff)) notify(`Staff import झाला: ${added} नवीन, ${updated} update`);
-    } catch (err) { notify(err.message || "Import अयशस्वी"); }
+      if (!added && !updated) {
+        setImportStatus(`Import अयशस्वी: ${rows.length} नोंदींपैकी एकही वापरता आली नाही (${skipped} वगळल्या). नावाचा column तपासा.`);
+        return;
+      }
+      setImportPreview({ staff, added, updated, skipped, total: rows.length, fileName: file.name });
+      setImportStatus('');
+    } catch (err) {
+      setImportStatus(`Import अयशस्वी: ${err.message || "फाइल वाचता आली नाही"}`);
+      notify(err.message || "Import अयशस्वी");
+    }
+  };
+
+  const confirmImport = async () => {
+    if (!importPreview) return;
+    setImportStatus('Staff import जतन करत आहे…');
+    if (await setTeachers(importPreview.staff)) {
+      setImportStatus(`Staff import झाला: ${importPreview.added} नवीन, ${importPreview.updated} update`);
+      notify(`Staff import झाला: ${importPreview.added} नवीन, ${importPreview.updated} update`);
+      setImportPreview(null);
+    } else {
+      setImportStatus(`Import जतन झाला नाही. ${connection.status || 'Connection तपासून पुन्हा प्रयत्न करा.'}`);
+    }
   };
 
   return (
@@ -90,7 +116,14 @@ export default function Teachers() {
       <button disabled={imageLoading||connection.busy} onClick={saveTeacher}>Save Teacher</button>
       {form.id && <button onClick={()=>setForm(blankForm)}>Cancel edit</button>}
       <label>Search teachers<input aria-label="Search teachers" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-      <label className="file-action">Excel Import<input type="file" accept=".xlsx,.xls,.csv" onChange={importStaff} /></label>
+      <label className="file-action">Excel Import<input type="file" accept=".xlsx,.xls,.csv,text/csv" onChange={importStaff} /></label>
+      {importStatus && <p role="alert">{importStatus}</p>}
+      {importPreview && <section className="workflow-panel" aria-label="Staff import preview">
+        <div className="panel-title"><h3>Import Preview</h3><span>{importPreview.fileName}</span></div>
+        <p>{importPreview.total} नोंदी: {importPreview.added} नवीन, {importPreview.updated} update, {importPreview.skipped} वगळल्या. Import करायचे का?</p>
+        <button disabled={connection.busy} onClick={confirmImport}>हो, Import करा</button>
+        <button onClick={()=>{setImportPreview(null);setImportStatus('Import रद्द केला.');}}>रद्द करा</button>
+      </section>}
       <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,...row})=>row),'teachers.xlsx')}>Export Excel</button>
 
 

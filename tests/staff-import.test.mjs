@@ -20,3 +20,17 @@ test("merge adds new staff and updates by UDISE code without erasing data", () =
   assert.equal(staff[0].classTeacher, "9");
   assert.equal(staff[0].subject, "Mathematics");
 });
+
+test("parses the UDISE staff CSV structure (quoted commas, masked mobile)", async () => {
+  const { parseStaffCsvText } = await import("../school-erp-pro/src/services/staffImport.js");
+  const csv = "\uFEFFemployeeId,udiseTeacherCode,stateStaffCode,staffType,name,gender,dobYear,category,qualification,degree,professionalQualification,mobile,mobileMasked,email,natureOfAppointment,joiningDate,serviceJoiningDate,classTeacher,address,designation,subject,appointedForSubject,appointedLevel,classTaught,languages\n"
+    + "TP1,TP1,04X,Teaching,Test Teacher,Male,1989,General,Post Graduate,M.Sc,B.Ed. or equivalent,,94******64,t@example.com,Regular,2013-06-18,2013-06-18,,,Teacher,\"Mathematics, Health & Physical Education\",Mathematics,PGT,Secondary,\"Marathi, Hindi\"\n"
+    + "TP2,TP2,04Y,Non-Teaching,Test Clerk,Female,1990,OBC,Graduate,B.A,,,98******10,c@example.com,Regular,2015-01-01,2015-01-01,,,Clerk,,,\"\",\"\",\"\"\n";
+  const rows = parseStaffCsvText(csv);
+  assert.equal(rows.length, 2);
+  const { staff, added, skipped } = mergeStaff([], rows, () => "id-" + Math.random());
+  assert.equal(added, 2); assert.equal(skipped, 0);
+  assert.equal(staff[0].subject, "Mathematics, Health & Physical Education");
+  assert.equal(staff[0].mobileMasked, "94******64");
+  assert.throws(() => parseStaffCsvText("foo,bar\n1,2\n"), /name column/);
+});

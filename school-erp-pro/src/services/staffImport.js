@@ -50,10 +50,12 @@ export function mergeStaff(existing, rows, makeId = () => crypto.randomUUID()) {
   for (const raw of rows) {
     const staff = normalizeStaffRow(raw);
     if (!staff.name) { skipped++; continue; }
+    // Distinct UDISE codes are distinct people, even if an email was
+    // copied wrongly in UDISE (seen: peon sharing the clerk's email).
     const match = result.findIndex((r) =>
       (staff.udiseTeacherCode && r.udiseTeacherCode === staff.udiseTeacherCode)
-      || (staff.email && r.email && r.email.toLowerCase() === staff.email.toLowerCase())
-      || r.name?.toLowerCase() === staff.name.toLowerCase());
+      || (!staff.udiseTeacherCode && !r.udiseTeacherCode && staff.email && r.email && r.email.toLowerCase() === staff.email.toLowerCase())
+      || (!staff.udiseTeacherCode && !r.udiseTeacherCode && r.name?.toLowerCase() === staff.name.toLowerCase()));
     if (match >= 0) {
       const merged = { ...result[match] };
       for (const [k, v] of Object.entries(staff)) if (v) merged[k] = v;
@@ -65,15 +67,34 @@ export function mergeStaff(existing, rows, makeId = () => crypto.randomUUID()) {
   return { staff: result, added, updated, skipped };
 }
 
-export async function parseStaffFile(file) {
-  if (!/\.(xlsx|xls|csv)$/i.test(file.name)) throw new Error("Choose an .xlsx, .xls or .csv file.");
-  if (file.size > 5 * 1024 * 1024) throw new Error("Maximum file size is 5 MB.");
-  const csv = /\.csv$/i.test(file.name);
-  const input = csv ? new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()) : await file.arrayBuffer();
-  const workbook = XLSX.read(input, { type: csv ? "string" : "array", cellDates: true, raw: true, sheetRows: 1002 });
+export function parseStaffCsvText(text) {
+  const workbook = XLSX.read(String(text).replace(/^\uFEFF/, ""), { type: "string", cellDates: true, raw: true, sheetRows: 1002 });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("The workbook has no worksheet.");
   const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
   if (!rows.length) throw new Error("No staff rows found in the file.");
+  if (!rows.some((row) => normalizeStaffRow(row).name)) {
+    throw new Error("नावाचा column सापडला नाही. File मध्ये name column आहे का तपासा.");
+  }
+  return rows;
+}
+
+export async function parseStaffFile(file) {
+  if (!/\.(xlsx|xls|csv)$/i.test(file.name)) throw new Error("Choose an .xlsx, .xls or .csv file.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Maximum file size is 5 MB.");
+  if (/\.csv$/i.test(file.name)) {
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()); }
+    catch { text = new TextDecoder("windows-1252").decode(await file.arrayBuffer()); }
+    return parseStaffCsvText(text);
+  }
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true, raw: true, sheetRows: 1002 });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  if (!sheet) throw new Error("The workbook has no worksheet.");
+  const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+  if (!rows.length) throw new Error("No staff rows found in the file.");
+  if (!rows.some((row) => normalizeStaffRow(row).name)) {
+    throw new Error("नावाचा column सापडला नाही. File मध्ये name column आहे का तपासा.");
+  }
   return rows;
 }
