@@ -46,7 +46,7 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   useEffect(() => { setType(initialType); setPreview(""); setIssued(null); setEditor(null); }, [initialType]);
   const savedTemplate = templates.find(item => item.type === type);
   const forcedType = ["Bonafide Certificate","Leaving Certificate","Marksheet","Annual Result","Progress Card","Student ID Card","General Register Extract","Attendance Certificate","Admission Form","Admission Application"].includes(type);
-  const template = forcedType ? { ...defaultFormat(type), approved: savedTemplate?.approved || false } : (savedTemplate || defaultFormat(type));
+  const template = forcedType ? { ...defaultFormat(type), approved: true } : (savedTemplate || defaultFormat(type));
   const official = ["Bonafide Certificate","Leaving Certificate"].includes(type), marksheet = ["Marksheet","Annual Result","Progress Card"].includes(type), leaving = official && type === "Leaving Certificate", schoolDoc = ["General Register Extract", "Attendance Certificate", "Admission Form", "Admission Application"].includes(type), idCards = type === "Student ID Card", css = official ? officialCss : marksheet ? marksheetCss : schoolDoc ? schoolDocumentsCss : idCards ? idCardCss : template.css;
   const only = selected.length === 1 ? students.find(s => s.id === selected[0]) : null, known = leaving && only ? leavingValues(only) : {};
   const choose = ids => { setSelected(ids); setConfirmExit(false); setExtras(old => ({ ...old, ...Object.fromEntries([...studentOnlyFields, "serial_number"].map(key => [key, ""])) })); };
