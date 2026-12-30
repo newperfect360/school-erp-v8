@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs';
+const read=p=>fs.readFileSync(p,'utf8');
+test('school info headings on dashboard panel',()=>{const s=read('school-erp-pro/src/components/SchoolInfoPanel.jsx');for(const h of ['संस्था / मंडळ','शाळेबद्दल माहिती','शाळेची उद्दिष्टे','मुख्याध्यापकांचे मनोगत','व्यवस्थापन माहिती','मान्यता','संलग्नता','पायाभूत सुविधा','संकुल रचना'])assert.ok(s.includes(h),h);assert.ok(read('school-erp-pro/src/pages/PortalHome.jsx').includes('SchoolInfoPanel'));});
+test('health class-wise height weight',()=>{const s=read('school-erp-pro/src/pages/Campus.jsx');assert.ok(s.includes('HealthByClass')&&s.includes('heightCm')&&s.includes('weightKg'));});
+test('about pages have UDISE defaults and print',()=>{const s=read('school-erp-pro/src/pages/PortalInfo.jsx');assert.ok(s.includes('defaultInfo')&&s.includes('प्रिंट करा'));});
+test('class-first student selector',()=>{const s=read('school-erp-pro/src/components/ClassFirstStudentSelect.jsx');assert.ok(s.includes('इयत्ता')&&s.includes('datalist'));assert.ok(read('school-erp-pro/src/pages/ParentInteractions.jsx').includes('ClassFirstStudentSelect'));assert.ok(read('school-erp-pro/src/pages/Communications.jsx').includes('parent-comm-students'));});

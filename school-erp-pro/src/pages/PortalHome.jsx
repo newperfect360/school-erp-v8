@@ -6,6 +6,7 @@ import {PageHeading} from '../design/SchoolUI';
 
 import {attendanceSummary,isActiveStudent,calendarEvent} from '../services/schoolOverview';
 import Icon from '../components/Icon';
+import SchoolInfoPanel from '../components/SchoolInfoPanel';
 
 const quickActions=[
  ['Add Student','विद्यार्थी जोडा','Students','plus',{mode:'add'}],['Upload Excel','Excel अपलोड','Students','upload',{mode:'import'}],['Take Attendance','उपस्थिती नोंदवा','Attendance','calendar'],['Add Homework','गृहपाठ द्या','Homework','book'],['Enter Marks','गुण नोंदवा','Results','chart'],['Generate Bonafide','बोनाफाईड तयार करा','Formats','award',{initialType:'Bonafide Certificate'}],['Generate LC','LC तयार करा','Formats','file',{initialType:'Leaving Certificate'}],['Create ID Card','ओळखपत्र तयार करा','IDCard','badge'],['Message Parents','पालकांना संदेश','Communications','message',{view:'send'}],['Send Notice','सूचना द्या','PortalContent','bell'],['Send WhatsApp','WhatsApp पाठवा','Communications','message'],['Send SMS','SMS पाठवा','Communications','message'],['Call Parent','पालकांना कॉल','Communications','phone'],['Create Trip','सहल तयार करा','Trips','pin'],['Add Sports Result','क्रीडा निकाल','Sports','trophy'],['Issue Library Book','पुस्तक द्या','Library','book']
@@ -18,6 +19,7 @@ export default function PortalHome({onNavigate,allowed=()=>false,settings={}}){
  const go=(page,opts)=>()=>onNavigate(page,opts),day=value=>new Date(value+'T00:00'),locale=language==='mr'?'mr-IN':'en-IN';
  return <div className="portal-home institutional-home">
  <header className="home-hello"><div><h1>{t('School dashboard','शालेय आढावा')}</h1><p>{day(today).toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></header>
+ <SchoolInfoPanel settings={settings} onNavigate={onNavigate}/>
  <AttendanceToday allowed={allowed}/>
  <section className="home-block" aria-label="Quick actions"><h2>{t('Quick actions','नेहमीची कामे')}</h2><div className="home-actions">{quickActions.filter(a=>allowed(a[2])).filter(a=>['Add Student','Take Attendance','Add Homework','Enter Marks','Generate Bonafide','Generate LC','Message Parents','Create ID Card'].includes(a[0])).map(([en,mr,page,icon,opts])=><button key={en} onClick={go(page,opts)}><i><Icon name={icon} size={22}/></i><span>{t(en,mr)}</span></button>)}</div></section>
  <section className="home-block"><h2>{t('Today at a glance','आजची स्थिती')}</h2><div className="home-figures">{metrics.slice(3,9).filter(m=>allowed(m[3])).map(([en,mr,value,page,icon,opts])=><button key={en} onClick={go(page,opts)}><Icon name={icon} size={20}/><span>{t(en,mr)}</span><strong>{value}</strong></button>)}</div></section>
