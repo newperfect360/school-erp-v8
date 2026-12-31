@@ -313,3 +313,27 @@
 /* Student/staff passport photos: source ID-card crops have a blue bar at top.
    Consistent crop everywhere — blue bar out, face centred. */
 .school-avatar img,td img,.record-card>img,.record-avatar,.selection-row img,.tiny-avatar,.followup-heading img,.student-photo img,img.student-photo{object-fit:cover!important;object-position:center 68%!important}
+
+/* ---- Mobile header: full school name, clean first screen ---- */
+.school-info-panel{background:#fff;border:1px solid #dce3ea;border-radius:12px;padding:0 16px}
+.school-info-panel summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:52px;padding:10px 0;cursor:pointer;list-style:none;font-size:16px;font-weight:700;color:#102e50}
+.school-info-panel summary::-webkit-details-marker{display:none}
+.school-info-panel summary small{font-size:13px;font-weight:500;color:#5a6b80}
+.school-info-panel summary::after{content:"▾";color:#5a6b80;font-size:15px}
+.school-info-panel[open] summary::after{content:"▴"}
+.school-info-rows{padding:2px 0 14px;border-top:1px solid #e8edf2}
+.school-info-rows p{margin:10px 0;font-size:14.5px;line-height:1.65;color:#33475b}
+@media(max-width:700px){
+ .portal-design .portal-masthead{flex-wrap:wrap;padding:6px 10px 8px;row-gap:2px;min-height:0}
+ .portal-design .portal-masthead .portal-hamburger{order:1}
+ .portal-design .portal-masthead .portal-header-tools{order:2;margin-left:auto}
+ .portal-design .portal-masthead .portal-brand{order:3;flex:1 1 100%;align-items:center;gap:10px;padding:2px 4px 0!important}
+ .portal-design .portal-masthead .portal-brand strong{display:block;color:#fff;font-size:15px;line-height:1.4;font-weight:700;white-space:normal;overflow:visible;-webkit-line-clamp:none}
+ .portal-design .portal-masthead .school-seal{width:38px;height:38px;flex:none}
+ .portal-design .portal-nav-wrap{top:104px}
+ .portal-design .portal-shell:has(.portal-nav.is-open) .portal-nav-wrap{top:156px}
+ .portal-home .home-hello{padding:16px 16px 58px}
+ .portal-home .home-hello h1{font-size:21px}
+ .portal-home .today-panel{margin-top:-44px}
+ .school-info-panel{margin:22px 0}
+}

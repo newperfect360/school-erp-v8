@@ -17,9 +17,11 @@ export default function SchoolInfoPanel({ settings = {}, onNavigate }) {
     ["संकुल रचना", [s.basic?.cluster && `Cluster: ${s.basic.cluster}`, s.governance?.schoolComplex && `शालेय संकुल: ${s.governance.schoolComplex}`, s.facilities?.buildingBlocks && `इमारत ब्लॉक: ${s.facilities.buildingBlocks}`, s.basic?.category || s.management?.category].filter(Boolean).join(" · ")],
     ["UDISE कोड", profile.udise],
   ].filter(([, v]) => v);
-  return <section className="home-block school-info-panel" aria-label="शाळेची माहिती">
-    <h2>शाळेची माहिती (UDISE)</h2>
-    {rows.map(([label, value]) => <p key={label}><b>{label}:</b> {value}</p>)}
-    {onNavigate && <button className="school-link" onClick={() => onNavigate("Settings")}>सेटिंग्जमध्ये बदला</button>}
-  </section>;
+  return <details className="home-block school-info-panel" aria-label="शाळेची माहिती">
+    <summary><span>शाळेची माहिती (UDISE)</span><small>UDISE: {profile.udise || "—"} · पाहण्यासाठी स्पर्श करा</small></summary>
+    <div className="school-info-rows">
+      {rows.map(([label, value]) => <p key={label}><b>{label}:</b> {value}</p>)}
+      {onNavigate && <button className="school-link" onClick={() => onNavigate("Settings")}>सेटिंग्जमध्ये बदला</button>}
+    </div>
+  </details>;
 }
