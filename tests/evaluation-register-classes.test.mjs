@@ -40,6 +40,20 @@ test('class11 arts annual consolidated + optional subjects', () => {
   assert.match(renderConsolidated([full(cfg)], {class:'11',year:'2026-27'}, undefined, cfg), /वार्षिक मूल्यमापन संकलित आढावा/);
 });
 
+test('class8 result card descriptive notes both terms', async () => {
+  const { renderClass8ResultCard } = await import('../school-erp-pro/src/services/evaluationRegister.js');
+  const { setNote, reviewEntry } = await import('../school-erp-pro/src/services/evaluationStore.js');
+  const cfg = configForClass('8'), st = full(cfg);
+  st.notes = [{ mar: 'विशेष प्रगती', maths: 'स्वाध्याय साधते' }, { mar: 'अचूक लेखन करते', pe8: 'दररोज व्यायाम करते' }];
+  const html = renderClass8ResultCard(st, { class: '8', year: '2026-27' }, { name: 'शाळा' });
+  for (const x of ['इयत्ता ८ वी निकालपत्रक','* प्रथम सत्र *','* द्वितीय सत्र *','विषय','श्रेणी','वर्णनात्मक नोंदी','मराठी','हिंदी / संस्कृत','इंग्रजी','गणित','विज्ञान / परि. अभ्या. १','इ. भू. ना.','कला','कार्यानुभव','आरोग्य व शा. शिक्षण','अंतिम श्रेणी','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही','उन्हाळ्याच्या सुट्टीनंतर शाळा','विशेष प्रगती','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','निकाल दिनांक','शेकडा गुण','गुणानुक्रमांक','A-1']) assert.match(html, new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')), x);
+  assert.match(renderRegister([st], {class:'8',year:'2026-27'}, {}, undefined, cfg), /इयत्ता ८ वी निकालपत्रक/);
+  const draft = setNote({ studentName: 'चाचणी' }, 1, 'mar', 'नवी नोंद');
+  assert.equal(draft.notes[1].mar, 'नवी नोंद'); assert.deepEqual(draft.notes[0], {});
+  const review = reviewEntry({ studentName: 'चाचणी', notes: [{}, { mar: 'जुनी' }] }, { ...draft, studentName: 'चाचणी' }, 'mar', 1, cfg);
+  assert.ok(review.changes.some(c => c.label === 'वर्णनात्मक नोंद' && c.before === 'जुनी'));
+});
+
 test('class9 consolidated result register sample page 35', async () => {
   const { renderClass9Consolidated } = await import('../school-erp-pro/src/services/evaluationRegister.js');
   const cfg = configForClass('9'), html = renderClass9Consolidated([full(cfg)], { class: '9', year: '2026-27' }, 'year', undefined, cfg);
@@ -47,4 +61,17 @@ test('class9 consolidated result register sample page 35', async () => {
   assert.match(html, />600</); assert.match(html, />100\.00</);
   assert.equal(renderSummary([full(cfg)], {class:'9',year:'2026-27'}, 'year', undefined, cfg), html);
   assert.match(renderRegister([full(cfg)], {class:'9',year:'2026-27'}, {}, undefined, cfg), /१ बीजगणित/);
+});
+
+test('class8 memo exact sample: first grade+notes, second min/total/remark, dates percent rank', async () => {
+  const { renderClass8ResultCards, class8SecondSummary } = await import('../school-erp-pro/src/services/evaluationRegister.js');
+  const cfg = configForClass('8'), a = full(cfg), b = full(cfg); b.name = 'दुसरा'; b.roll = '2';
+  // a: second-term संकलित full 60/subject; b: oral 0 + written 20 = 20 < 21 अनुत्तीर्ण
+  for (const id of ['mar','hin','eng','maths','sci','soc']) { b.marks[id][1].p[8] = '0'; b.marks[id][1].w = '20'; }
+  a.notes = [{ mar: 'विशेष प्रगती' }, {}];
+  assert.deepEqual(class8SecondSummary(a), { marks: [60,60,60,60,60,60], total: 360, percent: 100, result: 'उत्तीर्ण' });
+  assert.equal(class8SecondSummary(b).result, 'अनुत्तीर्ण');
+  const html = renderClass8ResultCards([a, b], { class: '8', year: '2026-27', resultDate: '2027-05-01', reopenDate: '2027-06-15' }, { name: 'शाळा' });
+  for (const x of ['* प्रथम सत्र *','वर्णनात्मक नोंदी','विशेष प्रगती','* द्वितीय सत्र *','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','हिंदी / संस्कृत','सामाजिक शास्त्रे','श्रेणी - A-1','निकाल दिनांक','01/05/2027','शेकडा गुण','100.00%','गुणानुक्रमांक','उन्हाळ्याच्या सुट्टीनंतर शाळा दि.','15/06/2027','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही']) assert.ok(html.includes(x), x);
+  assert.match(html, /गुणानुक्रमांक : <b>1<\/b>/);
 });

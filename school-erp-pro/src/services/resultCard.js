@@ -35,11 +35,11 @@ export const subjectDisplayName=name=>SUBJECT_NAMES.find(([re])=>re.test(name||'
 export const schoolIndexNo=student=>Number(student?.className)>=11?'56.01.091':'56.09.025';
 const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 export function dobInWords(dob){const m=String(dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return '';const year=Number(m[1]);const yearWords=year>=2000?'TWO THOUSAND'+(year%100?' '+marksInWords(year%100):''):marksInWords(year);return `${marksInWords(Number(m[3]))} ${MONTHS[Number(m[2])-1]} ${yearWords}`;}
-export const resultGrade=p=>p>=75?'DISTINCTION / विशेष प्रावीण्य':p>=60?'FIRST / प्रथम श्रेणी':p>=45?'SECOND / द्वितीय श्रेणी':p>=35?'PASS / उत्तीर्ण':'—';
+export const resultGrade=p=>p>=75?'DISTINCTION / विशेष प्राविण्य':p>=60?'FIRST / प्रथम श्रेणी':p>=45?'SECOND / द्वितीय श्रेणी':p>=35?'PASS / उत्तीर्ण':'—';
 const load = src => new Promise(resolve => { if (!/^data:image\//.test(src || '')) return resolve(null); const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = src; });
 const today = () => new Date().toLocaleDateString('en-GB');
 
-export async function drawResultCard({ student, settings, rows, exam, year, issueDate = today() }) {
+export async function drawResultCard({ student, settings, rows, exam, year, issueDate = today(), rank, reopenDate }) {
   const school = resolveSchoolSettings(settings), summary = resultSummary(rows);
   const [logo, photo, qr] = await Promise.all([load(schoolLogoFor(school)), load(student.photo), load(qrImage(qrText({ school, student, exam, year, summary, date: issueDate })))]);
   const W = 1240, H = 1754, scale = 1.5, canvas = document.createElement('canvas'); canvas.width = W * scale; canvas.height = H * scale;
@@ -92,7 +92,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text('गुणपत्रक / STATEMENT OF MARKS', W/2, 700, { size: 27, weight: 700, color: maroon, align: 'center' });
   const cols = [84, 640, 790, 920, W - 84], top = 716;
   const rowH = Math.max(38, Math.min(48, Math.floor(420 / (rows.length + 1))));
-  const head = ['विषयाचा सांकेतिक क्रमांक व विषयाचे नाव\nSubject Code No. and Name of the Subject', 'कमाल गुण\nMax. Marks', 'प्राप्त गुण किंवा श्रेणी / Marks or Grade Obtained\nअंकांत / In Figures', 'प्राप्त गुण किंवा श्रेणी\nअक्षरांत / In Words'];
+  const head = ['विषयाचा सांकेतिक क्रमांक व विषयाचे नाव\nSubject Code No. and Name of the Subject', 'कमाल गुण\nMax. Marks', 'प्राप्त गुण किंवा श्रेणी / Marks or Grade Obtained\nअंकात / In Figures', 'प्राप्त गुण किंवा श्रेणी\nअक्षरांत / In Words'];
   rect(84, top, W - 168, 64, '#d9e2ef', line);
   head.forEach((h, i) => h.split('\n').forEach((l, j) => text(l, i === 0 ? cols[i] + 14 : (cols[i] + cols[i+1]) / 2, top + 27 + j * 26, { size: 19, weight: 700, color: navy, align: i === 0 ? 'left' : 'center', max: cols[i+1] - cols[i] - 14 })));
   rows.forEach((r, i) => { const y = top + 64 + i * rowH, p = Number(r.maxMarks) ? Number(r.obtainedMarks) / Number(r.maxMarks) * 100 : 0;
@@ -115,7 +115,7 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   strip('टक्केवारी / Percentage', `${Number(summary.percentage).toFixed(2)}    एकूण गुण / Total Marks: ${summary.max}  ${summary.total}  (${marksInWords(summary.total)})`, y); y += 50;
   strip('निकाल / Result', summary.pass ? 'PASS / उत्तीर्ण' : 'FAIL / अनुत्तीर्ण', y); y += 50;
   const dob = /^\d{4}-\d{2}-\d{2}$/.test(student.dob || '') ? student.dob.split('-').reverse().join('/') : (student.dob || '—');
-  strip('जन्मदिनांक / Date of Birth', dobInWords(student.dob) ? `${dob} (दिनांक ${dateWords(student.dob)} / ${dobInWords(student.dob)})` : dob, y); y += 50;
+  strip('जन्म दिनांक / Date of Birth', dobInWords(student.dob) ? `${dob} (दिनांक ${dateWords(student.dob)} / ${dobInWords(student.dob)})` : dob, y); y += 50;
   strip('जन्म ठिकाण / Place of Birth', String(student.birthPlace || '—').toUpperCase(), y); y += 58;
   // certificate statement
   rect(84, y, W - 168, 196, 'rgba(255,255,255,.72)', gold, 2);
@@ -127,7 +127,8 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text(summary.pass ? `has passed the above examination in Grade ${resultGrade(summary.percentage).split(' /')[0]}.` : 'has not passed the above examination.', W/2, y + 192, { size: 22, weight: 600, align: 'center', max: 980 });
   // QR, date, signatures
   if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 84, H - 262, 190, 190); c.imageSmoothingEnabled = true; }
-  text(`दिनांक / Date: ${issueDate}`, 310, H - 230, { size: 22 });
+  text(`निकाल दिनांक / Result Date: ${issueDate} · टक्केवारी: ${Number(summary.percentage).toFixed(2)}% · गुणानुक्रमांक: ${rank ?? ''}`, 310, H - 230, { size: 20, max: 820 });
+  text(`शाळा सुरू होण्याची दिनांक: ${reopenDate || school.reopenDate || '…………'}`, 310, H - 262, { size: 20, max: 820 });
   text('हे शाळेचे स्वतःचे गुणपत्रक आहे.', 310, H - 196, { size: 19, color: soft });
   [['वर्गशिक्षक / Class Teacher', 560], ['मुख्याध्यापक / Headmaster', 950]].forEach(([label, x]) => {
     c.beginPath(); c.moveTo(x - 150, H - 150); c.lineTo(x + 150, H - 150); c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke();
