@@ -162,25 +162,6 @@ export function renderCceStudent(st, cls, sem = 0, rules = RULES, config = CLASS
   return `<section class="sf-reg"><h1>सातत्यपूर्ण सर्वकष मूल्यमापन</h1><p>इयत्ता : ${esc(cls.class)} | विद्यार्थ्याचे नाव : ${esc(st.name)} | हजेरी क्र. : ${esc(st.roll)}</p><h2>${sem?'द्वितीय सत्र':'प्रथम सत्र'}</h2><table><thead><tr><th>विषय</th>${CCE_TOOLS.slice(0,8).map(t=>vt(t[0])).join('')}<th>आकारिक एकूण (40)</th><th>तोंडी (10)</th><th>प्रात्यक्षिक</th><th>लेखी (50)</th><th>संकलित एकूण (60)</th><th>(अ+ब) एकूण गुण (100)</th><th>श्रेणी</th></tr></thead><tbody>${rows}</tbody></table><p>श्रेणी : 91-100% A-1, 81-90% A-2, 71-80% B-1, 61-70% B-2, 51-60% C-1, 41-50% C-2, 33-40% D, 21-32% E-1, 20% खाली E-2</p><h3>वर्णनात्मक नोंदी</h3>${noteRows}<p>विशेष प्रगती : ${esc(notes.special||'')} | आवड व छंद : ${esc(notes.hobby||'')}</p><p>व्यक्तिमत्त्व गुणविशेष : ${esc(notes.traits||'')} | सुधारणा आवश्यक : ${esc(notes.improve||'')}</p><p>वर्गशिक्षक स्वाक्षरी __________ मुख्याध्यापक __________ केंद्र प्रमुख __________</p></section>`;
 }
 
-// ---- इ. ८ वी निकालपत्रक (sample प्रमाणपत्र 2026-12-31): दोन्ही सत्र, विषय | श्रेणी | वर्णनात्मक नोंदी ----
-// श्रेणी CCE गुणांवरून आपोआप; वर्णनात्मक नोंद st.notes[sem][paperId] मधून (गुणनोंद वहीत भरलेली).
-export const CLASS8_CARD_SUBJECTS = [['mar','१. प्रथम भाषा मराठी'],['hin','२. द्वितीय भाषा हिंदी'],['eng','३. तृतीय भाषा इंग्रजी'],['maths','४. गणित'],['sci','५. सा. विज्ञान / परि. अभ्या. १'],['soc','६. इ. भू. ना. / परि. अभ्या. २'],['art','७. कला'],['work','८. कार्यानुभव'],['pe8','९. शा. शिक्षण व आरोग्य शिक्षण']];
-export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, config = CLASS_CONFIGS[8]) {
-  const term = (sem) => {
-    const rows = CLASS8_CARD_SUBJECTS.map(([id, name]) => { const p = config.byId[id], c = calcSem(p, sem, st.marks?.[id]?.[sem], rules);
-      return `<tr><td class="sf-nm">${esc(name)}</td><td>${c.total === null ? '' : cceGrade(c.total)}</td><td class="sf-nm">${esc(st.notes?.[sem]?.[id] || '')}</td></tr>`; }).join('');
-    const pct = calcStudent(st, sem, rules, config).percent;
-    return `<div style="flex:1;min-width:300px"><h2>${sem ? '* द्वितीय सत्र *' : '* प्रथम सत्र *'}</h2><table><thead><tr><th class="sf-nm">विषय</th><th>श्रेणी</th><th class="sf-nm">वर्णनात्मक नोंदी</th></tr></thead><tbody>${rows}<tr><td class="sf-nm"><b>अंतिम श्रेणी</b></td><td><b>${pct === null ? '' : cceGrade(pct)}</b></td><td></td></tr></tbody></table>
-    ${sem ? `<p>उन्हाळ्याच्या सुट्टीनंतर शाळा दि. ${esc(cls.reopenDate || '…………')} रोजी सुरू होईल.</p>` : ''}
-    <p style="margin-top:36px">वर्गशिक्षकाची सही __________&nbsp;&nbsp; पालकाची सही __________&nbsp;&nbsp; मुख्याध्यापक/मुख्याध्यापिकेची सही __________</p></div>`;
-  };
-  return `<section class="sf-reg"><h1>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव')}</h1><h2>इयत्ता ८ वी निकालपत्रक</h2>
-  <p>विद्यार्थ्याचे नाव : <b>${esc(st.name)}</b> &nbsp;|&nbsp; ह. क्र. : ${esc(st.roll)} &nbsp;|&nbsp; वर्ग : ${esc(cls.class)} &nbsp;|&nbsp; शैक्षणिक वर्ष : ${esc(cls.year)}</p>
-  <p>श्रेणी तक्ता : 91-100% A-1, 81-90% A-2, 71-80% B-1, 61-70% B-2, 51-60% C-1, 41-50% C-2, 33-40% D, 21-32% E-1, 20% खाली E-2</p>
-  <div style="display:flex;gap:18px;flex-wrap:wrap">${term(0)}${term(1)}</div></section>`;
-}
-export const renderClass8ResultCards = (list, cls, school = {}, rules = RULES) => list.map(st => renderClass8ResultCard(st, cls, school, rules)).join('');
-
 // ---- संपूर्ण विद्यार्थी विषय निहाय संकलन व श्रेणी नोंद (sample वही 2026-12-31) ----
 // First Term page: each subject Marks+Grade. Second Term page: same + All Subjects 1st/2nd term Marks+Grade + Remarks.
 // Auto-filled from the same CCE marks entered in the register; nothing typed twice.
@@ -205,4 +186,4 @@ export function renderAnnualConsolidated(list, cls, rules = RULES, config = conf
   return pages(list, `वार्षिक मूल्यमापन संकलित आढावा | ${config.label}`, head, (_, i) => { const r=rows[i], byName=Object.fromEntries(r.subjects.map(s=>[s.name,s]));
     return [...config.subjects.map(([name])=>{ const s=byName[name]; return s?.ab?'गै':n2(s?.value); }), n2(r.total), r.percent===null?'':r.percent.toFixed(2), r.percent===null?'':grade(r.percent, rules), r.graded.pe11?.grade||'', r.graded.evs11?.grade||'', n2(r.graded.att11?.value), r.result]; }, cls);
 }
-export const renderRegister = (list, cls, school = {}, rules = RULES, config = configForClass(cls?.class)) => config.level===8 ? renderCover(list, cls, school, rules, config) + list.flatMap(st=>[renderCceStudent(st,cls,0,rules,config),renderCceStudent(st,cls,1,rules,config)]).join('') + renderClass8ResultCards(list, cls, school, rules) + renderConsolidated(list, cls, rules, config) + renderSummary(list, cls, 'year', rules, config) : renderCover(list, cls, school, rules, config) + [...config.papers, ...config.graded].map((p) => renderPaper(p.id, list, cls, rules, config)).join('') + (config.level===11 ? renderAnnualConsolidated(list, cls, rules, config) : renderTest(list, 0, cls, rules, config) + renderTest(list, 1, cls, rules, config)) + renderSummary(list, cls, 'year', rules, config);
+export const renderRegister = (list, cls, school = {}, rules = RULES, config = configForClass(cls?.class)) => config.level===8 ? renderCover(list, cls, school, rules, config) + list.flatMap(st=>[renderCceStudent(st,cls,0,rules,config),renderCceStudent(st,cls,1,rules,config)]).join('') + renderConsolidated(list, cls, rules, config) + renderSummary(list, cls, 'year', rules, config) : renderCover(list, cls, school, rules, config) + [...config.papers, ...config.graded].map((p) => renderPaper(p.id, list, cls, rules, config)).join('') + (config.level===11 ? renderAnnualConsolidated(list, cls, rules, config) : renderTest(list, 0, cls, rules, config) + renderTest(list, 1, cls, rules, config)) + renderSummary(list, cls, 'year', rules, config);

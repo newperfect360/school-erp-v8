@@ -40,20 +40,6 @@ test('class11 arts annual consolidated + optional subjects', () => {
   assert.match(renderConsolidated([full(cfg)], {class:'11',year:'2026-27'}, undefined, cfg), /वार्षिक मूल्यमापन संकलित आढावा/);
 });
 
-test('class8 result card descriptive notes both terms', async () => {
-  const { renderClass8ResultCard } = await import('../school-erp-pro/src/services/evaluationRegister.js');
-  const { setNote, reviewEntry } = await import('../school-erp-pro/src/services/evaluationStore.js');
-  const cfg = configForClass('8'), st = full(cfg);
-  st.notes = [{ mar: 'विशेष प्रगती', maths: 'स्वाध्याय साधते' }, { mar: 'अचूक लेखन करते', pe8: 'दररोज व्यायाम करते' }];
-  const html = renderClass8ResultCard(st, { class: '8', year: '2026-27' }, { name: 'शाळा' });
-  for (const x of ['इयत्ता ८ वी निकालपत्रक','* प्रथम सत्र *','* द्वितीय सत्र *','विषय','श्रेणी','वर्णनात्मक नोंदी','प्रथम भाषा मराठी','द्वितीय भाषा हिंदी','तृतीय भाषा इंग्रजी','गणित','सा. विज्ञान','इ. भू. ना.','कला','कार्यानुभव','शा. शिक्षण व आरोग्य शिक्षण','अंतिम श्रेणी','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही','उन्हाळ्याच्या सुट्टीनंतर शाळा','विशेष प्रगती','अचूक लेखन करते','दररोज व्यायाम करते','A-1']) assert.match(html, new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')), x);
-  assert.match(renderRegister([st], {class:'8',year:'2026-27'}, {}, undefined, cfg), /इयत्ता ८ वी निकालपत्रक/);
-  const draft = setNote({ studentName: 'चाचणी' }, 1, 'mar', 'नवी नोंद');
-  assert.equal(draft.notes[1].mar, 'नवी नोंद'); assert.deepEqual(draft.notes[0], {});
-  const review = reviewEntry({ studentName: 'चाचणी', notes: [{}, { mar: 'जुनी' }] }, { ...draft, studentName: 'चाचणी' }, 'mar', 1, cfg);
-  assert.ok(review.changes.some(c => c.label === 'वर्णनात्मक नोंद' && c.before === 'जुनी'));
-});
-
 test('class9 consolidated result register sample page 35', async () => {
   const { renderClass9Consolidated } = await import('../school-erp-pro/src/services/evaluationRegister.js');
   const cfg = configForClass('9'), html = renderClass9Consolidated([full(cfg)], { class: '9', year: '2026-27' }, 'year', undefined, cfg);
