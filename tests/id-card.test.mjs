@@ -195,6 +195,6 @@ test('ID card: PEN never prints as GR, school emblem, photo fit, Sawangi address
   assert.equal(displayGrNo({ grNo: '22587859957', admissionNo: '1420' }), '1420');
   const src = readFileSync(new URL('../school-erp-pro/src/services/idCard.js', import.meta.url), 'utf8');
   assert.match(src, /schoolLogoFor\(settings\)/);
-  assert.match(src, /width: 18mm; height: 23mm; object-fit: cover; object-position:center 68%/);
+  assert.match(src, /width: 18mm; height: 23mm; object-fit: cover; object-position:center 40%/);
   assert.match(src, /Naigaon \(Bhikapur\), Sawangi/);
 });

@@ -188,7 +188,7 @@ test('GR prints admission number, never PEN', () => {
 });
 test("photo fits portrait box and student signature box is tall", async () => {
   const { hallTicketCss } = await import("../school-erp-pro/src/services/hallTicket.js");
-  assert.match(hallTicketCss, /\.ht-photo-col \.ht-photo \{ width: 28mm; height: 37mm; object-fit: cover; object-position:center 68%/);
+  assert.match(hallTicketCss, /\.ht-photo-col \.ht-photo \{ width: 28mm; height: 37mm; object-fit: cover; object-position:center 40%/);
   assert.match(hallTicketCss, /\.ht-student-sign \{[^}]*min-height: 17mm/);
   assert.match(hallTicketCss, /\.ht-ticket-two \.ht-student-sign \{ min-height: 14mm; \}/);
 });

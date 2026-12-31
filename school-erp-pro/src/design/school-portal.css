@@ -67,7 +67,7 @@
 .photo-upload-controls label{min-width:0;display:grid;gap:8px}
 .photo-upload-controls input{max-width:100%}
 .combined-photo-import>button{margin:8px 12px 8px 0;padding:9px 12px}
-.combined-photo-import img{object-fit:cover}
+.combined-photo-import img{object-fit:cover;object-position:center 32%}
 .portal-design .import-page button:not(.school-button):not(.school-link){background:white;color:#203449;border:1px solid #cbd6de;padding:9px 12px}
 .portal-design .import-page button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:1150px){.portal-design .portal-masthead{padding:18px 24px}.portal-design .portal-brand strong{font-size:18px}.portal-design .portal-main{padding:0 24px 24px}.school-home-layout{gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr)}.import-progress{grid-template-columns:repeat(3,minmax(0,1fr))}}
