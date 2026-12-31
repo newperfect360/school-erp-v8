@@ -75,3 +75,26 @@ test('class8 memo exact sample: first grade+notes, second min/total/remark, date
   for (const x of ['* प्रथम सत्र *','वर्णनात्मक नोंदी','विशेष प्रगती','* द्वितीय सत्र *','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','हिंदी / संस्कृत','सामाजिक शास्त्रे','श्रेणी - A-1','निकाल दिनांक','01/05/2027','शेकडा गुण','100.00%','गुणानुक्रमांक','उन्हाळ्याच्या सुट्टीनंतर शाळा दि.','15/06/2027','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही']) assert.ok(html.includes(x), x);
   assert.match(html, /गुणानुक्रमांक : <b>1<\/b>/);
 });
+
+test('class8 card visible: top button, attendance chart, grade table, no-cache shell', async () => {
+  const fs = await import('node:fs');
+  const { renderClass8ResultCards, attendanceMonths } = await import('../school-erp-pro/src/services/evaluationRegister.js');
+  const cfg = configForClass('8'), st = full(cfg);
+  const records = [
+    { studentId: 's1', date: '2026-06-15', academicYear: '2026-27', status: 'Present' },
+    { studentId: 's1', date: '2026-06-16', academicYear: '2026-27', status: 'Absent' },
+    { studentId: 's2', date: '2026-06-16', academicYear: '2026-27', status: 'Present' },
+    { studentId: 's1', date: '2026-07-01', academicYear: '2026-27', status: 'Late' },
+  ];
+  const months = attendanceMonths(records, 's1', ['s1', 's2'], '2026-27');
+  assert.deepEqual(months[0], { month: 'जून', working: 2, present: 1 });
+  assert.deepEqual(months[1], { month: 'जुलै', working: 1, present: 1 });
+  st.attendanceMonths = months;
+  const html = renderClass8ResultCards([st], { class: '8', year: '2026-27', resultDate: '2027-05-01', reopenDate: '2027-06-15' }, { name: 'शाळा' });
+  for (const x of ['* उपस्थिती *', 'महिना', 'जून', 'एप्रिल', 'कामाचे दि.', 'हजर दिवस', 'एकूण', 'श्रेणी तक्ता', '९१% ते १००%', 'A-1', 'E-2']) assert.ok(html.includes(x), x);
+  const page = fs.readFileSync(new URL('../school-erp-pro/src/pages/EvaluationRegister.jsx', import.meta.url), 'utf8');
+  assert.ok(page.indexOf('८वी निकालपत्रक पहा') < page.indexOf('Register class'), 'top button before form/table');
+  assert.match(page, /scrollIntoView/);
+  const vercel = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.ok(vercel.headers.some(h => h.source === '/index.html' && /no-store/.test(h.headers[0].value)));
+});
