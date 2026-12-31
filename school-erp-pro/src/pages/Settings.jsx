@@ -48,7 +48,7 @@ export default function Settings({ onSaved, onNavigate }) {
   const save = async () => {
     if (imageLoading) { notify("फोटो तयार होत आहे. क्षणभर थांबा."); return; }
     if (!await persist(settings)) return;
-    notify("Settings Save झाले");
+    notify("सेटिंग्ज जतन झाल्या");
   };
 
   const testWhatsApp = () => {
