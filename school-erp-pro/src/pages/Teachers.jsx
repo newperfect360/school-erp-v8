@@ -1,12 +1,14 @@
 import { notify } from "../components/Feedback";
+import StaffRegister from '../components/StaffRegister';
 import { useRef, useState } from "react";
 import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
 import {parseStaffFile,mergeStaff} from '../services/staffImport';
 import { useLanguage } from "../design/language";
+import { withStaffFallback } from "../services/staffFallback";
 import { normalizeMobile, staffContactOf } from "../../../shared/activityPhotos.js";
 
-const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:'',signature:''};
+const blankForm={name:'',designation:'',subject:'',classTeacher:'',qualification:'',degree:'',professionalQualification:'',joiningDate:'',appointmentDate:'',dateOfBirth:'',salary:'',udiseTeacherCode:'',staffType:'Teaching',mobile:'',whatsapp:'',email:'',address:'',photo:'',signature:''};
 // Activity photos go to every staff member on WhatsApp, so mobile/WhatsApp
 // must be real 10-digit Indian numbers (UDISE imports only have masked ones).
 const tenDigit = value => normalizeMobile(value) ? normalizeMobile(value).slice(3) : '';
@@ -28,7 +30,7 @@ export default function Teachers() {
 
     if (name === "photo" || name === "signature") {
       if (!files?.[0]) return;
-      if (!files[0].type.startsWith("image/") || files[0].size > 2 * 1024 * 1024) { notify("2 MB पेक्षा लहान छायाचित्र निवडा"); return; }
+      if (!files[0].type.startsWith("image/") || files[0].size > 2 * 1024 * 1024) { notify("2 MB पेक्षा लहान image निवडा"); return; }
       setImageLoading(true);
       const reader = new FileReader();
       reader.onerror = () => { setImageLoading(false); notify("फोटो वाचता आला नाही. पुन्हा निवडा."); };
@@ -44,13 +46,13 @@ export default function Teachers() {
     if (!form.name.trim()) { notify("शिक्षक नाव भरा"); return; }
     if (form.mobile && !tenDigit(form.mobile)) { notify("मोबाईल नंबर 10 अंकांचा असावा (6-9 ने सुरू होणारा)"); return; }
     if (form.whatsapp && !tenDigit(form.whatsapp)) { notify("WhatsApp नंबर 10 अंकांचा असावा (6-9 ने सुरू होणारा)"); return; }
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { notify("ईमेल चुकीचा आहे"); return; }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { notify("Email चुकीचा आहे"); return; }
     const record = { ...form, mobile: tenDigit(form.mobile), whatsapp: tenDigit(form.whatsapp) };
     if (!await setTeachers(form.id ? teachers.map(row=>row.id===form.id?{...row,...record}:row) : [...teachers, { ...record, id: crypto.randomUUID() }])) return;
 
     setForm(blankForm);
 
-    notify("शिक्षकाची माहिती जतन झाली");
+    notify("शिक्षक Save झाले");
   };
 
   // In-page preview instead of window.confirm: confirm dialogs are
@@ -65,38 +67,38 @@ export default function Teachers() {
       const rows = await parseStaffFile(file);
       const { staff, added, updated, skipped } = mergeStaff(teachers, rows);
       if (!added && !updated) {
-        setImportStatus(`आयात झाली नाही: ${rows.length} नोंदींपैकी एकही वापरता आली नाही (${skipped} वगळल्या). नावाचा रकाना तपासा.`);
+        setImportStatus(`Import अयशस्वी: ${rows.length} नोंदींपैकी एकही वापरता आली नाही (${skipped} वगळल्या). नावाचा column तपासा.`);
         return;
       }
       setImportPreview({ staff, added, updated, skipped, total: rows.length, fileName: file.name });
       setImportStatus('');
     } catch (err) {
-      setImportStatus(`आयात झाली नाही: ${err.message || "फाइल वाचता आली नाही"}`);
-      notify(err.message || "आयात झाली नाही");
+      setImportStatus(`Import अयशस्वी: ${err.message || "फाइल वाचता आली नाही"}`);
+      notify(err.message || "Import अयशस्वी");
     }
   };
 
   const confirmImport = async () => {
     if (!importPreview) return;
-    setImportStatus('कर्मचारी यादी जतन होत आहे…');
+    setImportStatus('Staff import जतन करत आहे…');
     if (await setTeachers(importPreview.staff)) {
-      setImportStatus(`कर्मचारी यादी आयात झाली: ${importPreview.added} नवीन, ${importPreview.updated} बदलल्या`);
-      notify(`कर्मचारी यादी आयात झाली: ${importPreview.added} नवीन, ${importPreview.updated} बदलल्या`);
+      setImportStatus(`Staff import झाला: ${importPreview.added} नवीन, ${importPreview.updated} update`);
+      notify(`Staff import झाला: ${importPreview.added} नवीन, ${importPreview.updated} update`);
       setImportPreview(null);
     } else {
-      setImportStatus(`आयात जतन झाली नाही. ${connection.status || 'इंटरनेट तपासून पुन्हा प्रयत्न करा.'}`);
+      setImportStatus(`Import जतन झाला नाही. ${connection.status || 'Connection तपासून पुन्हा प्रयत्न करा.'}`);
     }
   };
 
-  const displayTeachers = teachers;
+  const displayTeachers = teachers.map(withStaffFallback);
   const visibleTeachers = displayTeachers.filter(row=>(typeFilter==='All'||(row.staffType||'Teaching')===typeFilter)&&Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase()));
   const missingNumberCount = displayTeachers.filter(row=>!staffContactOf(row)).length;
 
   return (
     <div className="page module-page">
-      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>कर्मचारी माहिती</h2><p>शिक्षक व शिक्षकेतर कर्मचाऱ्यांची पूर्ण माहिती — मोबाईल, ईमेल, फोटो, सही, वर्गशिक्षक</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
+      <div className="module-heading"><div><span className="eyebrow">TEACHER DIRECTORY</span><h2>कर्मचारी माहिती</h2><p>शिक्षक व शिक्षकेतर कर्मचाऱ्यांची पूर्ण माहिती — मोबाईल, Email, फोटो, सही, वर्गशिक्षक</p></div><div className="module-count">{teachers.length}<span>एकूण नोंदी</span></div></div>
 
-      <section className="workflow-panel" ref={formRef}><div className="panel-title"><h3>{form.id ? t("Edit record", "नोंद बदला") : "नवीन नोंद"}</h3><span>माहिती भरून खालील "जतन करा" बटण वापरा</span></div><div className="form-grid">
+      <section className="workflow-panel" ref={formRef}><div className="panel-title"><h3>{form.id ? t("Edit record", "नोंद बदला") : "नवीन नोंद"}</h3><span>माहिती भरून खालील Save बटण वापरा</span></div><div className="form-grid">
 
           <label>शिक्षक पूर्ण नाव<input name="name" value={form.name} onChange={handleChange} /></label>
 
@@ -115,6 +117,9 @@ export default function Teachers() {
           <label>व्यावसायिक पात्रता<input name="professionalQualification" value={form.professionalQualification||''} onChange={handleChange} /></label>
 
           <label>शाळेत रुजू दिनांक<input type="date" name="joiningDate" value={form.joiningDate||''} onChange={handleChange} /></label>
+          <label>नेमणूक तारीख<input type="date" name="appointmentDate" value={form.appointmentDate||''} onChange={handleChange} /></label>
+          <label>जन्म तारीख<input type="date" name="dateOfBirth" value={form.dateOfBirth||''} onChange={handleChange} /></label>
+          <label>पगार<input name="salary" value={form.salary||''} onChange={handleChange} /></label>
 
           <label>{t("UDISE Teacher Code", "UDISE शिक्षक कोड")}<input name="udiseTeacherCode" value={form.udiseTeacherCode||''} onChange={handleChange} /></label>
 
@@ -138,17 +143,18 @@ export default function Teachers() {
       <label className="file-action">{t("Excel Import", "Excel आयात")}<input type="file" accept=".xlsx,.xls,.csv,text/csv" onChange={importStaff} /></label>
       {importStatus && <p role="alert">{importStatus}</p>}
       {importPreview && <section className="workflow-panel" aria-label="Staff import preview">
-        <div className="panel-title"><h3>{t("Import Preview", "आयात पूर्वावलोकन")}</h3><span>{importPreview.fileName}</span></div>
-        <p>{importPreview.total} नोंदी: {importPreview.added} नवीन, {importPreview.updated} बदलल्या, {importPreview.skipped} वगळल्या. आयात करायची का?</p>
-        <button disabled={connection.busy} onClick={confirmImport}>होय, आयात करा</button>
-        <button onClick={()=>{setImportPreview(null);setImportStatus('आयात रद्द केली.');}}>रद्द करा</button>
+        <div className="panel-title"><h3>{t("Import Preview", "आयात पूर्वदृश्य")}</h3><span>{importPreview.fileName}</span></div>
+        <p>{importPreview.total} नोंदी: {importPreview.added} नवीन, {importPreview.updated} update, {importPreview.skipped} वगळल्या. Import करायचे का?</p>
+        <button disabled={connection.busy} onClick={confirmImport}>हो, Import करा</button>
+        <button onClick={()=>{setImportPreview(null);setImportStatus('Import रद्द केला.');}}>रद्द करा</button>
       </section>}
       <button onClick={()=>exportRows(teachers.filter(row=>Object.values(row).join(' ').toLowerCase().includes(query.toLowerCase())).map(({photo:_photo,signature:_sig,...row})=>row),'teachers.xlsx')}>Export Excel</button>
 
 
       <p role="status">{connection.status}</p>
-      {missingNumberCount > 0 && <p role="alert">{t(`${missingNumberCount} staff have no mobile/WhatsApp number yet — activity photos cannot reach them. Edit each record and fill the 10-digit number.`, `${missingNumberCount} कर्मचाऱ्यांचा मोबाईल/WhatsApp क्रमांक अजून भरलेला नाही — उपक्रम फोटो त्यांना जाणार नाहीत. प्रत्येक नोंद बदलून 10 अंकी क्रमांक भरा.`)}</p>}
-      <h3 className="list-heading">जतन केलेल्या नोंदी <span>{teachers.length}</span></h3>{teachers.length === 0 ? <div className="empty-state"><strong>अद्याप नोंदी नाहीत</strong><span>वरील अर्ज वापरून पहिली नोंद तयार करा.</span></div> : !visibleTeachers.length && <div className="empty-state"><strong>{t("No staff match your search", "शोधाशी जुळणाऱ्या नोंदी नाहीत")}</strong><span>{t("Clear the search to see every record.", "सर्व नोंदी पाहण्यासाठी शोध काढा.")}</span><button onClick={()=>setQuery('')}>{t("Clear search", "शोध काढा")}</button></div>}
+      {missingNumberCount > 0 && <p role="alert">{t(`${missingNumberCount} staff have no mobile/WhatsApp number yet — activity photos cannot reach them. Edit each record and fill the 10-digit number.`, `${missingNumberCount} कर्मचाऱ्यांचा मोबाईल/WhatsApp क्रमांक अजून भरलेला नाही — उपक्रम फोटो त्यांना जाणार नाहीत. प्रत्येक नोंद Edit करून 10 अंकी क्रमांक भरा.`)}</p>}
+      <StaffRegister staff={displayTeachers}/>
+      <h3 className="list-heading">जतन केलेल्या नोंदी <span>{teachers.length}</span></h3>{teachers.length === 0 ? <div className="empty-state"><strong>अद्याप नोंदी नाहीत</strong><span>वरील form वापरून पहिली नोंद तयार करा.</span></div> : !visibleTeachers.length && <div className="empty-state"><strong>{t("No staff match your search", "शोधाशी जुळणाऱ्या नोंदी नाहीत")}</strong><span>{t("Clear the search to see every record.", "सर्व नोंदी पाहण्यासाठी शोध काढा.")}</span><button onClick={()=>setQuery('')}>{t("Clear search", "शोध काढा")}</button></div>}
 
       {!!visibleTeachers.length && <div className="table-scroll"><table>
         <thead>
