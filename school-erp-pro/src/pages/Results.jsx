@@ -17,6 +17,7 @@ import EvaluationRegister from "./EvaluationRegister";
 import ExamNameSelect from "../components/ExamNameSelect";
 import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { notify } from "../components/Feedback";
+import { withStaffSignatures } from "../services/staffSignatures";
 
 export default function Results(props) { return props.view === "register" ? <EvaluationRegister {...props} /> : <ExamResults {...props} />; }
 
@@ -24,6 +25,7 @@ function ExamResults({ settings = {}, onNavigate }) {
   const { t } = useLanguage();
   const [students] = useSharedRecords("students","erp_pro_students");
   const [results, saveResults, connection, reload] = useSharedRecords("results","erp_pro_results");
+  const [staff] = useSharedRecords("teachers","erp_pro_teachers");
   const [form, setForm] = useState({ studentId: "", subject: "", maxMarks: "100", obtainedMarks: "" });
   const [exam, setExam] = useState("प्रथम सत्र परीक्षा"), [component, setComponent] = useState("Theory"), [year, setYear] = useState(settings.academicYear || "2026-27");
   const [query, setQuery] = useState(""), [upload, setUpload] = useState(null), [review, setReview] = useState(null), [replace, setReplace] = useState(false), [preview, setPreview] = useState("");
@@ -59,14 +61,14 @@ function ExamResults({ settings = {}, onNavigate }) {
   };
   const visible = results.filter(r => !r.archivedAt && (!form.studentId || r.studentId === form.studentId || (!r.studentId && selection?.grNo === r.grNo)) && (!query || Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase())));
   const [card, setCard] = useState(null), [making, setMaking] = useState(false);
-  const make = async list => { const pages = []; for (const s of list) pages.push(await canvasJpeg(await drawResultCard({ student: s, settings, rows: examRows(results, s, exam, year), exam, year }))); return pdfFromJpegs(pages); };
+  const make = async list => { const pages = []; for (const s of list) pages.push(await canvasJpeg(await drawResultCard({ student: s, settings: withStaffSignatures(settings, staff, s), rows: examRows(results, s, exam, year), exam, year }))); return pdfFromJpegs(pages); };
   const run = async work => { setMaking(true); try { await work(); } catch (error) { notify(error.message); } finally { setMaking(false); } };
   const classList = selection ? students.filter(s => lifecycleActive(s) && s.className === selection.className && s.division === selection.division && examRows(results, s, exam, year).length).sort((a, b) => Number(a.rollNo) - Number(b.rollNo)) : [];
   const marksheet = () => {
     // A format approved by the school is respected; otherwise use the standard result sheet.
     if (selection && !readStored("erp_pro_document_templates", []).some(x => x.type === "Marksheet")) {
       const own = examRows(results, selection, exam, year); if (!own.length) return notify("या विद्यार्थ्याचे या परीक्षेचे व वर्षाचे गुण नाहीत.");
-      return run(async () => { const canvas = await drawResultCard({ student: selection, settings, rows: own, exam, year }); setPreview(""); setCard({ key: [selection.id, exam, year].join("|"), student: selection, image: canvas.toDataURL("image/jpeg", .9) }); setTimeout(() => document.querySelector(".result-card")?.scrollIntoView({ block: "start" }), 60); });
+      return run(async () => { const canvas = await drawResultCard({ student: selection, settings: withStaffSignatures(settings, staff, selection), rows: own, exam, year }); setPreview(""); setCard({ key: [selection.id, exam, year].join("|"), student: selection, image: canvas.toDataURL("image/jpeg", .9) }); setTimeout(() => document.querySelector(".result-card")?.scrollIntoView({ block: "start" }), 60); });
     }
     if (!selection) return notify("Choose a student first.");
     const rows = visible.filter(r => r.exam === exam && (!r.academicYear || r.academicYear === year));

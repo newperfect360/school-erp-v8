@@ -13,6 +13,7 @@ import { resolveSchoolSettings } from '../services/schoolIdentity';
 import { documentHtml } from '../services/templates';
 import { PageHeading, EmptyState } from '../design/SchoolUI';
 import { notify } from '../components/Feedback';
+import { withStaffSignatures } from '../services/staffSignatures';
 import { NOTE_LEVELS, notesForSubject, loadCustomNotes, saveCustomNotes, addCustomNote, removeCustomNote } from '../services/descriptiveNotes';
 
 // A Firestore transaction may read a limited number of linked documents under the
@@ -25,6 +26,7 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
   const [students] = useSharedRecords('students', 'erp_pro_students');
   const [saved, saveLocal, connection] = useSharedRecords('exams', 'erp_pro_evaluation_registers', { kind: 'evaluation_register' });
   const [attendanceRecords] = useSharedRecords('attendance', 'erp_pro_attendance_records');
+  const [staff] = useSharedRecords('teachers', 'erp_pro_teachers');
   const classes = [...new Set(students.map(s => s.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const [year, setYear] = useState(currentAcademicYear), [className, setClassName] = useState(() => classes.find(c => /^(9|९)/.test(c)) || '9'), [division, setDivision] = useState(''), [teacher, setTeacher] = useState(''), [phone, setPhone] = useState('');
   const [customNotes, setCustomNotes] = useState(loadCustomNotes), [newNote, setNewNote] = useState(''), [resultDate, setResultDate] = useState(''), [reopenDate, setReopenDate] = useState(''), [paper, setPaper] = useState('mar'), [sem, setSem] = useState(0), [examName, setExamName] = useState('प्रथम सत्र परीक्षा'), [drafts, setDrafts] = useState({}), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [preview, setPreview] = useState('');
@@ -75,7 +77,7 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
     if (dirty) return notify('आधी गुण जतन करा.');
     if (!rows.length) return notify('या वर्गात विद्यार्थी नाहीत.');
     if (config.level === 8 && (kind === 'resultcard' || kind === 'all') && (!resultDate || !reopenDate)) return notify('निकालपत्रकासाठी निकाल दिनांक व शाळा सुरू होण्याची दिनांक भरणे आवश्यक आहे.');
-    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo, attendanceMonths: attendanceMonths(attendanceRecords, r.studentId, rows.map(x => x.studentId), year) })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { examName, resultDate, reopenDate, class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
+    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo, attendanceMonths: attendanceMonths(attendanceRecords, r.studentId, rows.map(x => x.studentId), year) })), school = schoolForForms(withStaffSignatures(resolveSchoolSettings(settings), staff, { className, division: division || 'A' })), cls = { examName, resultDate, reopenDate, class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
     const body = { paper: () => paper === 'test' ? renderTest(list, sem, cls, rules) : renderPaper(paper, list, cls, rules), summary: () => renderSummary(list, cls, 'year', rules), consolidated: () => renderConsolidated(list, cls, rules), resultcard: () => renderClass8ResultCards(list, cls, school, rules), cover: () => renderCover(list, cls, school, rules), all: () => renderRegister(list, cls, school, rules) }[kind]();
     setPreview(documentHtml(body, officialCss));
   };

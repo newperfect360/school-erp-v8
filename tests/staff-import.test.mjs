@@ -32,7 +32,7 @@ test("parses the UDISE staff CSV structure (quoted commas, masked mobile)", asyn
   assert.equal(added, 2); assert.equal(skipped, 0);
   assert.equal(staff[0].subject, "Mathematics, Health & Physical Education");
   assert.equal(staff[0].mobileMasked, "94******64");
-  assert.throws(() => parseStaffCsvText("foo,bar\n1,2\n"), /name column/);
+  assert.throws(() => parseStaffCsvText("foo,bar\n1,2\n"), /नावाचा रकाना/);
 });
 
 test('a contact list without UDISE codes updates the one staff member of that name',()=>{

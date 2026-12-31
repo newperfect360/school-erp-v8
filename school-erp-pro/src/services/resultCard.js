@@ -41,7 +41,7 @@ const today = () => new Date().toLocaleDateString('en-GB');
 
 export async function drawResultCard({ student, settings, rows, exam, year, issueDate = today(), rank, reopenDate }) {
   const school = resolveSchoolSettings(settings), summary = resultSummary(rows);
-  const [logo, photo, qr] = await Promise.all([load(schoolLogoFor(school)), load(student.photo), load(qrImage(qrText({ school, student, exam, year, summary, date: issueDate })))]);
+  const [logo, photo, qr, classTeacherSig, headmasterSig] = await Promise.all([load(schoolLogoFor(school)), load(student.photo), load(qrImage(qrText({ school, student, exam, year, summary, date: issueDate }))), load(school.classTeacherSignature), load(school.headmasterSignature)]);
   const W = 1240, H = 1754, scale = 1.5, canvas = document.createElement('canvas'); canvas.width = W * scale; canvas.height = H * scale;
   const c = canvas.getContext('2d'); c.scale(scale, scale); c.fillStyle = '#fffdf4'; c.fillRect(0, 0, W, H);
   const navy = '#123a6d', maroon = '#8c1d2f', ink = '#1b2b3c', soft = '#51606f', line = '#7d8aa0', gold = '#b59960', font = '"Noto Sans Devanagari","Nirmala UI",Mangal,Roboto,Arial,sans-serif';
@@ -127,13 +127,14 @@ export async function drawResultCard({ student, settings, rows, exam, year, issu
   text(summary.pass ? `has passed the above examination in Grade ${resultGrade(summary.percentage).split(' /')[0]}.` : 'has not passed the above examination.', W/2, y + 192, { size: 22, weight: 600, align: 'center', max: 980 });
   // QR, date, signatures
   if (qr) { c.imageSmoothingEnabled = false; c.drawImage(qr, 84, H - 262, 190, 190); c.imageSmoothingEnabled = true; }
-  text(`निकाल दिनांक / Result Date: ${issueDate} · टक्केवारी: ${Number(summary.percentage).toFixed(2)}% · गुणानुक्रमांक: ${rank ?? ''}`, 310, H - 230, { size: 20, max: 820 });
-  text(`शाळा सुरू होण्याची दिनांक: ${reopenDate || school.reopenDate || '…………'}`, 310, H - 262, { size: 20, max: 820 });
-  text('हे शाळेचे स्वतःचे गुणपत्रक आहे.', 310, H - 196, { size: 19, color: soft });
-  [['वर्गशिक्षक / Class Teacher', 560], ['मुख्याध्यापक / Headmaster', 950]].forEach(([label, x]) => {
+  text(`निकाल दिनांक / Result Date: ${issueDate} · टक्केवारी: ${Number(summary.percentage).toFixed(2)}% · गुणानुक्रमांक: ${rank ?? ''}`, 310, H - 286, { size: 20, max: 820 });
+  text(`शाळा सुरू होण्याची दिनांक: ${reopenDate || school.reopenDate || '…………'} · हे शाळेचे स्वतःचे गुणपत्रक आहे.`, 310, H - 258, { size: 19, color: soft, max: 820 });
+  [[classTeacherSig, 'वर्गशिक्षक / Class Teacher', school.classTeacherName, 560],
+   [headmasterSig, Number(student.className) >= 11 ? 'प्राचार्य / Principal' : 'मुख्याध्यापक / Headmaster', school.headmasterName, 950]].forEach(([sig, label, name, x]) => {
+    if (sig) picture(sig, x - 130, H - 232, 260, 76);
     c.beginPath(); c.moveTo(x - 150, H - 150); c.lineTo(x + 150, H - 150); c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke();
     text(label, x, H - 116, { size: 22, weight: 600, align: 'center', max: 320 });
-    text('सही व शिक्का', x, H - 86, { size: 18, color: soft, align: 'center' });
+    text(name || 'सही व शिक्का', x, H - 86, { size: 18, color: soft, align: 'center', max: 320 });
   });
   return canvas;
 }

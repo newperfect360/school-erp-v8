@@ -18,6 +18,7 @@ import { OFFICIAL_LAYOUT, officialCss, fieldLabels, fieldChoices, studentOnlyFie
 import { aggregateResults } from "../services/results";
 import { renderMarksheetHtml, marksheetCss } from "../services/marksheetHtml";
 import { fallbackClassTeacher, fallbackClerk, fallbackHeadmaster } from "../services/staffFallback";
+import { withStaffSignatures } from "../services/staffSignatures";
 import { renderGeneralRegister, renderAttendanceCertificate, renderAdmissionForm, renderAdmissionApplication, schoolDocumentsCss, attendanceSummary } from "../services/schoolDocuments";
 import { renderIdCard, renderIdCardSheet, idCardCss } from "../services/idCard";
 import { normalizeDate } from "../services/studentImport";
@@ -55,13 +56,7 @@ export default function SchoolFormats({ initialType = "Bonafide Certificate", se
   const sourceSnapshot = () => JSON.stringify(["erp_pro_students", "erp_pro_results", "erp_pro_attendance", "erp_pro_document_templates", "schoolSettings"].map(key => readStored(key,null)));
   const build = (student, number = "PREVIEW") => {
     const baseSettings = resolveSchoolSettings(settings);
-    const ct = staff.find(r => String(r.classTeacher||'').replace(/\s/g,'') === `${student.className}/${student.division||'A'}` || String(r.classTeacher||'').trim() === String(student.className));
-    const clerk = staff.find(r => /clerk|लिप[िी]क/i.test(r.designation||''));
-    const head = staff.find(r => /head|principal|मुख्याध्यापक|प्राचार्य/i.test(r.designation||''));
-    const schoolSettings = { ...baseSettings,
-      classTeacherSignature: ct?.signature || baseSettings.classTeacherSignature || '', classTeacherName: ct?.name || baseSettings.classTeacherName || fallbackClassTeacher(baseSettings, student.className),
-      clerkSignature: clerk?.signature || baseSettings.clerkSignature || '', clerkName: clerk?.name || baseSettings.clerkName || fallbackClerk(baseSettings),
-      headmasterSignature: head?.signature || baseSettings.headmasterSignature || '', headmasterName: head?.name || baseSettings.headmasterName || fallbackHeadmaster(baseSettings) };
+    const schoolSettings = withStaffSignatures(baseSettings, staff, student);
     if (type === "General Register Extract") { const members = selected.length ? classStudents.filter(s => selected.includes(s.id)) : classStudents; return sanitizeFormatHtml(renderGeneralRegister(members, schoolSettings, { className: members[0]?.className, division: members[0]?.division, academicYear: extras.academic_year, issue_date: extras.issue_date })); }
     if (idCards) { const members = selected.length ? students.filter(s => selected.includes(s.id)) : classStudents; return sanitizeFormatHtml(members.length > 1 ? renderIdCardSheet(members, schoolSettings) : renderIdCard(members[0] || student, schoolSettings)); }
     if (type === "Attendance Certificate") { let wd = extras.working_days, pd = extras.present_days; if (!wd || !pd) { const summary = attendanceSummary(readStored("erp_pro_attendance", {}), student.id, extras.academic_year); if (summary.workingDays) { wd = wd || summary.workingDays; pd = pd || summary.presentDays; } } return sanitizeFormatHtml(renderAttendanceCertificate(student, schoolSettings, { ...extras, working_days: wd, present_days: pd })); }

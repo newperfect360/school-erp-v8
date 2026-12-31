@@ -21,6 +21,7 @@ import { htmlToPdf } from '../services/htmlPdf';
 import { documentHtml, sanitizeFormatHtml } from '../services/templates';
 import { uiText } from '../design/marathiUi';
 import StudentTickPicker from '../components/StudentTickPicker';
+import { withStaffSignatures } from '../services/staffSignatures';
 
 const kinds = [['Absent', 'अनुपस्थित'], ['Present', 'उपस्थित'], ['Late', 'उशिरा'], ['Notice', 'सूचना'], ['Result', 'निकाल पत्रक'], ['Receipt', 'शुल्क पावती'], ['Dues', 'शुल्क बाकी'], ['Homework', 'गृहपाठ'], ['Document', 'दाखले']];
 const moreText = {
@@ -38,7 +39,7 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
   const [auto, setAuto] = useState(false), [kindsOn, setKindsOn] = useState(autoKinds), [autoNote, setAutoNote] = useState(''), [marks] = useSharedRecords('attendance', 'erp_pro_attendance_records');
   useEffect(() => { let live = true; autoReady().then(value => live && setAuto(value)); return () => { live = false; }; }, []);
   const [fees] = useSharedRecords('fees', 'erp_pro_fee_ledger'), [structure] = useSharedRecords('fees', 'erp_pro_fee_structure', { kind: 'fee_structure' }), [concessions] = useSharedRecords('fees', 'erp_pro_fee_concessions', { kind: 'fee_concession' }), [homework] = useSharedRecords('homework', 'erp_pro_homework', { kind: 'homework', aliases: { homework: 'details' } }), [documents] = useSharedRecords('certificates', 'erp_pro_certificates');
-  const [students] = useSharedRecords('students', 'erp_pro_students'), [results] = useSharedRecords('results', 'erp_pro_results');
+  const [students] = useSharedRecords('students', 'erp_pro_students'), [results] = useSharedRecords('results', 'erp_pro_results'), [staff] = useSharedRecords('teachers', 'erp_pro_teachers');
   const workflow = readStored('erp_pro_message_settings', defaultWorkflow), mr = language === 'mr' ? 1 : 0;
   const template = kind => (moreText[kind] && moreText[kind][mr]) || workflow.templates?.[kind]?.[mr ? 'mr' : 'en'] || (kind === 'Result' ? resultText[mr] : kind === 'Notice' ? '' : messageTemplates[kind][mr]);
   const [kind, setKind] = useState(initialKind), [message, setMessage] = useState(template(initialKind)), [className, setClass] = useState(initialClass), [division, setDivision] = useState(initialDivision);
@@ -76,7 +77,7 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
     setHistory(rows => [...rows, record]); return true;
   };
   const open = (event, s, channel) => { if (problem || !contactOf(s)?.mobile || !log(s, channel, 'Composer requested')) { event.preventDefault(); notify(problem || 'पालकांचा वैध क्रमांक नाही.'); } };
-  const pdfFor = async (s, item) => kind === 'Receipt' ? receiptPdf(item, s, settings, fees) : kind === 'Document' ? htmlToPdf(documentHtml(`<section class="document">${sanitizeFormatHtml(item.html)}</section>`, item.css)) : pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings, rows: examRows(results, s, exam, year), exam, year }))]);
+  const pdfFor = async (s, item) => kind === 'Receipt' ? receiptPdf(item, s, settings, fees) : kind === 'Document' ? htmlToPdf(documentHtml(`<section class="document">${sanitizeFormatHtml(item.html)}</section>`, item.css)) : pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings: withStaffSignatures(settings, staff, s), rows: examRows(results, s, exam, year), exam, year }))]);
   const pdfName = (s, item) => kind === 'Receipt' ? receiptFile(item) : kind === 'Document' ? `${item.certificateNo}.pdf` : resultFileName(s, exam);
   const pdfText = async blob => { const bytes = new Uint8Array(await blob.arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(text); };
   const sendPdf = async s => {
@@ -93,7 +94,7 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
   const sendAll = async () => {
     if (problem) return notify(problem); if (!window.confirm(`${waiting.length} पालकांना WhatsApp संदेश लगेच पाठवायचे? पाठवल्यावर परत घेता येणार नाहीत.`)) return;
     setBusy('all'); setAutoNote('पाठवत आहे…');
-    const items = waiting.map(s => { const base = { studentId: s.id, key: keyOf(s) }; if (moreText[kind]) { const item = subjectOf(s), text = textFor(s); return pdfKinds.includes(kind) ? { ...base, text, recordId: item.id, filename: pdfName(s, item), prepare: async () => ({ pdf: await pdfText(await pdfFor(s, item)) }) } : { ...base, text }; } if (kind === 'Result') { const rows = examRows(results, s, exam, year), r = resultSummary(rows); return { ...base, exam: examNames[exam] || exam, year, marks: `${r.total}/${r.max} (${r.percentage}%)`, result: r.resultMr, filename: resultFileName(s, exam), prepare: async () => { const bytes = new Uint8Array(await pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings, rows, exam, year }))]).arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { pdf: btoa(text) }; } }; } return kind === 'Notice' ? base : { ...base, attendanceId: marks.find(m => m.studentId === s.id && m.date === date && m.submittedAt)?.id }; });
+    const items = waiting.map(s => { const base = { studentId: s.id, key: keyOf(s) }; if (moreText[kind]) { const item = subjectOf(s), text = textFor(s); return pdfKinds.includes(kind) ? { ...base, text, recordId: item.id, filename: pdfName(s, item), prepare: async () => ({ pdf: await pdfText(await pdfFor(s, item)) }) } : { ...base, text }; } if (kind === 'Result') { const rows = examRows(results, s, exam, year), r = resultSummary(rows); return { ...base, exam: examNames[exam] || exam, year, marks: `${r.total}/${r.max} (${r.percentage}%)`, result: r.resultMr, filename: resultFileName(s, exam), prepare: async () => { const bytes = new Uint8Array(await pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings: withStaffSignatures(settings, staff, s), rows, exam, year }))]).arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { pdf: btoa(text) }; } }; } return kind === 'Notice' ? base : { ...base, attendanceId: marks.find(m => m.studentId === s.id && m.date === date && m.submittedAt)?.id }; });
     try { setAutoNote(summary(await sendAutomatically({ kind, date: kind === 'Result' || moreText[kind] ? localDate() : date, items, text: textForNotice(), schoolName, onProgress: (a, b) => setAutoNote(`${a} / ${b} झाले…`) }))); }
     catch (error) { setAutoNote(`${error.results?.length ? summary(error.results) + '. ' : ''}${error.message} पुन्हा दाबल्यास आधी गेलेले संदेश दोनदा जाणार नाहीत.`); }
     finally { setBusy(''); setHistory(readStored(communicationKeys.history, [])); }
