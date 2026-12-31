@@ -184,6 +184,19 @@ export function class8SecondSummary(st, config = CLASS_CONFIGS[8]) {
   const result = total === null ? 'अपूर्ण' : marks.every(m => m >= CLASS8_MIN_MARKS) ? 'उत्तीर्ण' : 'अनुत्तीर्ण';
   return { marks, total, percent, result };
 }
+
+// महिनानिहाय उपस्थिती (निकालपत्रक नमुना): जून–एप्रिल, कामाचे दिवस = वर्गाची उपस्थिती नोंदवलेले दिवस, हजर = उपस्थित/उशीर.
+export const ATTENDANCE_MONTHS = [['06','जून'],['07','जुलै'],['08','ऑगस्ट'],['09','सप्टें'],['10','ऑक्टो'],['11','नोव्हे'],['12','डिसें'],['01','जाने'],['02','फेब्रु'],['03','मार्च'],['04','एप्रिल']];
+export function attendanceMonths(records = [], studentId, classStudentIds = [], year) {
+  const ids = new Set(classStudentIds.map(String));
+  return ATTENDANCE_MONTHS.map(([mm, name]) => {
+    const inMonth = records.filter(r => (!year || r.academicYear === year) && String(r.date || '').slice(5, 7) === mm);
+    const working = new Set(inMonth.filter(r => !ids.size || ids.has(String(r.studentId))).map(r => r.date)).size;
+    const present = inMonth.filter(r => String(r.studentId) === String(studentId) && ['Present','Late','Half Day','Official Duty','Sports Duty','Trip Duty'].includes(r.status)).length;
+    return { month: name, working: working || '', present: working ? present : '' };
+  });
+}
+const GRADE_TABLE = `<h2>श्रेणी तक्ता</h2><table><thead><tr><th class="sf-nm">गुणांचे वर्गांतर</th><th>९१% ते १००%</th><th>८१ ते ९०%</th><th>७१ ते ८०%</th><th>६१ ते ७०%</th><th>५१ ते ६०%</th><th>४१ ते ५०%</th><th>३३ ते ४०%</th><th>२१ ते ३२%</th><th>२०% व त्यापेक्षा कमी</th></tr></thead><tbody><tr><td class="sf-nm"><b>श्रेणी</b></td><td>A-1</td><td>A-2</td><td>B-1</td><td>B-2</td><td>C-1</td><td>C-2</td><td>D</td><td>E-1</td><td>E-2</td></tr></tbody></table>`;
 const fmtDate = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || '…………'); };
 export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, config = CLASS_CONFIGS[8]) {
   const sign = `<p style="margin-top:36px">वर्गशिक्षकाची सही __________&nbsp;&nbsp; पालकाची सही __________&nbsp;&nbsp; मुख्याध्यापक/मुख्याध्यापिकेची सही __________<br>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव (भिकापूर)')}</p>`;
@@ -203,7 +216,11 @@ export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, conf
   <div style="flex:1;min-width:300px"><h2>* द्वितीय सत्र *</h2><table><thead><tr><th class="sf-nm">विषय</th><th>किमान आवश्यक गुण</th><th>एकूण गुण 60 पैकी</th><th>शेरा (उत्तीर्ण / अनुत्तीर्ण)</th></tr></thead><tbody>${secondRows}</tbody></table>
   <p>निकाल दिनांक : <b>${esc(fmtDate(cls.resultDate))}</b> &nbsp;|&nbsp; एकूण गुण : <b>${sum2.total === null ? '' : `${sum2.total} / ${CLASS8_MAIN.length * CLASS8_SECOND_MAX}`}</b> &nbsp;|&nbsp; शेकडा गुण : <b>${sum2.percent === null ? '' : sum2.percent.toFixed(2) + '%'}</b> &nbsp;|&nbsp; गुणानुक्रमांक : <b>${cls.rank ?? ''}</b> &nbsp;|&nbsp; निकाल : <b>${sum2.result}</b></p>
   <p>उन्हाळ्याच्या सुट्टीनंतर शाळा दि. <b>${esc(fmtDate(cls.reopenDate))}</b> रोजी सुरू होईल.</p>${sign}</div>
-  </div></section>`;
+  </div>
+  ${(() => { const months = st.attendanceMonths?.length ? st.attendanceMonths : ATTENDANCE_MONTHS.map(([,name]) => ({ month: name, working: '', present: '' }));
+    const tot = k => months.some(m => m[k] !== '' && m[k] !== undefined) ? months.reduce((a,m) => a + (Number(m[k]) || 0), 0) : '';
+    return `<h2>* उपस्थिती *</h2><table><thead><tr><th class="sf-nm">महिना</th>${months.map(m => `<th>${esc(m.month)}</th>`).join('')}<th>एकूण</th></tr></thead><tbody><tr><td class="sf-nm">कामाचे दि.</td>${months.map(m => `<td>${m.working ?? ''}</td>`).join('')}<td><b>${tot('working')}</b></td></tr><tr><td class="sf-nm">हजर दिवस</td>${months.map(m => `<td>${m.present ?? ''}</td>`).join('')}<td><b>${tot('present')}</b></td></tr></tbody></table>`; })()}
+  ${GRADE_TABLE}</section>`;
 }
 export const renderClass8ResultCards = (list, cls, school = {}, rules = RULES) => {
   const sums = list.map(st => class8SecondSummary(st));

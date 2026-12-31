@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import ExamNameSelect from '../components/ExamNameSelect';
 import { CommunicationSession } from '../backend/CommunicationSession';
 import { useSharedRecords } from '../backend/useSharedRecords';
@@ -6,7 +6,7 @@ import { schoolFirebase } from '../backend/firebaseClient';
 import { createFirebaseRepository } from '../backend/firebaseRepository';
 import { academicYears, currentAcademicYear, normalizeYear } from '../services/academicYears';
 import { lifecycleActive } from '../services/studentLifecycle';
-import { configForClass, renderClass8ResultCards, renderConsolidated, renderCover, renderPaper, renderRegister, renderSummary, renderTest, mark } from '../services/evaluationRegister';
+import { configForClass, attendanceMonths, renderClass8ResultCards, renderConsolidated, renderCover, renderPaper, renderRegister, renderSummary, renderTest, mark } from '../services/evaluationRegister';
 import { entryColumns, entryTotal, registerId, registerRules, reviewEntry, setCell, setNote, withRevision } from '../services/evaluationStore';
 import { officialCss, schoolForForms } from '../services/officialForms';
 import { resolveSchoolSettings } from '../services/schoolIdentity';
@@ -24,10 +24,12 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
   const actor = useContext(CommunicationSession);
   const [students] = useSharedRecords('students', 'erp_pro_students');
   const [saved, saveLocal, connection] = useSharedRecords('exams', 'erp_pro_evaluation_registers', { kind: 'evaluation_register' });
+  const [attendanceRecords] = useSharedRecords('attendance', 'erp_pro_attendance_records');
   const classes = [...new Set(students.map(s => s.className).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const [year, setYear] = useState(currentAcademicYear), [className, setClassName] = useState(() => classes.find(c => /^(9|९)/.test(c)) || '9'), [division, setDivision] = useState(''), [teacher, setTeacher] = useState(''), [phone, setPhone] = useState('');
   const [customNotes, setCustomNotes] = useState(loadCustomNotes), [newNote, setNewNote] = useState(''), [resultDate, setResultDate] = useState(''), [reopenDate, setReopenDate] = useState(''), [paper, setPaper] = useState('mar'), [sem, setSem] = useState(0), [examName, setExamName] = useState('प्रथम सत्र परीक्षा'), [drafts, setDrafts] = useState({}), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [preview, setPreview] = useState('');
   const frame = useRef(null), rules = registerRules(settings), dirty = Object.keys(drafts).length > 0;
+  useEffect(() => { if (preview) frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [preview]);
   const divisions = [...new Set(students.filter(s => s.className === className).map(s => s.division).filter(Boolean))].sort();
   const rows = useMemo(() => {
     const inYear = saved.filter(r => r.academicYear === year), used = new Set();
@@ -73,11 +75,12 @@ export default function EvaluationRegister({ settings = {}, onNavigate }) {
     if (dirty) return notify('आधी गुण जतन करा.');
     if (!rows.length) return notify('या वर्गात विद्यार्थी नाहीत.');
     if (config.level === 8 && (kind === 'resultcard' || kind === 'all') && (!resultDate || !reopenDate)) return notify('निकालपत्रकासाठी निकाल दिनांक व शाळा सुरू होण्याची दिनांक भरणे आवश्यक आहे.');
-    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { examName, resultDate, reopenDate, class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
+    const list = rows.map(r => ({ ...r, name: r.studentName, roll: r.rollNo, attendanceMonths: attendanceMonths(attendanceRecords, r.studentId, rows.map(x => x.studentId), year) })), school = schoolForForms(resolveSchoolSettings(settings)), cls = { examName, resultDate, reopenDate, class: [className, division].filter(Boolean).join(' / '), year, teacher, phone };
     const body = { paper: () => paper === 'test' ? renderTest(list, sem, cls, rules) : renderPaper(paper, list, cls, rules), summary: () => renderSummary(list, cls, 'year', rules), consolidated: () => renderConsolidated(list, cls, rules), resultcard: () => renderClass8ResultCards(list, cls, school, rules), cover: () => renderCover(list, cls, school, rules), all: () => renderRegister(list, cls, school, rules) }[kind]();
     setPreview(documentHtml(body, officialCss));
   };
   return <div className="core-page"><PageHeading eyebrow="ACADEMIC PROGRESS" title={`मूल्यमापन गुणनोंद वही — ${config.label}`} description="वर्गाचे सत्रनिहाय गुण एकदाच भरा. एकूण, सरासरी, क्रमांक आणि संकलित आढावा आपोआप तयार होतो." />
+    {config.level === 8 && <section className="school-panel workflow-panel"><div className="import-actions"><button className="school-button" onClick={() => show('resultcard')}>८वी निकालपत्रक पहा (वर्णनात्मक नोंदी)</button></div><p>प्रथम सत्र: श्रेणी + वर्णनात्मक नोंदी. द्वितीय सत्र: किमान आवश्यक गुण 21, एकूण गुण 60 पैकी, शेरा (उत्तीर्ण/अनुत्तीर्ण). खाली निकाल दिनांक व शाळा सुरू होण्याची दिनांक भरून हे बटण दाबा.</p></section>}
     <section className="school-panel workflow-panel"><div className="form-grid">
       <ExamNameSelect value={examName} onChange={v => { setExamName(v); if (v.includes('द्वितीय')) setSem(1); else if (v.includes('प्रथम')) setSem(0); }} /><label>शैक्षणिक वर्ष<select aria-label="Register year" value={year} onChange={e => guard(setYear)(e.target.value)}>{[...new Set([year, ...academicYears().map(y => y.id)])].map(y => <option key={y}>{y}</option>)}</select></label>
       <label>इयत्ता<select aria-label="Register class" value={className} onChange={e => guard(v => { setClassName(v); setDivision(''); setPaper(configForClass(v).papers[0]?.id || 'mar'); })(e.target.value)}>{[...new Set(['8','9','10','11','12', className, ...classes])].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
