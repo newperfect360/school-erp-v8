@@ -35,6 +35,6 @@ test('duplicates against catalog and within file are skipped, invalid counted', 
 test('library page wires CSV import with dedupe message and total count', () => {
   const page = fs.readFileSync('school-erp-pro/src/pages/Library.jsx', 'utf8');
   assert.match(page, /planBookImport/);
-  assert.match(page, /CSV \/ Excel मधून पुस्तके import करा/);
+  assert.match(page, /CSV \/ Excel मधून पुस्तके आयात करा/);
   assert.match(page, /एकूण पुस्तके/);
 });
