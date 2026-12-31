@@ -7,7 +7,7 @@ import { verificationText, officialCss } from '../school-erp-pro/src/services/of
 import { renderAttendanceCertificate, renderGeneralRegister, schoolDocumentsCss } from '../school-erp-pro/src/services/schoolDocuments.js';
 import { renderIdCard, idCardCss } from '../school-erp-pro/src/services/idCard.js';
 
-const school = 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय';
+const school = 'स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय';
 const student = {
   name: 'Aarav Dilip Pawar', student_name_mr: 'पवार आरव दिलीप',
   className: '9', division: 'A', rollNo: '12', grNo: '1135', pen: '2719010096',

@@ -36,13 +36,15 @@ const CCE_GRADED = [
  {id:'work',name:'कार्यानुभव',total:100,divide:2,sem:[[['कार्यानुभव उपक्रम',50],['प्रात्यक्षिक',50]],[['कार्यानुभव उपक्रम',50],['प्रात्यक्षिक',50]]]},
  {id:'pe8',name:'शारीरिक शिक्षण',total:100,divide:2,sem:[[['चाचणी १',10],['चाचणी २',5],['प्रात्यक्षिक',60],['उपक्रम',5],['प्रकल्प',10],['इतर',10]],[['चाचणी १',10],['चाचणी २',5],['प्रात्यक्षिक',60],['उपक्रम',5],['प्रकल्प',10],['इतर',10]]]}];
 const ARTS_INT = [['स्वाध्याय', 10], ['प्रकल्प / तोंडी', 10]];
-const ARTS_PAPERS = [P('mar','मराठी',LANG,20,80),P('hin','हिंदी',LANG,20,80),P('eng','इंग्रजी',LANG,20,80),
-  P('his','इतिहास',ARTS_INT,20,80),P('bhu','भूगोल',[['प्रात्यक्षिक',20],['प्रकल्प',10]],30,70),
-  P('pol','राज्यशास्त्र',ARTS_INT,20,80),P('soc','समाजशास्त्र',ARTS_INT,20,80)];
-const ARTS_GRADED = [GRADED[0], { id:'evs', name:'पर्यावरण शिक्षण', total:50, divide:1, sem:[[['प्रकल्प १',25],['प्रकल्प २',25]],[['प्रकल्प १',25],['प्रकल्प २',25]]] }];
+// शाळेचे ११वी/१२वी विषय (मालकांनी दिलेली यादी 2026-12-31): इंग्रजी, हिंदी,
+// इतिहास, समाजशास्त्र, राज्यशास्त्र, भूगोल + श्रेणी विषय पर्यावरण, शारीरिक शिक्षण.
+const ARTS_PAPERS = [P('eng','इंग्रजी',LANG,20,80),P('hin','हिंदी',LANG,20,80),
+  P('his','इतिहास',ARTS_INT,20,80),P('soc','समाजशास्त्र',ARTS_INT,20,80),
+  P('pol','राज्यशास्त्र',ARTS_INT,20,80),P('bhu','भूगोल',[['प्रात्यक्षिक',20],['प्रकल्प',10]],30,70)];
+const ARTS_GRADED = [{...GRADED[0], name:'शारीरिक शिक्षण'}, { id:'evs', name:'पर्यावरण', total:50, divide:1, sem:[[['प्रकल्प १',25],['प्रकल्प २',25]],[['प्रकल्प १',25],['प्रकल्प २',25]]] }];
 // ११वी कला sample वही (2026-12-31): विषयवार प्रथम/द्वितीय सत्र, अंतर्गत मूल्यमापन-अ 25 + संकलित मूल्यमापन-ब लेखी 50 = 75/सत्र.
 const ARTS11_TOOLS = [['तोंडीकाम',5],['प्रात्यक्षिक / प्रयोग',5],['कृती',5],['प्रकल्प',5],['चाचणी',5],['स्वाध्याय',0]];
-const ARTS11_PAPERS = [['eng','इंग्रजी'],['marhin','मराठी/हिंदी'],['his','इतिहास'],['bhu','भूगोल'],['pol','राज्यशास्त्र'],['soc','समाजशास्त्र'],['psy','मानसशास्त्र'],['eco','अर्थशास्त्र'],['edu','शिक्षणशास्त्र']].map(([id,name])=>P(id,name,ARTS11_TOOLS,25,50));
+const ARTS11_PAPERS = [['eng','इंग्रजी'],['marhin','हिंदी'],['his','इतिहास'],['soc','समाजशास्त्र'],['pol','राज्यशास्त्र'],['bhu','भूगोल']].map(([id,name])=>P(id,name,ARTS11_TOOLS,25,50));
 const ARTS11_GRADED = [
  {id:'pe11',name:'शारीरिक शिक्षण',total:100,divide:2,sem:[[['शारीरिक शिक्षण गुण',100]],[['शारीरिक शिक्षण गुण',100]]]},
  {id:'evs11',name:'पर्यावरण',total:100,divide:2,sem:[[['पर्यावरण गुण',100]],[['पर्यावरण गुण',100]]]},
@@ -52,7 +54,7 @@ export const CLASS_CONFIGS = {
   8: cfg(8, CCE_PAPERS, CCE_GRADED, CCE_PAPERS.map(x=>[x.name,[x.id]]), CCE_PAPERS.map(x=>x.name), 'इ. ८ वी सातत्यपूर्ण सर्वकष मूल्यमापन'),
   9: cfg(9, PAPERS, GRADED, SUBJECTS, TEST_HEADS, 'इ. ९ वी मूल्यमापन'),
   10: cfg(10, PAPERS, GRADED, SUBJECTS, TEST_HEADS, 'इ. १० वी बोर्ड नमुना'),
-  11: cfg(11, ARTS11_PAPERS, ARTS11_GRADED, ARTS11_PAPERS.map(x=>[x.name,[x.id]]), ARTS11_PAPERS.map(x=>x.name), 'इ. ११ वी कला शाखा', 75, true),
+  11: cfg(11, ARTS11_PAPERS, ARTS11_GRADED, ARTS11_PAPERS.map(x=>[x.name,[x.id]]), ARTS11_PAPERS.map(x=>x.name), 'इ. ११ वी कला शाखा', 75),
   12: cfg(12, ARTS_PAPERS, ARTS_GRADED, ARTS_PAPERS.map(x=>[x.name,[x.id]]), ARTS_PAPERS.map(x=>x.name), 'इ. १२ वी कला शाखा (बोर्ड)'),
 };
 export const classLevel = (className) => { const n = String(className ?? '').replace(/[०-९]/g, d=>'०१२३४५६७८९'.indexOf(d)).match(/\d+/); return n ? Number(n[0]) : 9; };
@@ -200,7 +202,7 @@ const GRADE_TABLE = `<h2>श्रेणी तक्ता</h2><table><thead><t
 const fmtDate = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || '…………'); };
 export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, config = CLASS_CONFIGS[8]) {
   const sigImg = (sig, alt) => /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(sig || '') ? `<img src="${sig}" alt="${alt}" style="display:block;height:42px;max-width:130px;object-fit:contain;margin:0 auto">` : '<span style="display:block;height:42px"></span>';
-  const sign = `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px;text-align:center"><span>${sigImg(school.classTeacherSignature, 'वर्गशिक्षक सही')}वर्गशिक्षकाची सही<br>${esc(school.classTeacherName || '')}</span><span><span style="display:block;height:42px"></span>पालकाची सही</span><span>${sigImg(school.headmasterSignature, 'मुख्याध्यापक सही')}मुख्याध्यापक/मुख्याध्यापिकेची सही<br>${esc(school.headmasterName || '')}</span></div><p>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव (भिकापूर)')}</p>`;
+  const sign = `<div style="display:flex;justify-content:space-between;gap:12px;margin-top:10px;text-align:center"><span>${sigImg(school.classTeacherSignature, 'वर्गशिक्षक सही')}वर्गशिक्षकाची सही<br>${esc(school.classTeacherName || '')}</span><span><span style="display:block;height:42px"></span>पालकाची सही</span><span>${sigImg(school.headmasterSignature, 'मुख्याध्यापक सही')}मुख्याध्यापक/मुख्याध्यापिकेची सही<br>${esc(school.headmasterName || '')}</span></div><p>${esc(school.name || 'स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव (भिकापूर)')}</p>`;
   const firstRows = CLASS8_CARD_SUBJECTS.map(([id, name]) => { const c = calcSem(config.byId[id], 0, st.marks?.[id]?.[0], rules);
     return `<tr><td class="sf-nm">${esc(name)}</td><td>${c.total === null ? '' : cceGrade(c.total)}</td><td class="sf-nm">${esc(st.notes?.[0]?.[id] || '')}</td></tr>`; }).join('');
   const firstPct = calcStudent(st, 0, rules, config).percent;
@@ -210,7 +212,7 @@ export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, conf
     + `<tr><td class="sf-nm">६. सामाजिक शास्त्रे</td><td>—</td><td>—</td><td>—</td></tr>`
     + CLASS8_GRADED.map(([id, name]) => { const c = calcSem(config.byId[id], 1, st.marks?.[id]?.[1], rules);
       return `<tr><td class="sf-nm">${esc(name)}</td><td colspan="2">श्रेणी - ${c.total === null ? '' : cceGrade(c.total)}</td><td></td></tr>`; }).join('');
-  return `<section class="sf-reg"><h1>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव')}</h1><h2>इयत्ता ८ वी निकालपत्रक</h2>
+  return `<section class="sf-reg"><h1>${esc(school.name || 'स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव')}</h1><h2>इयत्ता ८ वी निकालपत्रक</h2>
   <p>विद्यार्थ्याचे नाव : <b>${esc(st.name)}</b> &nbsp;|&nbsp; ह. क्र. : ${esc(st.roll)} &nbsp;|&nbsp; वर्ग : ${esc(cls.class)} &nbsp;|&nbsp; शैक्षणिक वर्ष : ${esc(cls.year)}</p>
   <div style="display:flex;gap:18px;flex-wrap:wrap">
   <div style="flex:1;min-width:300px"><h2>* प्रथम सत्र *</h2><table><thead><tr><th class="sf-nm">विषय</th><th>श्रेणी</th><th class="sf-nm">वर्णनात्मक नोंदी</th></tr></thead><tbody>${firstRows}<tr><td class="sf-nm"><b>अंतिम श्रेणी</b></td><td><b>${firstPct === null ? '' : cceGrade(firstPct)}</b></td><td></td></tr></tbody></table>${sign}</div>

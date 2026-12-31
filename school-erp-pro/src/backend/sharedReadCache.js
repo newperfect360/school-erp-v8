@@ -21,7 +21,7 @@ export const isSharedKey=key=>sharedOperationalEnabled&&keys.has(key);
 export const sharedSnapshot=key=>snapshots.get(key)??null;
 export function clearSharedSnapshots(){snapshots.clear();schoolIdentity={};}
 export function publishSharedRows(collection,records){
- const rows=records.map(record=>({...record.data,id:record.id,__version:record.version}));
+ const rows=(Array.isArray(records)?records:[]).filter(record=>record&&typeof record==='object').map(record=>({...(record.data&&typeof record.data==='object'?record.data:{}),id:record.id,__version:record.version}));
  const put=(key,value)=>snapshots.set(key,JSON.stringify(value));
  if(collection==='settings'){
   const general=rows.find(r=>r.id==='general');
@@ -39,8 +39,8 @@ export function publishSharedRows(collection,records){
   put('erp_pro_permission_register',rows.filter(r=>r.kind==='permission'));
  }else if(collection==='students'){
   put('erp_pro_students',rows);
-  put('erp_pro_student_movements',rows.flatMap(r=>r.movements||[]));
-  put('erp_pro_academic_history',rows.flatMap(r=>r.enrollmentHistory||[]));
+  put('erp_pro_student_movements',rows.flatMap(r=>Array.isArray(r.movements)?r.movements:[]));
+  put('erp_pro_academic_history',rows.flatMap(r=>Array.isArray(r.enrollmentHistory)?r.enrollmentHistory:[]));
  }else if(collection==='fees'){
   put('erp_pro_fee_ledger',rows.filter(r=>(r.kind||'receipt')==='receipt'));
  }else if(collection==='teachers'){

@@ -3,6 +3,8 @@ export const isActiveStudent = lifecycleActive;
 export const classKey = student => [student.className, student.division].filter(Boolean).join(" / ");
 
 export function attendanceSummary(students, day = {}) {
+  students = Array.isArray(students) ? students.filter(s => s && typeof s === 'object') : [];
+  if (!day || typeof day !== 'object' || Array.isArray(day)) day = {};
   const summary = { total: students.length, present: 0, absent: 0, other: 0, pending: 0, recorded: 0 };
   for (const student of students) {
     const status = day[student.id];
@@ -30,5 +32,7 @@ export function matchesClass(student, group) {
 }
 
 export function calendarEvent(item) {
-  return { id: item.id, title: item.title || item["कार्यक्रम"] || "", type: item.type || item["प्रकार"] || "", date: item.date || item["दिनांक"] || "", time: item.time || item["वेळ"] || "", location: item.location || item["ठिकाण"] || "" };
+  const row = item && typeof item === "object" ? item : {};
+  const text = value => typeof value === "string" ? value : value == null ? "" : String(value);
+  return { id: row.id, title: text(row.title || row["कार्यक्रम"]), type: text(row.type || row["प्रकार"]), date: text(row.date || row["दिनांक"]), time: text(row.time || row["वेळ"]), location: text(row.location || row["ठिकाण"]) };
 }

@@ -4,13 +4,24 @@ import identity from '../../../assets/school-identity.json';
 import logo from '../../../assets/school-logo.jpg?inline';
 
 export const officialIdentity = {...identity,logo};
+// Owner-confirmed spellings, applied to display values even when an older
+// saved/database copy still carries the earlier form. The trust's registered
+// name keeps औरंगाबाद; only the school address district changes.
+export const fixSchoolName = value => String(value || '').replace(/गुर[ुू]?बक्षसिंग/g, 'गुरूबक्षसिंग');
+export const fixSchoolAddress = value => {
+  const text = String(value || '');
+  if (!text.includes('नायगाव')) return text;
+  return text
+    .replace(/ता\.?\s*जि\.?\s*औरंगाबाद/g, 'ता. जि. छत्रपती संभाजीनगर')
+    .replace(/,\s*औरंगाबाद(?=\s*$)/, ', छत्रपती संभाजीनगर');
+};
 export function resolveSchoolSettings(saved) {
-  saved=saved||{};
-  if(saved.tenantId && saved.tenantId!=='gbs-school')return {...saved,schoolName:saved.schoolName||saved.schoolNameMr||saved.schoolNameEn||'',sansthaName:saved.sansthaName||saved.institutionNameMr||saved.institutionNameEn||'',address:saved.address||saved.addressMr||'',logo:saved.logo||''};
+  saved=(saved&&typeof saved==='object'&&!Array.isArray(saved))?saved:{};
+  if(saved.tenantId && saved.tenantId!=='gbs-school')return {...saved,schoolName:fixSchoolName(saved.schoolName||saved.schoolNameMr||saved.schoolNameEn||''),sansthaName:saved.sansthaName||saved.institutionNameMr||saved.institutionNameEn||'',address:fixSchoolAddress(saved.address||saved.addressMr||''),logo:saved.logo||''};
   const current=saved.identityRevision===identity.identityRevision;
-  const schoolName=current?(saved.schoolName??saved.schoolNameMr??identity.schoolNameMr):identity.schoolNameMr;
+  const schoolName=fixSchoolName(current?(saved.schoolName??saved.schoolNameMr??identity.schoolNameMr):identity.schoolNameMr);
   const sansthaName=current?(saved.sansthaName??saved.institutionNameMr??identity.institutionNameMr):identity.institutionNameMr;
-  const address=current?(saved.address??saved.addressMr??identity.addressMr):identity.addressMr;
+  const address=fixSchoolAddress(current?(saved.address??saved.addressMr??identity.addressMr):identity.addressMr);
   return {...officialIdentity,...saved,identityRevision:identity.identityRevision,
     schoolName,schoolNameMr:schoolName,sansthaName,institutionNameMr:sansthaName,address,addressMr:address,
     schoolNameEn:current?(saved.schoolNameEn||''):'',institutionNameEn:current?(saved.institutionNameEn||''):'',addressEn:current?(saved.addressEn||''):'',

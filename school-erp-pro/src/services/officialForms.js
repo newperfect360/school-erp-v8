@@ -22,7 +22,7 @@ export const fieldLabels = { copy_type: 'प्रत', serial_number: 'अन�
 const gbsDefaults = { recognitionNo: 'नमाशा/१००३/(३४९/२००३) माशि-१ दि.१७/०६/२००३', medium: 'मराठी', board: 'छत्रपती संभाजीनगर', affiliationNo: '56.09.25', udise: '27190113523', pinCode: '४३१००८', email: 'late.gbsschoolnaigaon03@gmail.com' };
 // Header identity printed on the school's TC/bonafide forms; fills only missing
 // settings, and only for the gbs-school tenant (never leaks to other schools).
-const gbsIdentity = { trust: 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', trustNote: '(अल्पसंख्याक शैक्षणिक संस्था)', name: 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', address: 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर' };
+const gbsIdentity = { trust: 'स्व. अमानउल्ला मोतीवाला शिक्षण प्रसारक मंडळ, औरंगाबाद', trustNote: '(अल्पसंख्याक शैक्षणिक संस्था)', name: 'स्व. गुरूबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय', address: 'नायगाव (भिकापूर), ता. जि. छत्रपती संभाजीनगर' };
 export function schoolForForms(settings = {}) {
   const own = !settings.tenantId || settings.tenantId === 'gbs-school', get = key => settings[key] || (own ? gbsDefaults[key] : '') || '', fill = (value, key) => value || (own ? gbsIdentity[key] : '');
   const [trustLine = '', ...notes] = String(settings.sansthaName || '').split('\n');

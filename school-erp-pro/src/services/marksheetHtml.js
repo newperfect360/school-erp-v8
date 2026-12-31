@@ -18,9 +18,11 @@ const dobInWords=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if
 const resultGrade=p=>p>=75?'DISTINCTION':p>=60?'FIRST':p>=45?'SECOND':p>=35?'PASS':'—';
 const img=(src,cls,alt)=>/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(src||'')?`<img class="${cls}" src="${src}" alt="${esc(alt)}">`:'';
 const DEFAULT_SUBJECTS=['मराठी','हिंदी','इंग्रजी','गणित','विज्ञान व तंत्रज्ञान','समाजशास्त्र','आरोग्य व शारीरिक शिक्षण'];
+// ११वी/१२वी शाळेचे विषय (मालक यादी 2026-12-31)
+const ARTS_SUBJECTS=['इंग्रजी','हिंदी','इतिहास','समाजशास्त्र','राज्यशास्त्र','भूगोल','पर्यावरण','शारीरिक शिक्षण'];
 export function renderMarksheetHtml(student,settings,rows=[],extras={}){
  const s=settings||{}; const exam=extras.exam||'Annual Exam', year=extras.academic_year||student.academicYear||'2026-27';
- const list=rows.length?rows:DEFAULT_SUBJECTS.map(subject=>({subject,component:'Theory',obtainedMarks:'',maxMarks:100}));
+ const list=rows.length?rows:(Number(student.className)>=11?ARTS_SUBJECTS:DEFAULT_SUBJECTS).map(subject=>({subject,component:'Theory',obtainedMarks:'',maxMarks:100}));
  const summary=rows.length?aggregateResults(rows):{total:0,max:0,percentage:0,pass:false};
  const qr=qrImage(buildVerifyUrl({school:s,doc:'गुणपत्रक',student,date:extras.issue_date,extra:`${exam} ${year}`}));
  const photo=student.photo||student.photoUrl||'';

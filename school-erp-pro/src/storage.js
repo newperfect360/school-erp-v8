@@ -13,13 +13,15 @@ export function readStored(key, fallback) {
   if(sharedOperationalEnabled&&operationalKey(key)&&!isSharedKey(key))return fallback;
   try {
     const raw = isSharedKey(key)?sharedSnapshot(key):schoolStorage.getItem(key);
-    if(key==='schoolSettings'&&isSharedKey(key))return raw===null?fallback:JSON.parse(raw);
     if (raw === null) return key === "schoolSettings" ? resolveSchoolSettings(fallback) : fallback;
     const value = JSON.parse(raw);
     if (Array.isArray(fallback) ? !Array.isArray(value) : !value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("Invalid saved data");
     }
-    return key === "schoolSettings" ? resolveSchoolSettings(value) : key === 'erp_pro_students' && Array.isArray(value) ? normalizeStudents(value) : Array.isArray(fallback) ? value : { ...fallback, ...value };
+    // One damaged/empty record must not stop a whole page from opening:
+    // record lists keep only object rows. Saved data itself is not changed.
+    const rows = Array.isArray(value) ? value.filter(row => row && typeof row === "object" && !Array.isArray(row)) : value;
+    return key === "schoolSettings" ? resolveSchoolSettings(value) : key === 'erp_pro_students' ? normalizeStudents(rows) : Array.isArray(fallback) ? rows : { ...fallback, ...value };
   } catch {
     return key === "schoolSettings" ? resolveSchoolSettings(fallback) : fallback;
   }

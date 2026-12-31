@@ -4,7 +4,7 @@ const names={"bhalerao": "भालेराव", "shital": "शीतल", "pra
 export const fixMarathiSurname=v=>String(v||'').replace(/कुसारे/g,'कसारे');
 // Central display correction: owner confirmed surname is कसारे everywhere.
 export function normalizeStudentNames(s){if(!s||typeof s!=='object')return s;const f=fixMarathiSurname;return{...s,name:f(s.name),student_name_mr:f(s.student_name_mr),name_mr:f(s.name_mr),mother_name_mr:f(s.mother_name_mr),father_name_mr:f(s.father_name_mr),studentName:f(s.studentName),nameMr:f(s.nameMr),motherNameMr:f(s.motherNameMr),fatherNameMr:f(s.fatherNameMr)};}
-export const normalizeStudents=list=>Array.isArray(list)?list.map(normalizeStudentNames):list;
+export const normalizeStudents=list=>Array.isArray(list)?list.filter(s=>s&&typeof s==='object'&&!Array.isArray(s)).map(normalizeStudentNames):[];
 export function suggestMarathiName(value){const words=String(value||'').trim().split(/\s+/);return words.length&&words.every(w=>names[w.toLowerCase()])?words.map(w=>names[w.toLowerCase()]).join(' '):'';}
 export function bilingualStudent(s){const fix=fixMarathiSurname;return{...s,student_name_mr:fix(s.student_name_mr),name_mr:fix(s.name_mr),mother_name_mr:fix(s.mother_name_mr),father_name_mr:fix(s.father_name_mr),student_name_en:s.name||s.student_name_en||'',father_name_en:s.fatherName||s.father_name_en||'',mother_name_en:s.motherName||s.mother_name_en||'',address_en:s.address||s.address_en||''};}
 

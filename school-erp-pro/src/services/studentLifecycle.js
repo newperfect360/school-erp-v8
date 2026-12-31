@@ -1,7 +1,7 @@
 import {validStandard,nextStandard,standardHelp} from './standards.js';
 export const studentStatuses = ['Active','Promoted','Repeated','Passed Out','School Left','Transferred','TC/LC Issued','Long Absent','Suspended','Archived','Inactive'];
 export const inactiveStatuses = ['Passed Out','School Completed','School Left','Transferred','TC/LC Issued','Suspended','Archived','Inactive','Transfer','Leaving','Exit'];
-export const lifecycleActive = s => !s.archivedAt && !inactiveStatuses.includes(s.status);
+export const lifecycleActive = s => !!s && typeof s === 'object' && !s.archivedAt && !inactiveStatuses.includes(s.status);
 export const enrollment = s => Object.fromEntries(['academicYear','className','division','rollNo','status'].map(k=>[k,s[k]||'']));
 export function yearStart(year){const match=/^(\d{4})[-–](\d{2}|\d{4})$/.exec(String(year||''));if(!match)return null;const first=Number(match[1]),last=Number(match[2]);return (last===first+1||last===(first+1)%100)?first:null;}
 export function academicSnapshot(student,results,attendance,action,date){

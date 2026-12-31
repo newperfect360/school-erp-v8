@@ -5,7 +5,7 @@ import { decodeVerifyPayload } from '../school-erp-pro/src/services/verifyQr.js'
 
 const students = [{ name: 'Asha Patil', student_name_mr: 'आशा पाटील', rollNo: 1, seatNo: '9A-001' }, { name: 'Rahul Shaikh', rollNo: 2, seatNo: '9A-002' }];
 const exam = { name: 'वार्षिक परीक्षा', academicYear: '2026-27', className: '9', division: 'A', subjects: [{ subject: 'गणित', date: '2027-03-10', startTime: '10:00', endTime: '13:00' }, { subject: 'इंग्रजी', date: '2027-03-11', startTime: '10:00' }] };
-const settings = { schoolNameMr: 'स्व. गुरुबक्षसिंग साबरवाल विद्यालय, नायगाव', address: 'नायगाव' };
+const settings = { schoolNameMr: 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय, नायगाव', address: 'नायगाव' };
 
 test('presenty lists: one per subject with roll, seat, present/absent, signature', () => {
   const html = renderExamLists(students, exam, settings, 'attendance');
