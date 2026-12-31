@@ -15,6 +15,12 @@ export function setCell(record, paperId, column, value, config) {
   next[sem] = slot === 'w' ? { ...next[sem], w: value } : { ...next[sem], p: Array.from({ length: count }, (_, i) => (i === slot ? value : next[sem].p[i] ?? '')) };
   return group === 'tests' ? { ...record, tests: next } : { ...record, marks: { ...record.marks, [paperId]: next } };
 }
+/** वर्णनात्मक नोंद (इ. ८ वी निकालपत्रक): notes = [{paperId: नोंद}, {paperId: नोंद}] प्रथम/द्वितीय सत्र. */
+export function setNote(record, sem, paperId, value) {
+  const notes = [0, 1].map(i => ({ ...(record.notes?.[i] || {}) }));
+  notes[sem] = { ...notes[sem], [paperId]: value };
+  return { ...record, notes };
+}
 export const entryTotal = (record, paperId, sem, rules, config = CLASS_CONFIGS[9]) => paperId === 'test' ? (() => { const v = entryColumns('test', sem, config).map(c => mark(c.get(record), c.max).v); return v.includes(null) ? null : v.reduce((a, b) => a + b, 0); })() : config.byId[paperId] ? calcSem(config.byId[paperId], sem, record.marks?.[paperId]?.[sem], rules).total : null;
 /** Review draft against saved record. Overwriting an existing mark needs a reason and keeps history. */
 export function reviewEntry(saved, draft, paperId, sem, config) {
@@ -23,6 +29,11 @@ export function reviewEntry(saved, draft, paperId, sem, config) {
     const before = text(c.get(saved || {})), after = text(c.get(draft)), checked = mark(after, c.max);
     if (checked.error) errors.push(`${draft.studentName}, ${c.label}: ${checked.error}`);
     if (before !== after) changes.push({ paper: paperId, sem, label: c.label, before, after });
+  }
+  if (config?.level === 8 && paperId !== 'test') {
+    const before = text(saved?.notes?.[sem]?.[paperId]), after = text(draft.notes?.[sem]?.[paperId]);
+    if (after.length > 200) errors.push(`${draft.studentName}, वर्णनात्मक नोंद: २०० अक्षरांपेक्षा जास्त नको`);
+    if (before !== after) changes.push({ paper: paperId, sem, label: 'वर्णनात्मक नोंद', before, after });
   }
   return { changes, errors, corrections: changes.filter(c => c.before) };
 }
