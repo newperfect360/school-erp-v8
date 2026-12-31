@@ -28,7 +28,7 @@ export const TEST_HEADS = ['मराठी', 'हिंदी', 'इंग्�
 const byId = Object.fromEntries([...PAPERS, ...GRADED].map((p) => [p.id, p]));
 // ---- वर्गनिहाय रचना: ९वी मूळ वही, १०वी बोर्ड नमुना, ११-१२वी कला शाखा ----
 // ८वी: सातत्यपूर्ण सर्वकष मूल्यमापन (sample वही 2026-12-31): आकारिक 40 (8 साधने) + संकलित तोंडी 10 + लेखी 50 = 100/विषय.
-export const CCE_TOOLS = [['दैनिक निरीक्षण',5],['तोंडी काम',5],['प्रात्यक्षिक / प्रयोग',5],['उपक्रम / कृती',5],['प्रकल्प',5],['चाचणी (लेखी)',10],['स्वाध्याय / वर्गकार्य',5],['इतर',0],['संकलित तोंडी',10]];
+export const CCE_TOOLS = [['दैनिक निरीक्षण',5],['तोंडी काम',5],['प्रात्यक्षिक / प्रयोग',5],['उपक्रम / कृती',5],['प्रकल्प',5],['चाचणी (लेखी)',10],['स्वाध्याय / वर्गपाठ',5],['इतर',0],['संकलित तोंडी',10]];
 export const cceGrade = (pct) => pct===null||pct===undefined?'':pct>=91?'A-1':pct>=81?'A-2':pct>=71?'B-1':pct>=61?'B-2':pct>=51?'C-1':pct>=41?'C-2':pct>=33?'D':pct>=21?'E-1':'E-2';
 const CCE_PAPERS = [['mar','प्रथम भाषा मराठी'],['hin','द्वितीय भाषा हिंदी'],['eng','तृतीय भाषा इंग्रजी'],['maths','गणित'],['sci','परि. अभ्यास-१ सामान्य विज्ञान'],['soc','परि. अभ्यास-२ समाजशास्त्र']].map(([id,name])=>P(id,name,CCE_TOOLS,50,50));
 const CCE_GRADED = [
@@ -151,7 +151,7 @@ export function renderTest(list, no, cls, rules = RULES, config = configForClass
 }
 export function renderCover(list, cls, school = {}, rules = RULES, config = configForClass(cls?.class)) {
   const s = [0, 1].map((k) => classSummary(calcClass(list, k, rules, config))), y = classSummary(calcClass(list, 'year', rules, config)), rows = [['वर्गातील एकूण विद्यार्थी', 'all'], ['परीक्षेस अनुपस्थित विद्यार्थी', 'absent'], ['परीक्षेस बसलेले विद्यार्थी', 'sat'], ['परीक्षेत उत्तीर्ण विद्यार्थी', 'passed'], ['परीक्षेत अनुत्तीर्ण विद्यार्थी', 'failed'], ['गुण भरणे बाकी', 'incomplete']], blank = (x) => x.all === x.incomplete;
-  return `<section class="sf-reg sf-cover"><h1>मूल्यमापन गुणनोंद वही</h1><h2>इयत्ता : ${esc(cls.class)} | शैक्षणिक वर्ष : ${esc(cls.year)}</h2>${[['व्यवस्थापनाचे नाव', school.trust], ['शाळेचे नाव', school.name], ['पत्ता', school.address], ['युडायस नं.', school.udise], ['माध्यम', school.medium], ['वर्ग शिक्षकाचे नाव', cls.teacher], ['संपर्क नं.', cls.phone]].map(([k, v]) => `<div class="sf-l"><span class="sf-f"><span>${k} :</span><b>${esc(v)}</b></span></div>`).join('')}<table><thead><tr><th></th><th>प्रथम सत्र</th><th>द्वितीय सत्र</th></tr></thead><tbody>${rows.map(([l, k]) => `<tr><td class="sf-nm">${l}</td>${s.map((x) => `<td>${k !== 'all' && k !== 'incomplete' && blank(x) ? '' : x[k]}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="sf-pct">वर्गाचा शेकडा निकाल : <b>${y.percent === null ? '' : y.percent.toFixed(2)} %</b></p></section>`;
+  return `<section class="sf-reg sf-cover"><h1>मूल्यमापन गुणनोंद वही</h1><h2>इयत्ता : ${esc(cls.class)} | शैक्षणिक वर्ष : ${esc(cls.year)}</h2>${[['व्यवस्थापनाचे नाव', school.trust], ['शाळेचे नाव', school.name], ['पत्ता', school.address], ['यू-डायस नं.', school.udise], ['माध्यम', school.medium], ['वर्ग शिक्षकाचे नाव', cls.teacher], ['संपर्क नं.', cls.phone]].map(([k, v]) => `<div class="sf-l"><span class="sf-f"><span>${k} :</span><b>${esc(v)}</b></span></div>`).join('')}<table><thead><tr><th></th><th>प्रथम सत्र</th><th>द्वितीय सत्र</th></tr></thead><tbody>${rows.map(([l, k]) => `<tr><td class="sf-nm">${l}</td>${s.map((x) => `<td>${k !== 'all' && k !== 'incomplete' && blank(x) ? '' : x[k]}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="sf-pct">वर्गाचा शेकडा निकाल : <b>${y.percent === null ? '' : y.percent.toFixed(2)} %</b></p></section>`;
 }
 export function renderCceStudent(st, cls, sem = 0, rules = RULES, config = CLASS_CONFIGS[8]) {
   const rows = [...config.papers, ...config.graded].map(p => { const c = calcSem(p, sem, st.marks?.[p.id]?.[sem], rules);
@@ -186,7 +186,7 @@ export function class8SecondSummary(st, config = CLASS_CONFIGS[8]) {
 }
 const fmtDate = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (d || '…………'); };
 export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, config = CLASS_CONFIGS[8]) {
-  const sign = `<p style="margin-top:36px">वर्गशिक्षकाची सही __________&nbsp;&nbsp; पालकाची सही __________&nbsp;&nbsp; मुख्याध्यापक/मुख्याध्यापिकेची सही __________<br>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव (भिकापूर)')}</p>`;
+  const sign = `<p style="margin-top:36px">वर्गशिक्षकाची सही __________&nbsp;&nbsp; पालकाची सही __________&nbsp;&nbsp; मुख्याध्यापक/मुख्याध्यापिकेची सही __________<br>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव (भिकापूर)')}</p>`;
   const firstRows = CLASS8_CARD_SUBJECTS.map(([id, name]) => { const c = calcSem(config.byId[id], 0, st.marks?.[id]?.[0], rules);
     return `<tr><td class="sf-nm">${esc(name)}</td><td>${c.total === null ? '' : cceGrade(c.total)}</td><td class="sf-nm">${esc(st.notes?.[0]?.[id] || '')}</td></tr>`; }).join('');
   const firstPct = calcStudent(st, 0, rules, config).percent;
@@ -196,7 +196,7 @@ export function renderClass8ResultCard(st, cls, school = {}, rules = RULES, conf
     + `<tr><td class="sf-nm">६. सामाजिक शास्त्रे</td><td>—</td><td>—</td><td>—</td></tr>`
     + CLASS8_GRADED.map(([id, name]) => { const c = calcSem(config.byId[id], 1, st.marks?.[id]?.[1], rules);
       return `<tr><td class="sf-nm">${esc(name)}</td><td colspan="2">श्रेणी - ${c.total === null ? '' : cceGrade(c.total)}</td><td></td></tr>`; }).join('');
-  return `<section class="sf-reg"><h1>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगांव')}</h1><h2>इयत्ता ८ वी निकालपत्रक</h2>
+  return `<section class="sf-reg"><h1>${esc(school.name || 'स्व. गुरुबक्षसिंग साबरवाल माध्यमिक व उच्च माध्यमिक विद्यालय, नायगाव')}</h1><h2>इयत्ता ८ वी निकालपत्रक</h2>
   <p>विद्यार्थ्याचे नाव : <b>${esc(st.name)}</b> &nbsp;|&nbsp; ह. क्र. : ${esc(st.roll)} &nbsp;|&nbsp; वर्ग : ${esc(cls.class)} &nbsp;|&nbsp; शैक्षणिक वर्ष : ${esc(cls.year)}</p>
   <div style="display:flex;gap:18px;flex-wrap:wrap">
   <div style="flex:1;min-width:300px"><h2>* प्रथम सत्र *</h2><table><thead><tr><th class="sf-nm">विषय</th><th>श्रेणी</th><th class="sf-nm">वर्णनात्मक नोंदी</th></tr></thead><tbody>${firstRows}<tr><td class="sf-nm"><b>अंतिम श्रेणी</b></td><td><b>${firstPct === null ? '' : cceGrade(firstPct)}</b></td><td></td></tr></tbody></table>${sign}</div>

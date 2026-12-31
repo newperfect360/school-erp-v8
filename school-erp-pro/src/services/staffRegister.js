@@ -16,7 +16,7 @@ export function renderStaffRegister(staff=[],month,school={},records=[]){
   return `<section class="sr-page"><div class="sr-head"><p>${escapeHtml(school.institution||school.sansthaName||'')}</p><h1>${escapeHtml(school.schoolName||school.name||'')}</h1><h2>कर्मचारी हजेरी रजिस्टर — ${MONTHS[m-1]||''} ${y||''}</h2></div>
   <table class="sr"><tr><td class="lbl">अनु. क्र.</td>${group.map((s,i)=>`<td colspan="2">${pi*8+i+1}</td>`).join('')}</tr>
   <tr><td class="lbl">कर्मचाऱ्याचे नाव</td>${group.map(s=>`<td colspan="2" class="name">${escapeHtml(s.name||'')}</td>`).join('')}</tr>
-  ${detail('जन्म तारीख',s=>fmtDate(s.dateOfBirth||s.dob))}
+  ${detail('जन्मतारीख',s=>fmtDate(s.dateOfBirth||s.dob))}
   ${detail('हुद्दा',s=>s.designation)}
   ${detail('नौकरीची आरंभिची तारीख',s=>fmtDate(s.joiningDate))}
   ${detail('नेमणूक तारीख',s=>fmtDate(s.appointmentDate||s.joiningDate))}
