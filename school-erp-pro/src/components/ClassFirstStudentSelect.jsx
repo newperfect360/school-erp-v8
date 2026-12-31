@@ -1,3 +1,4 @@
+import {classText} from '../services/standards';
 import { useState } from "react";
 export const studentDisplayName = s => s?.nameMarathi || s?.student_name_mr || s?.name || "";
 export const byRoll = (a, b) => (Number(a.rollNo) || 999) - (Number(b.rollNo) || 999);
@@ -11,13 +12,13 @@ export default function ClassFirstStudentSelect({ students = [], value = "", onC
   const shown = query ? inClass.filter(s => [studentDisplayName(s), s.name, s.grNo, s.rollNo].join(" ").toLowerCase().includes(query.toLowerCase())) : inClass;
   return <>
     <label>इयत्ता<select aria-label="इयत्ता" value={cls} onChange={e => { setCls(e.target.value); onChange(""); }}>
-      {classes.map(c => <option key={c} value={c}>{c}वी ({students.filter(s => String(s.className) === c).length})</option>)}
+      {classes.map(c => <option key={c} value={c}>{classText(c)} ({students.filter(s => String(s.className) === c).length})</option>)}
     </select></label>
-    <label>विद्यार्थी शोधा<input list="class-first-students" value={query} onChange={e => setQuery(e.target.value)} placeholder="नाव type करा" />
+    <label>विद्यार्थी शोधा<input list="class-first-students" value={query} onChange={e => setQuery(e.target.value)} placeholder="नाव लिहा" />
       <datalist id="class-first-students">{inClass.map(s => <option key={s.id} value={studentDisplayName(s)} />)}</datalist></label>
     <label>{label}<select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
       <option value="">विद्यार्थी निवडा ({shown.length})</option>
-      {shown.map(s => <option key={s.id} value={s.id}>{s.rollNo || "-"} — {studentDisplayName(s)} ({s.className}वी/{s.division || "A"})</option>)}
+      {shown.map(s => <option key={s.id} value={s.id}>{s.rollNo || "-"} — {studentDisplayName(s)} ({classText(s.className)}/{s.division || "A"})</option>)}
     </select></label>
   </>;
 }

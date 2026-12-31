@@ -1,3 +1,4 @@
+import {classText} from '../services/standards';
 import { useMemo, useRef, useState } from "react";
 import { fixMarathiSurname } from '../services/bilingualStudent';
 import { readStored } from "../storage";
@@ -56,7 +57,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
   }, [members, settings, validYear]);
 
   const studentLabel = s =>
-    `${s.rollNo ? `${s.rollNo} — ` : ""}${fixMarathiSurname(s.student_name_mr || s.name)} (${s.className}वी${s.division ? `/${s.division}` : ""})`;
+    `${s.rollNo ? `${s.rollNo} — ` : ""}${fixMarathiSurname(s.student_name_mr || s.name)} (${classText(s.className)}${s.division ? `/${s.division}` : ""})`;
   const warningLabel = s => `${s.name} · ${t("Class", "इयत्ता")} ${s.className}${s.division ? `/${s.division}` : ""}${s.rollNo ? ` · Roll ${s.rollNo}` : ""}`;
 
   const print = () => {
@@ -85,7 +86,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
         {audience === "class" && <label>{t("Class", "वर्ग")}
           <select aria-label="ID card class" value={activeClassKey} onChange={e => setClassKey(e.target.value)}>
             {classOptions.map(([key, s]) => <option key={key} value={key}>
-              {s.className}वी{s.division ? ` / ${s.division}` : ""} ({eligible.filter(x => `${x.className || ""}|${x.division || ""}` === key).length})
+              {classText(s.className)}{s.division ? ` / ${s.division}` : ""} ({eligible.filter(x => `${x.className || ""}|${x.division || ""}` === key).length})
             </option>)}
           </select>
         </label>}
@@ -125,9 +126,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
 
       <p className="share-note">
         <b>{t("Printing:", "छपाई:")}</b>{" "}
-        छपाई करताना <b>Actual size / 100%</b> निवडा, <b>Fit to page</b> निवडू नका — नाहीतर ओळखपत्राचा आकार बदलेल.
-        {" "}When printing, choose <b>Actual size / 100%</b>, not Fit to page, so each card stays exactly{" "}
-        {ID_CARD_WIDTH_MM}×{ID_CARD_HEIGHT_MM}mm ({ID_CARDS_PER_PAGE} per A4 sheet, cut along the dashed guides).
+        {t("Choose Actual size / 100%, not Fit to page.",`छपाईच्या खिडकीत "Actual size / 100%" निवडा. "Fit to page" निवडल्यास ओळखपत्राचा आकार बदलतो.`)}{" "}{t(`${ID_CARDS_PER_PAGE} cards of ${ID_CARD_WIDTH_MM}×${ID_CARD_HEIGHT_MM} mm per A4 sheet; cut on the dashed lines.`,`एका A4 पानावर ${ID_CARD_WIDTH_MM}×${ID_CARD_HEIGHT_MM} मि.मी. ची ${ID_CARDS_PER_PAGE} ओळखपत्रे येतात; ठिपक्यांच्या रेषेवर कापा.`)}
       </p>
 
       <div className="import-actions">
@@ -142,7 +141,7 @@ export default function IDCard({ settings = {}, studentId: initialStudent }) {
     </section>
 
     {preview
-      ? <><div className="doc-print-bar"><span>🖨️ ID Card</span><button onClick={print}>Print / प्रिंट करा ({warnings.total})</button></div><iframe ref={frame} title="ID card preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
+      ? <><div className="doc-print-bar"><span>{t("ID card","ओळखपत्र")}</span><button onClick={print}>{t("Print","प्रिंट करा")} ({warnings.total})</button></div><iframe ref={frame} title="ID card preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
       : <EmptyState icon="badge" title={t("No ID cards to show", "दाखवण्यासाठी ओळखपत्रे नाहीत")}
           description={t("Choose the whole school, a class, or a student, and check the academic year.",
                          "संपूर्ण शाळा, वर्ग किंवा विद्यार्थी निवडा व शैक्षणिक वर्ष तपासा.")} />}

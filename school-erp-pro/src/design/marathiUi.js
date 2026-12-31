@@ -1,6 +1,37 @@
 import {marathiMessages} from './marathiMessages.js';
 // Marathi for screen text that is written directly in the pages. English is the key.
 const text=`
+View saved issue|जतन केलेला दाखला पाहा
+Attendance Certificate|उपस्थिती प्रमाणपत्र
+Admission Application|प्रवेश अर्ज (शाळा नमुना)
+Weight (kg)|वजन (कि.ग्रॅ.)
+Height (cm)|उंची (सें.मी.)
+Previous Year Status|मागील वर्षाची स्थिती
+Academic Stream|शाखा
+Medium of Instruction|शिक्षणाचे माध्यम
+Is Repeater|पुनर्प्रवेशित आहे का
+UDISE Entry Status|UDISE नोंदीची स्थिती
+Minority Group|अल्पसंख्याक गट
+Pincode|पिन कोड
+Alternate Mobile Last 4|पर्यायी मोबाईलचे शेवटचे ४ अंक
+Aadhaar Validation Status|आधार पडताळणी स्थिती
+Parent Mobile Last 4|पालकांच्या मोबाईलचे शेवटचे ४ अंक
+APAAR Status|APAAR स्थिती
+Contact Email|संपर्क ईमेल
+Distance from School|शाळेपासून अंतर
+BPL Beneficiary|दारिद्र्यरेषेखालील लाभार्थी
+Birth Place|जन्मस्थळ
+Birth Taluka|जन्म तालुका
+Birth District|जन्म जिल्हा
+Birth State|जन्म राज्य
+Birth Country|जन्म देश
+Mother Tongue|मातृभाषा
+Nationality|राष्ट्रीयत्व
+Sub-caste|पोटजात
+Class at Admission|प्रवेशाच्या वेळची इयत्ता
+Profile JSON Import|शाळेची माहिती (JSON) आयात
+SMS Sender ID|SMS पाठवणाऱ्याचा ID
+.xlsx / .xls / .csv · first worksheet · up to 5 MB / 5,000 rows. Dates: YYYY-MM-DD or DD/MM/YYYY.|.xlsx / .xls / .csv · पहिले पान · 5 MB / 5,000 ओळींपर्यंत. दिनांक: YYYY-MM-DD किंवा DD/MM/YYYY.
 + Add User|+ वापरकर्ता जोडा
 1. Student Excel Import|१. विद्यार्थी Excel आयात
 1001.jpg → Photo Number 1001 · GR1234.jpg → GR Number GR1234. Exact identifiers only; duplicate filenames across subfolders are blocked. JPG / PNG / WebP, maximum 5 MB each. Photos are resized to 480 pixels for local storage.|1001.jpg → छायाचित्र क्रमांक 1001 · GR1234.jpg → GR क्रमांक GR1234. फाइलचे नाव क्रमांकाशी तंतोतंत जुळले पाहिजे; एकच नाव दोनदा चालत नाही. JPG / PNG / WebP, प्रत्येकी जास्तीत जास्त 5 MB.

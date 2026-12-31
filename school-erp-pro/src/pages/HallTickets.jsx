@@ -1,3 +1,4 @@
+import {classText} from '../services/standards';
 import { useMemo, useRef, useState } from "react";
 import { readStored, writeStored } from "../storage";
 import { PageHeading, EmptyState } from "../design/SchoolUI";
@@ -134,7 +135,7 @@ export default function HallTickets({ settings = {} }) {
   const schoolName = () => ticketSettings().schoolName || "शाळा";
   const shareOne = async s => {
     try {
-      const text = `${schoolName()} — आदरणीय पालक, ${s.student_name_mr || s.name} (${className}वी${division ? "/" + division : ""}) यांचे ${exam.examName || "परीक्षा"} हॉल तिकीट सोबत पाठवले आहे. आसन क्रमांक: ${s.seatNo}`;
+      const text = `${schoolName()} — आदरणीय पालक, ${s.student_name_mr || s.name} (${classText(className)}${division ? "/" + division : ""}) यांचे ${exam.examName || "परीक्षा"} हॉल तिकीट सोबत पाठवले आहे. आसन क्रमांक: ${s.seatNo}`;
       const how = await sharePdf(await oneTicketPdf(s), `hall-ticket-${s.seatNo}.pdf`, { mobile: s.whatsapp || s.mobile || "", text });
       if (how === "download") window.open(`https://wa.me/${String(s.whatsapp || s.mobile || "").replace(/\D/g, "")}?text=${encodeURIComponent(text + " PDF डाउनलोड झाली आहे, ती जोडून पाठवा.")}`, "_blank");
     } catch (e) { notify(e.message); }
@@ -176,7 +177,7 @@ export default function HallTickets({ settings = {} }) {
         <label>{t("Class / division", "इयत्ता / तुकडी")}
           <select aria-label="Hall ticket class" value={activeClassKey} onChange={e => patch({ classKey: e.target.value })}>
             {classOptions.map(([key, s]) => <option key={key} value={key}>
-              {s.className}वी{s.division ? ` / ${s.division}` : ""} ({eligible.filter(x => `${x.className || ""}|${x.division || ""}` === key).length})
+              {classText(s.className)}{s.division ? ` / ${s.division}` : ""} ({eligible.filter(x => `${x.className || ""}|${x.division || ""}` === key).length})
             </option>)}
           </select>
         </label>
@@ -264,8 +265,7 @@ export default function HallTickets({ settings = {} }) {
 
       <p className="share-note">
         <b>{t("Printing:", "छपाई:")}</b>{" "}
-        छपाई करताना <b>Actual size / 100%</b> निवडा, <b>Fit to page</b> निवडू नका.
-        {" "}When printing, choose <b>Actual size / 100%</b>, not Fit to page.
+        {t("Choose Actual size / 100%, not Fit to page.",`छपाईच्या खिडकीत "Actual size / 100%" निवडा, "Fit to page" नको.`)}
         {setup.layout === "two" && <> {t("Cut each A4 page on the dashed line.", "प्रत्येक A4 पान ठिपक्यांच्या रेषेवर कापा.")}</>}
       </p>
 
@@ -305,7 +305,7 @@ export default function HallTickets({ settings = {} }) {
     />
 
     {preview
-      ? <><div className="doc-print-bar"><span>🖨️ Hall Ticket</span><button onClick={print}>Print / प्रिंट करा ({warnings.total})</button></div><iframe ref={frame} title="Hall ticket preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
+      ? <><div className="doc-print-bar"><span>{t("Hall ticket","हॉल तिकीट")}</span><button onClick={print}>{t("Print","प्रिंट करा")} ({warnings.total})</button></div><iframe ref={frame} title="Hall ticket preview" className="format-preview" sandbox="allow-same-origin allow-modals" srcDoc={preview} /></>
       : <EmptyState icon="badge" title={t("No hall tickets to show", "दाखवण्यासाठी हॉल तिकीटे नाहीत")}
           description={t("Choose a class with students and check the academic year.",
                          "विद्यार्थी असलेला वर्ग निवडा व शैक्षणिक वर्ष तपासा.")} />}

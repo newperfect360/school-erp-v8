@@ -242,4 +242,107 @@ Correction reason:|बदलाचे कारण:
 Not marked|नोंद नाही
 Review shared attendance|उपस्थिती तपासा
 Each mark is saved to the shared school database. Review the complete class before final submission.|प्रत्येक नोंद शाळेच्या डेटाबेसमध्ये जतन होते. संपूर्ण वर्ग तपासून मग अंतिम सादर करा.
-Final Submit attendance|उपस्थिती अंतिम सादर करा`;
+Final Submit attendance|उपस्थिती अंतिम सादर करा
+Wrong Username or Password|युजर आयडी किंवा पासवर्ड चुकीचा आहे
+Student, item and due date are required.|विद्यार्थी, वस्तू व अंतिम दिनांक निवडा.
+Quantity must be a whole number within available stock.|शिल्लक साठ्यात बसेल अशी पूर्ण संख्या लिहा.
+Due date cannot be in the past.|अंतिम दिनांक आजच्या आधीचा नसावा.
+Student, subject and exam are required.|विद्यार्थी, विषय व परीक्षा भरा.
+Maximum must be greater than zero; obtained marks must be provided and within 0–maximum.|कमाल गुण शून्यापेक्षा जास्त हवेत आणि मिळालेले गुण ० ते कमाल गुणांच्या दरम्यान हवेत.
+Quantity cannot be below outstanding, lost or damaged units.|दिलेल्या, हरवलेल्या किंवा खराब साहित्यापेक्षा कमी संख्या ठेवता येत नाही.
+Resolve this legacy loan to a student first.|आधी ही जुनी नोंद योग्य विद्यार्थ्याशी जोडा.
+Data changed since preview. Reload and validate again.|पूर्वावलोकनानंतर माहिती बदलली आहे. पान पुन्हा उघडून तपासा.
+This register needs its shared backend workflow. No browser-local production record was saved.|ही नोंद जतन झाली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.
+Use the shared school save action. Browser-local writes are disabled for this register.|ही नोंद जतन झाली नाही. "जतन करा" बटण वापरून पुन्हा प्रयत्न करा.
+Production school records require a shared database transaction. Browser data was not changed.|नोंद जतन झाली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.
+This register requires an acknowledged Firestore transaction. No local copy was saved.|नोंद जतन झाली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.
+Local file storage is unavailable.|या उपकरणावर फाइल ठेवता येत नाही.
+Use PDF, JPG, PNG, WebP or a supported audio file.|PDF, JPG, PNG, WebP किंवा ध्वनी फाइल निवडा.
+Choose valid start/end/cutoff times within the school day.|शाळेच्या वेळेतच सुरू होण्याची, संपण्याची व अंतिम वेळ निवडा.
+Custom statuses must have names.|प्रत्येक नवीन प्रकाराला नाव द्या.
+Each special/exam timing needs a valid date and reason.|प्रत्येक विशेष किंवा परीक्षा वेळेसाठी दिनांक व कारण भरा.
+Each holiday needs a valid date, reason and later valid reopening date.|प्रत्येक सुट्टीसाठी दिनांक, कारण व त्यानंतरचा शाळा सुरू होण्याचा दिनांक भरा.
+This class/date was finalized already. A reviewed correction workflow is required; changing ticks must not send another event.|या वर्गाची या दिवसाची उपस्थिती आधीच अंतिम सादर झाली आहे. बदलासाठी "उपस्थिती दुरुस्ती" वापरा.
+Student is not in this submitted register.|हा विद्यार्थी या सादर केलेल्या हजेरीत नाही.
+Use unique, non-empty headers (maximum 100 columns).|प्रत्येक रकान्याला वेगळे नाव द्या (जास्तीत जास्त १०० रकाने).
+Student and receipt identity cannot change.|पावतीवरील विद्यार्थी व पावती क्रमांक बदलता येत नाही.
+Notification drafts could not be saved. School record may already be saved; review the queue.|संदेश तयार झाला नाही. नोंद जतन झाली असू शकते; ती तपासा.
+Record changed after preparation. Prepare a new message.|संदेश तयार केल्यानंतर नोंद बदलली आहे. नवीन संदेश तयार करा.
+Student is missing or archived. Reopen Student Master.|हा विद्यार्थी चालू पटावर नाही. विद्यार्थी नोंदणी तपासा.
+Attendance changed after preparation. Prepare a new message from the register.|संदेश तयार केल्यानंतर उपस्थिती बदलली आहे. नवीन संदेश तयार करा.
+Present attendance no longer matches this closing draft.|उपस्थिती आता या संदेशाशी जुळत नाही. नवीन संदेश तयार करा.
+Library loan changed or was returned. Review the current loan.|पुस्तकाची नोंद बदलली आहे किंवा पुस्तक परत आले आहे. सध्याची नोंद तपासा.
+Outstanding fee changed. Prepare a new message from Fees.|बाकी शुल्क बदलले आहे. शुल्क पानावरून नवीन संदेश तयार करा.
+Image dimensions too large|छायाचित्राचा आकार खूप मोठा आहे
+ZIP file too large (maximum 150 MB). Import smaller batches.|ZIP फाइल खूप मोठी आहे (कमाल 150 MB). छोटे भाग करून आयात करा.
+This is not a valid ZIP file.|ही योग्य ZIP फाइल नाही.
+ZIP has too many files (maximum 2000 entries).|ZIP मध्ये खूप फाइल आहेत (कमाल 2000).
+ZIP file is damaged.|ZIP फाइल खराब आहे.
+Password-protected ZIP files are not supported.|पासवर्ड असलेली ZIP फाइल चालत नाही.
+ZIP64 files are not supported. Create a smaller ZIP.|ही ZIP खूप मोठी आहे. छोटी ZIP तयार करा.
+No JPG / PNG / WebP photos found in this ZIP file.|या ZIP मध्ये JPG, PNG किंवा WebP छायाचित्रे सापडली नाहीत.
+ZIP has more than 500 photos. Import smaller batches.|ZIP मध्ये 500 पेक्षा जास्त छायाचित्रे आहेत. छोटे भाग करून आयात करा.
+This browser cannot open ZIP files. Please use the photo folder option.|या ब्राउझरमध्ये ZIP उघडत नाही. छायाचित्रांचे फोल्डर निवडा.
+ZIP uses an unsupported compression method. Please re-create the ZIP normally.|ही ZIP वेगळ्या पद्धतीने तयार केली आहे. नेहमीच्या पद्धतीने पुन्हा तयार करा.
+Select between 1 and 500 images.|१ ते ५०० छायाचित्रे निवडा.
+Student Master cannot be read.|विद्यार्थी नोंदणी वाचता आली नाही.
+Batch too large. Import smaller batches.|एकाच वेळी खूप फाइल आहेत. छोटे भाग करून आयात करा.
+Select at most 500 photos per import.|एका वेळी जास्तीत जास्त ५०० छायाचित्रे निवडा.
+Photo batch too large. Use a smaller batch.|एकाच वेळी खूप छायाचित्रे आहेत. कमी निवडा.
+Student storage is invalid. Restore a reviewed backup first.|विद्यार्थी नोंदी वाचता आल्या नाहीत. शाळेच्या प्रशासकाशी संपर्क साधा.
+Student records changed after preview. Validate again.|पूर्वावलोकनानंतर विद्यार्थी नोंदी बदलल्या आहेत. पुन्हा तपासा.
+No staff rows found in the file.|फाइलमध्ये कर्मचाऱ्यांच्या नोंदी सापडल्या नाहीत.
+Maximum file size is 5 MB.|फाइल 5 MB पेक्षा मोठी नसावी.
+Student is missing.|विद्यार्थी सापडला नाही.
+Restore or reactivate the student before year-end processing.|आधी विद्यार्थ्याचे नाव पुन्हा चालू पटावर घ्या.
+Use consecutive academic years, for example 2026-27 to 2027-28. Set the current year first.|सलग शैक्षणिक वर्षे निवडा, उदा. 2026-27 ते 2027-28. आधी चालू वर्ष ठरवा.
+Only enrolled students can change academic year.|फक्त चालू पटावरील विद्यार्थ्यांचे शैक्षणिक वर्ष बदलता येते.
+Choose a different academic year.|वेगळे शैक्षणिक वर्ष निवडा.
+Only enrolled students can change class.|फक्त चालू पटावरील विद्यार्थ्यांचा वर्ग बदलता येतो.
+Student is not archived.|हा विद्यार्थी संग्रहात नाही.
+School completion applies to standard 12.|शिक्षण पूर्ण झाल्याची नोंद फक्त इयत्ता १२ वी साठी आहे.
+Invalid LC issue date.|शाळा सोडल्याच्या दाखल्याचा दिनांक चुकीचा आहे.
+Restore archived records first.|आधी संग्रहातील नोंद परत आणा.
+Name and valid school email are required.|नाव व योग्य ईमेल भरा.
+This email already has an access setup record.|या ईमेलची नोंद आधीच आहे.
+Access setup request saved. No login account has been created.|विनंती जतन झाली. लॉगिन खाते अजून तयार झालेले नाही.
+Missing records merged. Existing IDs were not overwritten. Reopen modules to load the restored records.|नसलेल्या नोंदी जोडल्या. आधीच्या नोंदी बदलल्या नाहीत. पाने पुन्हा उघडा.
+Invalid school backup structure.|ही बॅकअप फाइल योग्य नाही.
+Audio is missing from this browser.|ध्वनी फाइल या उपकरणावर नाही.
+Enter comma-separated whole days between 1 and 366.|१ ते ३६६ मधील दिवस स्वल्पविराम देऊन लिहा.
+Speech preview is not supported. Record or upload audio instead.|या उपकरणावर आवाज ऐकवता येत नाही. ध्वनी रेकॉर्ड करा किंवा फाइल निवडा.
+School records changed. Preview again before generating.|नोंदी बदलल्या आहेत. दाखला तयार करण्यापूर्वी पुन्हा पूर्वावलोकन करा.
+School access saved. Use Send password setup email if needed. Existing passwords and other school memberships were preserved.|वापरकर्त्याची परवानगी जतन झाली. गरज असल्यास पासवर्ड ठरवण्याचा ईमेल पाठवा. आधीचा पासवर्ड बदललेला नाही.
+Password setup/reset email requested. The recipient completes it privately.|पासवर्ड ठरवण्याचा ईमेल पाठवण्याची विनंती केली. वापरकर्ता स्वतः पासवर्ड ठरवेल.
+Audio sharing is unavailable on this device. Download the audio and attach it in the parent's chat.|या उपकरणावरून ध्वनी थेट पाठवता येत नाही. तो डाउनलोड करून पालकांच्या chat मध्ये जोडा.
+Audio could not be shared. Download and attach it manually.|ध्वनी पाठवता आला नाही. डाउनलोड करून स्वतः जोडा.
+Selection changed. Reopen the correction form.|निवड बदलली आहे. दुरुस्ती पुन्हा उघडा.
+Selection changed. Review again.|निवड बदलली आहे. पुन्हा तपासा.
+No audio captured.|आवाज रेकॉर्ड झाला नाही.
+Admin required.|हे फक्त प्रशासकाला करता येते.
+Retry limit reached.|पुन्हा प्रयत्नांची मर्यादा संपली.
+Call record changed. Reopen history.|फोनची नोंद बदलली आहे. इतिहास पुन्हा उघडा.
+Students use this class/division. Use the reviewed student class/year change first.|या वर्गात विद्यार्थी आहेत. आधी त्यांचा वर्ग बदला.
+Device action opened, but history could not be saved. Check school connection and permissions.|ॲप उघडले, पण इतिहास जतन झाला नाही. इंटरनेट व परवानगी तपासा.
+Memberships could not be loaded.|वापरकर्त्यांची यादी उघडता आली नाही.
+Permission update was not accepted by the school backend.|परवानगीतील बदल जतन झाला नाही.
+Out time must follow in time.|जाण्याची वेळ येण्याच्या वेळेनंतरची हवी.
+Already finalized.|आधीच अंतिम सादर झाले आहे.
+Load verified membership before reading school data.|शाळेची माहिती उघडण्यापूर्वी पुन्हा लॉगिन करा.
+Load school membership first.|आधी पुन्हा लॉगिन करा.
+Linked school record is unavailable.|जोडलेली नोंद सापडली नाही.
+Review 1-5000 changes per save.|एका वेळी ५००० पर्यंतच नोंदी जतन करता येतात.
+School membership must be refreshed.|पुन्हा लॉगिन करा.
+Duplicate record in transaction.|एकच नोंद दोनदा आली आहे.
+Duplicate GR in transaction.|एकच जनरल रजिस्टर क्रमांक दोनदा आला आहे.
+Expected version is required. Refresh before saving.|नोंद बदलली आहे. पान पुन्हा उघडून जतन करा.
+Cloud GR numbers must contain letters, digits, dot, underscore or hyphen. Review other formats before migration.|जनरल रजिस्टर क्रमांकात फक्त अक्षरे, अंक, टिंब किंवा - वापरा.
+Invalid attendance status.|उपस्थितीचा प्रकार चुकीचा आहे.
+School authentication service is not configured.|लॉगिन सेवा सध्या उपलब्ध नाही. शाळेच्या प्रशासकाशी संपर्क साधा.
+Sign in required.|आधी लॉगिन करा.
+School is unavailable.|शाळेची माहिती सध्या उपलब्ध नाही.
+School sign-in configuration is incomplete.|लॉगिन सेवा सध्या उपलब्ध नाही. शाळेच्या प्रशासकाशी संपर्क साधा.
+Connecting to verify your school and permissions.|शाळा व परवानगी तपासत आहे…
+School access could not be verified.|शाळेची परवानगी तपासता आली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.
+School membership could not be verified.|शाळेची परवानगी तपासता आली नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.
+Every record needs one unique ID.|एकच नोंद दोनदा आली आहे. पान पुन्हा उघडा.`;

@@ -19,6 +19,7 @@ import { currentAcademicYear } from '../services/academicYears';
 import { receiptFile, receiptPdf } from '../services/receiptPdf';
 import { htmlToPdf } from '../services/htmlPdf';
 import { documentHtml, sanitizeFormatHtml } from '../services/templates';
+import { unpackImages } from '../services/documentImages';
 import { uiText } from '../design/marathiUi';
 import StudentTickPicker from '../components/StudentTickPicker';
 import { withStaffSignatures } from '../services/staffSignatures';
@@ -77,7 +78,7 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
     setHistory(rows => [...rows, record]); return true;
   };
   const open = (event, s, channel) => { if (problem || !contactOf(s)?.mobile || !log(s, channel, 'Composer requested')) { event.preventDefault(); notify(problem || 'पालकांचा वैध क्रमांक नाही.'); } };
-  const pdfFor = async (s, item) => kind === 'Receipt' ? receiptPdf(item, s, settings, fees) : kind === 'Document' ? htmlToPdf(documentHtml(`<section class="document">${sanitizeFormatHtml(item.html)}</section>`, item.css)) : pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings: withStaffSignatures(settings, staff, s), rows: examRows(results, s, exam, year), exam, year }))]);
+  const pdfFor = async (s, item) => kind === 'Receipt' ? receiptPdf(item, s, settings, fees) : kind === 'Document' ? htmlToPdf(documentHtml(`<section class="document">${sanitizeFormatHtml(unpackImages(item))}</section>`, item.css)) : pdfFromJpegs([await canvasJpeg(await drawResultCard({ student: s, settings: withStaffSignatures(settings, staff, s), rows: examRows(results, s, exam, year), exam, year }))]);
   const pdfName = (s, item) => kind === 'Receipt' ? receiptFile(item) : kind === 'Document' ? `${item.certificateNo}.pdf` : resultFileName(s, exam);
   const pdfText = async blob => { const bytes = new Uint8Array(await blob.arrayBuffer()); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(text); };
   const sendPdf = async s => {
@@ -110,7 +111,7 @@ export default function ParentMessages({ settings = {}, initialKind = 'Absent', 
       <label>{t('Class', 'इयत्ता')}<select aria-label={t('Message class', 'इयत्ता')} value={className} onChange={e => { setClass(e.target.value); setDivision(''); }}><option value="">{t('All classes', 'सर्व वर्ग')}</option>{classes.map(c => <option key={c}>{c}</option>)}</select></label>
       <label>{t('Division', 'तुकडी')}<select aria-label={t('Message division', 'तुकडी')} value={division} onChange={e => setDivision(e.target.value)}><option value="">{t('All divisions', 'सर्व तुकड्या')}</option>{[...new Set(active.filter(s => !className || s.className === className).map(s => s.division).filter(Boolean))].map(d => <option key={d}>{d}</option>)}</select></label>
       {kind === 'Result' ? <label>{t('Exam', 'परीक्षा')}<select aria-label={t('Message exam', 'परीक्षा')} value={exam} onChange={e => setExam(e.target.value)}>{exams.map(v => <option key={v} value={v}>{mr ? examNames[v] || v : v}</option>)}</select></label> : <label>{t('Date', 'दिनांक')}<input aria-label={t('Message date', 'दिनांक')} type="date" value={date} onChange={e => setDate(e.target.value || localDate())} /></label>}
-      {demo && <label>{t('Your mobile (demo)', 'तुमचा मोबाईल (demo साठी)')}<input aria-label={t('Demo mobile', 'डेमो मोबाईल')} inputMode="tel" placeholder="98XXXXXXXX" value={testMobile} onChange={e => setTestMobile(e.target.value)} /></label>}
+      {demo && <label>{t('Your mobile (demo)', 'तुमचा मोबाईल (डेमोसाठी)')}<input aria-label={t('Demo mobile', 'डेमो मोबाईल')} inputMode="tel" placeholder="98XXXXXXXX" value={testMobile} onChange={e => setTestMobile(e.target.value)} /></label>}
     </div><label className="message-text">{t('Message', 'संदेश')}<textarea aria-label={t('Message text', 'संदेश मजकूर')} rows={4} value={message} placeholder={kind === 'Notice' ? t('Type the notice here', 'सूचना येथे लिहा. उदा. उद्या शाळेला सुट्टी आहे.') : ''} onChange={e => setMessage(e.target.value)} /></label>
       {people[0] && message.trim() && <p className="message-sample"><b>{t('Example', 'उदाहरण')}:</b> {textFor(people[0])}</p>}</section>
     {(!moreText[kind] || auto) && <section className={`school-panel auto-panel ${auto ? 'is-on' : ''}`}><h2>{t('Automatic WhatsApp', 'आपोआप WhatsApp')} <span>{auto ? t('On', 'चालू') : t('Not set up', 'सेट केलेले नाही')}</span></h2>

@@ -5,7 +5,7 @@ export function coreDesignFixture(now = new Date()) {
   const future = days => { const date = new Date(now); date.setDate(date.getDate() + days); return dateKey(date); };
   const names = [
     ["Aditi Deshmukh", "अदिती देशमुख", "Sanjay Deshmukh", "Sunita Deshmukh"],
-    ["Shantanu Pawar", "शांतनु पवार", "Sunil Pawar", "Anita Pawar"],
+    ["Shantanu Pawar", "शंतनू पवार", "Sunil Pawar", "Anita Pawar"],
     ["Sakshi Patil", "साक्षी पाटील", "Sachin Patil", "Seema Patil"],
     ["Atharva Jadhav", "अथर्व जाधव", "Prakash Jadhav", "Savita Jadhav"],
     ["Ananya Kulkarni", "अनन्या कुलकर्णी", "Nitin Kulkarni", "Neha Kulkarni"],

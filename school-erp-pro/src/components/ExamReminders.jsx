@@ -121,7 +121,7 @@ export default function ExamReminders({ exam = {}, students = [], settings = {} 
     <h2>{t('Exam paper reminders to parents', 'पालकांना परीक्षा पेपर आठवणी')}</h2>
     <p>{t(
       'For every paper, parents get a WhatsApp reminder the day before at 6:00 pm and on the paper day at 6:00 am (IST), starting with the school name. Reminders are stored on this device and processed while the app is open — there is no server schedule yet. Until WhatsApp and the approved exam template are set up, due reminders stay queued, not sent.',
-      'प्रत्येक पेपरसाठी पालकांना आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता (IST) शाळेच्या नावाने सुरू होणारी WhatsApp आठवण जाईल. आठवणी या उपकरणावर जतन होतात व ॲप उघडे असताना पाठवल्या जातात — सर्व्हरवर वेळापत्रक अजून नाही. WhatsApp व मंजूर परीक्षा template सेट होईपर्यंत आठवणी रांगेत राहतील, पाठवलेल्या नाहीत.',
+      'प्रत्येक पेपरसाठी पालकांना आदल्या दिवशी संध्याकाळी ६ व पेपरच्या दिवशी सकाळी ६ वाजता (IST) शाळेच्या नावाने सुरू होणारी WhatsApp आठवण जाईल. आठवणी या उपकरणावर जतन होतात व ॲप उघडे असताना पाठवल्या जातात — सर्व्हरवर वेळापत्रक अजून नाही. WhatsApp व मंजूर परीक्षा संदेश नमुना सेट होईपर्यंत आठवणी रांगेत राहतील, पाठवलेल्या नाहीत.',
     )}</p>
     {!schoolName && <p role="alert">{t('Set the school name in Settings first — every parent message starts with it.', 'आधी सेटिंग्जमध्ये शाळेचे नाव भरा — प्रत्येक पालक संदेश त्यानेच सुरू होतो.')}</p>}
     {plan.invalidPapers.length > 0 && <p role="alert">{t(

@@ -41,7 +41,7 @@ export default function Library({onNavigate}) {
       if (!plan.books.length) { setImportStatus(`नवीन पुस्तके नाहीत — ${plan.duplicates} आधीच आहेत (duplicate), ${plan.invalid} अपूर्ण ओळी.`); return; }
       const added = plan.books.map(book => ({ ...book, id: crypto.randomUUID() }));
       if (await saveBooks([...books, ...added])) {
-        const message = `${added.length} पुस्तके import झाली. ${plan.duplicates} duplicate वगळली, ${plan.invalid} अपूर्ण ओळी वगळल्या.`;
+        const message = `${added.length} पुस्तके आयात झाली. ${plan.duplicates} duplicate वगळली, ${plan.invalid} अपूर्ण ओळी वगळल्या.`;
         setImportStatus(message); notify(message);
       }
     } catch (error) { setImportStatus(error.message); notify(error.message); }
@@ -52,7 +52,7 @@ export default function Library({onNavigate}) {
     if (!book) return notify("पुस्तकावर खूण करा.");
     if (!chosen.length) return notify("विद्यार्थ्यांवर खूण करा.");
     const qty = Number(loan.quantity) || 1;
-    const error = validateLoan({ ...loan, quantity: String(qty * chosen.length) }, available(book), localDate());
+    const error = validateLoan({ ...loan, studentId: chosen[0].id, itemRef: book.id, quantity: String(qty * chosen.length) }, available(book), localDate());
     if (error) return notify(error);
     const newLoans = chosen.map(student => ({ studentId: student.id, itemRef: book.id, quantity: qty, dueDate: loan.dueDate, id: crypto.randomUUID(), bookId: book.bookId, bookName: book.name, student: student.name, studentMr: student.nameMr || "", className: student.className, division: student.division, rollNo: student.rollNo || "", grNo: student.grNo, issueDate: localDate(), returned: false }));
     if (await saveLoans([...loans, ...newLoans])) { setLoan({ studentId: "", itemRef: "", quantity: "1", dueDate: "" }); setTickStudents([]); setTickBook(""); notify(`पुस्तक दिले — ${chosen.length} विद्यार्थी.`); }
@@ -61,15 +61,15 @@ export default function Library({onNavigate}) {
   const visible = catalog.filter(b => Object.values(b).join(" ").toLowerCase().includes(query.toLowerCase())), history = loans.filter(l => !studentFilter || l.studentId === studentFilter);
   return <div className="core-page"><p role="status">{connection.status}</p><PageHeading eyebrow="A CULTURE OF READING" title="School library" description="Books, borrowers and the next good read. Both existing catalogs remain available without migration." /><StudentLookup students={students} onSelect={s => setLoan({ ...loan, studentId: s.id })} /><section className="school-panel workflow-panel"><h3>Book Master</h3><div className="form-grid">{[["Book ID / Barcode", "bookId"], ["Book title", "name"], ["Author", "author"], ["Total Copies", "copies"], ["Shelf / Rack", "shelf"]].map(([label, key]) => <label key={key}>{t(label)}<input type={key === "copies" ? "number" : "text"} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}</div><button onClick={addBook}>{t("Save book")}</button>{form.id && <button onClick={async()=>setForm({bookId:"",name:"",author:"",copies:"1",shelf:""})}>Cancel book edit</button>}
     <p><strong>एकूण पुस्तके: {catalog.length}</strong></p>
-    <div className="form-grid"><label>CSV / Excel मधून पुस्तके import करा<input type="file" accept=".csv,.xlsx,.xls" onChange={importBooks} /></label></div>
+    <div className="form-grid"><label>CSV / Excel मधून पुस्तके आयात करा<input type="file" accept=".csv,.xlsx,.xls" onChange={importBooks} /></label></div>
     <p>फाइलमध्ये bookId, name, author, copies, shelf हे स्तंभ असावेत (subject, pages, publisher, price, purchaseDate असल्यास तेही जतन होतात). आधीच असलेला Book ID पुन्हा घेतला जात नाही.</p>
-    <button onClick={async () => exportRows([{ bookId: "", name: "", author: "", copies: 1, shelf: "", subject: "", pages: "", publisher: "", price: "", purchaseDate: "" }], "library-book-import-template.csv")}>Import template download करा</button>
+    <button onClick={async () => exportRows([{ bookId: "", name: "", author: "", copies: 1, shelf: "", subject: "", pages: "", publisher: "", price: "", purchaseDate: "" }], "library-book-import-template.csv")}>आयातीचा नमुना डाउनलोड करा</button>
     {importStatus && <p role="status">{importStatus}</p>}</section>
-    <section className="school-panel workflow-panel"><h3>पुस्तक वितरण — खूण करा (Issue book)</h3>
+    <section className="school-panel workflow-panel"><h3>पुस्तक वितरण — विद्यार्थी व पुस्तक निवडा</h3>
     <StudentTickPicker students={students} selected={tickStudents} onChange={setTickStudents} label="वर्ग निवडा, हजेरी क्रमांकानुसार विद्यार्थ्यांवर खूण करा" />
     <p><strong>पुस्तक निवडा (खूण करा)</strong></p>
     <div className="check-grid">{catalog.map(b => <label key={b.id}><input type="checkbox" checked={tickBook===b.id} disabled={available(b)<=0} onChange={e=>setTickBook(e.target.checked?b.id:"")} />{b.bookId} · {b.name} ({available(b)} उपलब्ध)</label>)}</div>
-    {!catalog.length && <p>आधी वर Book Master मध्ये पुस्तके जोडा.</p>}
+    {!catalog.length && <p>आधी वरील पुस्तक नोंदणीत पुस्तके जोडा.</p>}
     <div className="form-grid"><label>{t("Quantity")}<input type="number" value={loan.quantity} onChange={e => setLoan({ ...loan, quantity: e.target.value })} /></label><label>{t("Due Date")}<input type="date" value={loan.dueDate} onChange={e => setLoan({ ...loan, dueDate: e.target.value })} /></label></div>
     <button onClick={issue}>पुस्तक द्या ({tickStudents.length} विद्यार्थी)</button></section>
     <div className="domain-toolbar"><label>Search book / barcode<input value={query} onChange={e => setQuery(e.target.value)} /></label><button onClick={async () => exportRows(visible.map(b => ({ ...b, available: available(b) })), "library-books.xlsx")}>Export books</button><button onClick={async () => exportRows(history, "library-loans.csv")}>Export loans CSV</button></div>{visible.length ? <div className="record-grid">{visible.map(b => <article className="school-panel workflow-panel" key={b.id}><h3>{b.name}</h3><p>{b.author} · {b.bookId} · {b.shelf}</p>{(b.subject || b.publisher || b.pages || b.price) && <p>{[b.subject, b.publisher, b.pages ? `${b.pages} पृष्ठे` : "", b.price ? `₹${b.price}` : ""].filter(Boolean).join(" · ")}</p>}<p>{available(b)} / {b.copies} available {b.legacy ? "· Original catalog (preserved)" : ""}</p><img src={qrImage(`schoolerp:book:v1:${encodeURIComponent(b.id)}`)} alt={`Book reference ${b.bookId}`} width="70" height="70" />{!b.legacy && <div><button onClick={async()=>setForm({...b,copies:String(b.copies)})}>Edit book</button><button onClick={async()=>{if(normalizedLoans.some(l=>l.itemRef===b.id&&!l.returned))return notify("Return outstanding loans before deleting this book.");if(!window.confirm("Archive this book? Loan history will be retained."))return;if(await saveBooks(books.map(book=>book.id===b.id?{...book,archivedAt:new Date().toISOString()}:book)) && form.id===b.id)setForm({bookId:"",name:"",author:"",copies:"1",shelf:""});}}>Delete book</button></div>}</article>)}</div> : <EmptyState icon="book" title="A library full of possibility" description="Register a book to begin lending, or clear your search." />}
