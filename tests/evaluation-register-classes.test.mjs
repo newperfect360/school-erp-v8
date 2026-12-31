@@ -1,11 +1,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { configForClass, calcStudent, renderConsolidated, renderRegister, renderSummary } from '../school-erp-pro/src/services/evaluationRegister.js';
+import { configForClass, calcStudent, renderAnnualConsolidated, renderConsolidated, renderRegister, renderSummary } from '../school-erp-pro/src/services/evaluationRegister.js';
 import { entryColumns } from '../school-erp-pro/src/services/evaluationStore.js';
 const full = (config) => { const marks = {}; for (const p of [...config.papers, ...config.graded]) marks[p.id] = [0,1].map(s => ({ p: p.sem[s].map(([,m])=>String(m)), ...(p.written?{w:String(p.written)}:{}) })); return { name:'चाचणी', roll:'1', marks, tests:[{p:config.testHeads.map(()=>'20')},{p:config.testHeads.map(()=>'20')}] }; };
 test('class configs 8 placeholder, 9/10 board, 11/12 arts', () => {
   assert.equal(configForClass('8').totalMax, 600); assert.equal(configForClass('8').papers.length, 6);
   assert.equal(configForClass('९').totalMax, 600); assert.equal(configForClass('10').totalMax, 600);
-  assert.deepEqual(configForClass('11').papers.map(p=>p.name), ['मराठी','हिंदी','इंग्रजी','इतिहास','भूगोल','राज्यशास्त्र','समाजशास्त्र']);
+  assert.deepEqual(configForClass('11').papers.map(p=>p.name), ['इंग्रजी','मराठी/हिंदी','इतिहास','भूगोल','राज्यशास्त्र','समाजशास्त्र','मानसशास्त्र','अर्थशास्त्र','शिक्षणशास्त्र']); assert.equal(configForClass('11').subjectMax,75); assert.equal(configForClass('11').papers[0].internal,25); assert.equal(configForClass('11').papers[0].written,50);
   assert.equal(configForClass('12').totalMax, 700);
 });
 test('full marks total/percent per class', () => {
@@ -27,4 +27,15 @@ test('consolidated subject-wise marks+grade register both terms', () => {
   assert.match(html, /कला/); assert.match(html, /कार्यानुभव/); assert.match(html, /शारीरिक शिक्षण/);
   assert.match(html, />600</); assert.match(html, /A-1/); assert.match(html, /उत्तीर्ण/);
   assert.match(renderRegister([full(cfg)], {class:'8',year:'2026-27'}, {}, undefined, cfg), /संकलन व श्रेणी नोंद/);
+});
+
+test('class11 arts annual consolidated + optional subjects', () => {
+  const cfg=configForClass('11'), st=full(cfg);
+  // only 6 opted subjects filled, rest blank -> total 450/450
+  for (const id of ['psy','eco','edu']) delete st.marks[id];
+  const r=calcStudent(st,'year',undefined,cfg); assert.equal(r.total,450); assert.equal(r.percent,100); assert.equal(r.result,'उत्तीर्ण');
+  const html=renderAnnualConsolidated([full(cfg)], {class:'11',year:'2026-27'}, undefined, cfg);
+  for (const x of ['वार्षिक मूल्यमापन संकलित आढावा','इंग्रजी','मराठी/हिंदी','इतिहास','भूगोल','राज्यशास्त्र','समाजशास्त्र','मानसशास्त्र','अर्थशास्त्र','शिक्षणशास्त्र','एकूण गुण','शेकडा गुण','अंतिम श्रेणी','शारीरिक शिक्षण श्रेणी','पर्यावरण श्रेणी','वार्षिक उपस्थिती','निकाल']) assert.match(html, new RegExp(x.replace('/','\\/')));
+  assert.match(renderRegister([full(cfg)], {class:'11',year:'2026-27'}, {}, undefined, cfg), /अंतर्गत मूल्यमापन-अ|मूल्यमापन गुणनोंदवही/);
+  assert.match(renderConsolidated([full(cfg)], {class:'11',year:'2026-27'}, undefined, cfg), /वार्षिक मूल्यमापन संकलित आढावा/);
 });

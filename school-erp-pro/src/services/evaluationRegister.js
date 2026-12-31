@@ -40,12 +40,19 @@ const ARTS_PAPERS = [P('mar','मराठी',LANG,20,80),P('hin','हिंद
   P('his','इतिहास',ARTS_INT,20,80),P('bhu','भूगोल',[['प्रात्यक्षिक',20],['प्रकल्प',10]],30,70),
   P('pol','राज्यशास्त्र',ARTS_INT,20,80),P('soc','समाजशास्त्र',ARTS_INT,20,80)];
 const ARTS_GRADED = [GRADED[0], { id:'evs', name:'पर्यावरण शिक्षण', total:50, divide:1, sem:[[['प्रकल्प १',25],['प्रकल्प २',25]],[['प्रकल्प १',25],['प्रकल्प २',25]]] }];
-const cfg = (level, papers, graded, subjects, testHeads, label) => ({ level, papers, graded, subjects, testHeads, testMax: TEST_MAX, label, totalMax: subjects.length*100, byId: Object.fromEntries([...papers,...graded].map(x=>[x.id,x])) });
+// ११वी कला sample वही (2026-12-31): विषयवार प्रथम/द्वितीय सत्र, अंतर्गत मूल्यमापन-अ 25 + संकलित मूल्यमापन-ब लेखी 50 = 75/सत्र.
+const ARTS11_TOOLS = [['तोंडीकाम',5],['प्रात्यक्षिक / प्रयोग',5],['कृती',5],['प्रकल्प',5],['चाचणी',5],['स्वाध्याय',0]];
+const ARTS11_PAPERS = [['eng','इंग्रजी'],['marhin','मराठी/हिंदी'],['his','इतिहास'],['bhu','भूगोल'],['pol','राज्यशास्त्र'],['soc','समाजशास्त्र'],['psy','मानसशास्त्र'],['eco','अर्थशास्त्र'],['edu','शिक्षणशास्त्र']].map(([id,name])=>P(id,name,ARTS11_TOOLS,25,50));
+const ARTS11_GRADED = [
+ {id:'pe11',name:'शारीरिक शिक्षण',total:100,divide:2,sem:[[['शारीरिक शिक्षण गुण',100]],[['शारीरिक शिक्षण गुण',100]]]},
+ {id:'evs11',name:'पर्यावरण',total:100,divide:2,sem:[[['पर्यावरण गुण',100]],[['पर्यावरण गुण',100]]]},
+ {id:'att11',name:'वार्षिक उपस्थिती',total:100,divide:2,sem:[[['उपस्थिती %',100]],[['उपस्थिती %',100]]]}];
+const cfg = (level, papers, graded, subjects, testHeads, label, subjectMax=100, optionalSubjects=false) => ({ level, papers, graded, subjects, testHeads, testMax: TEST_MAX, label, subjectMax, optionalSubjects, totalMax: subjects.length*subjectMax, byId: Object.fromEntries([...papers,...graded].map(x=>[x.id,x])) });
 export const CLASS_CONFIGS = {
   8: cfg(8, CCE_PAPERS, CCE_GRADED, CCE_PAPERS.map(x=>[x.name,[x.id]]), CCE_PAPERS.map(x=>x.name), 'इ. ८ वी सातत्यपूर्ण सर्वकष मूल्यमापन'),
   9: cfg(9, PAPERS, GRADED, SUBJECTS, TEST_HEADS, 'इ. ९ वी मूल्यमापन'),
   10: cfg(10, PAPERS, GRADED, SUBJECTS, TEST_HEADS, 'इ. १० वी बोर्ड नमुना'),
-  11: cfg(11, ARTS_PAPERS, ARTS_GRADED, ARTS_PAPERS.map(x=>[x.name,[x.id]]), ARTS_PAPERS.map(x=>x.name), 'इ. ११ वी कला शाखा'),
+  11: cfg(11, ARTS11_PAPERS, ARTS11_GRADED, ARTS11_PAPERS.map(x=>[x.name,[x.id]]), ARTS11_PAPERS.map(x=>x.name), 'इ. ११ वी कला शाखा', 75, true),
   12: cfg(12, ARTS_PAPERS, ARTS_GRADED, ARTS_PAPERS.map(x=>[x.name,[x.id]]), ARTS_PAPERS.map(x=>x.name), 'इ. १२ वी कला शाखा (बोर्ड)'),
 };
 export const classLevel = (className) => { const n = String(className ?? '').replace(/[०-९]/g, d=>'०१२३४५६७८९'.indexOf(d)).match(/\d+/); return n ? Number(n[0]) : 9; };
@@ -74,13 +81,15 @@ const rankAll = (rows) => { const s = rows.filter((r) => r.result === 'उत्
 export function calcStudent(st, which = 'year', rules = RULES, config = CLASS_CONFIGS[9]) {
   const paper = {}, sems = which === 'year' ? [0, 1] : [which]; let errors = 0;
   for (const p of config.papers) { const c = sems.map((s) => calcSem(p, s, st.marks?.[p.id]?.[s], rules)); errors += c.reduce((a, x) => a + x.errors, 0); const t = sum(c.map((x) => x.total)); paper[p.id] = { sems: c, sum: t, value: t === null ? null : t / sems.length, ab: c.some((x) => x.ab), abAll: c.every((x) => x.ab) }; }
-  const subjects = config.subjects.map(([name, ids]) => { const v = sum(ids.map((i) => paper[i].value)); return { name, value: v === null ? null : round(v, rules.averageRound), ab: ids.some((i) => paper[i].ab) }; });
-  const total = sum(subjects.map((s) => s.value)), graded = {};
+  const blankPaper = (id) => sems.every(sem => { const m = st.marks?.[id]?.[sem]; return !(m?.p||[]).some(x=>String(x??'').trim()) && !String(m?.w??'').trim(); });
+  let subjects = config.subjects.map(([name, ids]) => { const v = sum(ids.map((i) => paper[i].value)); return { name, ids, blank: ids.every(blankPaper), value: v === null ? null : round(v, rules.averageRound), ab: ids.some((i) => paper[i].ab) }; });
+  if (config.optionalSubjects) subjects = subjects.filter(s => !s.blank);
+  const total = subjects.length ? sum(subjects.map((s) => s.value)) : null, graded = {};
   for (const g of config.graded) { const c = sems.map((s) => calcSem(g, s, st.marks?.[g.id]?.[s], rules)), t = sum(c.map((x) => x.total)); errors += c.reduce((a, x) => a + x.errors, 0);
     const max = which === 'year' ? g.total * 2 / g.divide : g.total, value = t === null ? null : round(which === 'year' ? t / g.divide : t, rules.averageRound); graded[g.id] = { sems: c, value, max, grade: value === null ? '' : grade(value * 100 / max, rules) }; }
-  const failed = subjects.filter((s) => s.value !== null && (s.ab || s.value < rules.passPercent)).map((s) => s.name), absentAll = config.papers.length>0 && config.papers.every((p) => paper[p.id].abAll);
+  const failed = subjects.filter((s) => s.value !== null && (s.ab || s.value * 100 / (config.subjectMax||100) < rules.passPercent)).map((s) => s.name), absentAll = config.papers.length>0 && config.papers.every((p) => paper[p.id].abAll);
   const result = absentAll ? 'अनुपस्थित' : total === null ? 'अपूर्ण' : failed.length ? 'अनुत्तीर्ण' : 'उत्तीर्ण';
-  return { paper, subjects, total, percent: total === null || !config.subjects.length ? null : Math.round(total / config.subjects.length * 100) / 100, failed, absentAll, graded, result, errors };
+  return { paper, subjects, total, percent: total === null || !subjects.length ? null : Math.round(total / (subjects.length * (config.subjectMax||100)) * 10000) / 100, failed, absentAll, graded, result, errors };
 }
 export const calcClass = (list, which, rules, config) => rankAll(list.map((s) => calcStudent(s, which, rules, config)));
 export function calcTest(list, no, rules = RULES, config = CLASS_CONFIGS[9]) {
@@ -103,13 +112,13 @@ const lead = (r) => `<th rowspan="${r}">अ. क्र.</th><th rowspan="${r}">�
 export function renderPaper(id, list, cls, rules = RULES, config = configForClass(cls?.class)) {
   const p = config.byId[id] || byId[id], w = !!p.written, conv = w && p.sem[0].reduce((a, x) => a + x[1], 0) !== p.internal, pair = config.subjects.find((s) => s[1][1] === id);
   const cols = (s) => [...p.sem[s], ...(w ? [['एकूण अं.मू.मा.', p.sem[s].reduce((a, x) => a + x[1], 0)], ...(conv ? [['रूपांतरित', p.internal]] : []), ['लेखी गुण', p.written], ['अंतर्गत मूल्यमापन', p.internal]] : []), [`एकूण गुण (${s ? 'ब' : 'अ'})`, p.total]];
-  const yr = w ? [['एकूण अ+ब', p.total * 2], ...(pair ? [[`${pair[0]} १+२ एकूण`, 200]] : []), ...(p.total === 100 || pair ? [['सरासरी', 100]] : [['सरासरी', 50]]), ['शेरा', '']] : [['एकूण अ+ब', p.total * 2], ...(p.divide === 2 ? [['अ+ब ÷ २', 100]] : []), ['श्रेणी', '']];
+  const yr = w ? [['एकूण अ+ब', p.total * 2], ...(pair ? [[`${pair[0]} १+२ एकूण`, 200]] : []), ...[['सरासरी', pair ? 100 : p.total]], ['शेरा', '']] : [['एकूण अ+ब', p.total * 2], ...(p.divide === 2 ? [['अ+ब ÷ २', 100]] : []), ['श्रेणी', '']];
   const A = cols(0), B = cols(1), all = [...A, ...B, ...yr];
   const head = `<tr>${lead(2)}${th('प्रथम सत्र - अ', `colspan="${A.length}"`)}${th('द्वितीय सत्र - ब', `colspan="${B.length}"`)}${th('वार्षिक निकाल', `colspan="${yr.length}"`)}</tr><tr>${all.map((x) => vt(x[0])).join('')}</tr><tr><th colspan="3">गुण</th>${all.map((x) => th(x[1])).join('')}</tr>`;
   return pages(list, 'मूल्यमापन गुणनोंदवही | विषय : ' + p.name, head, (st) => {
     const r = calcStudent(st, 'year', rules, config), c = [0, 1].map((s) => calcSem(p, s, st.marks?.[id]?.[s], rules)), sm = (x) => [...x.parts.map(mk), ...(w ? [n2(x.raw), ...(conv ? [n2(x.conv)] : []), mk(x.written), n2(x.internal)] : []), n2(x.total)], t = sum(c.map((x) => x.total));
     if (!w) { const g = r.graded[id]; return [...sm(c[0]), ...sm(c[1]), n2(t), ...(p.divide === 2 ? [n2(g.value)] : []), g.grade]; }
-    const sub = pair && r.subjects.find((x) => x.name === pair[0]), avg = pair ? sub.value : t === null ? null : p.total === 100 ? round(t / 2, rules.averageRound) : t / 2, low = avg !== null && avg * 100 / (pair ? 100 : p.total) < rules.passPercent;
+    const sub = pair && r.subjects.find((x) => x.name === pair[0]), avg = pair ? sub.value : t === null ? null : round(t / 2, rules.averageRound), low = avg !== null && avg * 100 / (pair ? 100 : p.total) < rules.passPercent;
     return [...sm(c[0]), ...sm(c[1]), n2(t), ...(pair ? [n2(sum(pair[1].map((i) => r.paper[i].sum)))] : []), n2(avg), avg === null ? '' : r.paper[id].ab ? 'गै' : low ? 'कमी' : ''];
   }, cls);
 }
@@ -117,8 +126,8 @@ export function renderSummary(list, cls, which = 'year', rules = RULES, config =
   const rows = calcClass(list, which, rules, config), t = which === 'year' ? 'वार्षिक' : which ? 'द्वितीय सत्र' : 'प्रथम सत्र';
   const tail = ['एकूण गुण', 'शेकडा गुण', 'गुणानुक्रमांक', ...config.graded.map(g=>g.name), 'शेरा'];
   const headCols = config.subjects.flatMap(([name, ids]) => ids.length > 1 ? [...ids.map(id=>config.byId[id].name), name+' एकूण'] : [name]);
-  const head = `<tr>${lead(1)}${[...headCols, ...tail].map(x=>vt(x)).join('')}</tr><tr><th colspan="3">गुण</th>${[...config.subjects.flatMap(([,ids])=>ids.length>1?[...ids.map(()=>50),100]:[100]), config.totalMax, '100.00', '', ...config.graded.map(()=>''), ''].map(x=>th(x)).join('')}</tr>`;
-  return pages(list, `मूल्यमापन संकलित आढावा | ${config.label} | ${t}`, head, (_, i) => { const r = rows[i]; return [...r.subjects.flatMap((s,k)=>config.subjects[k][1].length>1?[...config.subjects[k][1].map(id=>r.paper[id].ab?'गै':n2(r.paper[id].value)), n2(s.value)]:[s.ab?'गै':n2(s.value)]), n2(r.total), r.percent===null?'':r.percent.toFixed(2), n2(r.rank), ...config.graded.map(g=>r.graded[g.id].grade), r.result]; }, cls);
+  const head = `<tr>${lead(1)}${[...headCols, ...tail].map(x=>vt(x)).join('')}</tr><tr><th colspan="3">गुण</th>${[...config.subjects.flatMap(([,ids])=>ids.length>1?[...ids.map(()=>50),100]:[config.subjectMax||100]), config.totalMax, '100.00', '', ...config.graded.map(()=>''), ''].map(x=>th(x)).join('')}</tr>`;
+  return pages(list, `मूल्यमापन संकलित आढावा | ${config.label} | ${t}`, head, (_, i) => { const r = rows[i]; const byName=Object.fromEntries(r.subjects.map(s=>[s.name,s])); return [...config.subjects.flatMap(([name,ids])=>{ const s=byName[name]; return ids.length>1?[...ids.map(id=>r.paper[id].ab?'गै':n2(r.paper[id].value)), n2(s?.value)]:[s?.ab?'गै':n2(s?.value)]; }), n2(r.total), r.percent===null?'':r.percent.toFixed(2), n2(r.rank), ...config.graded.map(g=>r.graded[g.id].grade), r.result]; }, cls);
 }
 export function renderTest(list, no, cls, rules = RULES, config = configForClass(cls?.class)) {
   const rows = calcTest(list, no, rules, config), h = [...config.testHeads.map((x) => [x, config.testMax]), ['एकूण गुण', config.testHeads.length*config.testMax], ['शेकडा गुण', '100.00'], ['गुणानुक्रम', ''], ...config.graded.map(g=>[g.name,'']), ['शेरा', '']];
@@ -141,14 +150,24 @@ export function renderCceStudent(st, cls, sem = 0, rules = RULES, config = CLASS
 // First Term page: each subject Marks+Grade. Second Term page: same + All Subjects 1st/2nd term Marks+Grade + Remarks.
 // Auto-filled from the same CCE marks entered in the register; nothing typed twice.
 export function renderConsolidated(list, cls, rules = RULES, config = configForClass(cls?.class)) {
+  if (config.level === 11) return renderAnnualConsolidated(list, cls, rules, config);
   const cols = [...config.subjects.map(([name]) => name), ...config.graded.map(g => g.name)];
   const semRows = [0, 1].map(sem => calcClass(list, sem, rules, config));
   const cell = (v, max) => [v === null || v === undefined ? '' : String(v), v === null || v === undefined ? '' : (config.level === 8 ? cceGrade(v * 100 / max) : grade(v * 100 / max, rules))];
-  const subjectCells = (r) => [...r.subjects.flatMap(s => cell(s.ab ? null : s.value, 100)), ...config.graded.flatMap(g => cell(r.graded[g.id].value, r.graded[g.id].max))];
-  const head = (extra) => `<tr>${lead(2)}${[...cols, ...extra].map(x => th(x, 'colspan="2"')).join('')}${extra.length ? th('Remarks अभिप्राय', 'rowspan="2"') : ''}</tr><tr>${[...cols, ...extra].flatMap(() => [th('Marks गुण'), th('Grade श्रेणी')]).join('')}</tr><tr><th colspan="3">Marks / गुण पैकी →</th>${[...cols.map(() => 100), ...extra.map(() => config.totalMax)].flatMap(m => [th(m), th('')]).join('')}${extra.length ? th('') : ''}</tr>`;
+  const subjectCells = (r) => { const byName=Object.fromEntries(r.subjects.map(s=>[s.name,s])); return [...config.subjects.flatMap(([name]) => { const s=byName[name]; return cell(!s||s.ab ? null : s.value, config.subjectMax||100); }), ...config.graded.flatMap(g => cell(r.graded[g.id].value, r.graded[g.id].max))]; };
+  const head = (extra) => `<tr>${lead(2)}${[...cols, ...extra].map(x => th(x, 'colspan="2"')).join('')}${extra.length ? th('Remarks अभिप्राय', 'rowspan="2"') : ''}</tr><tr>${[...cols, ...extra].flatMap(() => [th('Marks गुण'), th('Grade श्रेणी')]).join('')}</tr><tr><th colspan="3">Marks / गुण पैकी →</th>${[...cols.map(() => config.subjectMax||100), ...extra.map(() => config.totalMax)].flatMap(m => [th(m), th('')]).join('')}${extra.length ? th('') : ''}</tr>`;
   const first = pages(list, 'संपूर्ण विद्यार्थी विषय निहाय संकलन व श्रेणी नोंद | First Term प्रथम सत्र', head([]), (_, i) => subjectCells(semRows[0][i]), cls);
   const second = pages(list, 'Progress Term Subject Record Grade Register | Second Term द्वितीय सत्र', head(['All Subjects 1st term पूर्ण विषय प्रथमसत्र', 'All Subjects 2nd term पूर्ण विषय द्वितीयसत्र']),
     (_, i) => [...subjectCells(semRows[1][i]), ...cell(semRows[0][i].total, config.totalMax), ...cell(semRows[1][i].total, config.totalMax), semRows[1][i].result], cls);
   return first + second;
 }
-export const renderRegister = (list, cls, school = {}, rules = RULES, config = configForClass(cls?.class)) => config.level===8 ? renderCover(list, cls, school, rules, config) + list.flatMap(st=>[renderCceStudent(st,cls,0,rules,config),renderCceStudent(st,cls,1,rules,config)]).join('') + renderConsolidated(list, cls, rules, config) + renderSummary(list, cls, 'year', rules, config) : renderCover(list, cls, school, rules, config) + [...config.papers, ...config.graded].map((p) => renderPaper(p.id, list, cls, rules, config)).join('') + renderTest(list, 0, cls, rules, config) + renderTest(list, 1, cls, rules, config) + renderSummary(list, cls, 'year', rules, config);
+
+// वार्षिक मूल्यमापन संकलित आढावा (११वी कला sample): विषय गुण, एकूण, शेकडा, अंतिम श्रेणी, शा.शिक्षण/पर्यावरण श्रेणी, वार्षिक उपस्थिती, निकाल.
+export function renderAnnualConsolidated(list, cls, rules = RULES, config = configForClass(cls?.class)) {
+  const rows = calcClass(list, 'year', rules, config);
+  const cols = [...config.subjects.map(([n])=>n), 'एकूण गुण', 'शेकडा गुण', 'अंतिम श्रेणी', 'शारीरिक शिक्षण श्रेणी', 'पर्यावरण श्रेणी', 'वार्षिक उपस्थिती %', 'निकाल'];
+  const head = `<tr>${lead(1)}${cols.map(x=>vt(x)).join('')}</tr><tr><th colspan="3">गुण</th>${[...config.subjects.map(()=>config.subjectMax||100), config.totalMax, '100.00', '', '', '', 100, ''].map(x=>th(x)).join('')}</tr>`;
+  return pages(list, `वार्षिक मूल्यमापन संकलित आढावा | ${config.label}`, head, (_, i) => { const r=rows[i], byName=Object.fromEntries(r.subjects.map(s=>[s.name,s]));
+    return [...config.subjects.map(([name])=>{ const s=byName[name]; return s?.ab?'गै':n2(s?.value); }), n2(r.total), r.percent===null?'':r.percent.toFixed(2), r.percent===null?'':grade(r.percent, rules), r.graded.pe11?.grade||'', r.graded.evs11?.grade||'', n2(r.graded.att11?.value), r.result]; }, cls);
+}
+export const renderRegister = (list, cls, school = {}, rules = RULES, config = configForClass(cls?.class)) => config.level===8 ? renderCover(list, cls, school, rules, config) + list.flatMap(st=>[renderCceStudent(st,cls,0,rules,config),renderCceStudent(st,cls,1,rules,config)]).join('') + renderConsolidated(list, cls, rules, config) + renderSummary(list, cls, 'year', rules, config) : renderCover(list, cls, school, rules, config) + [...config.papers, ...config.graded].map((p) => renderPaper(p.id, list, cls, rules, config)).join('') + (config.level===11 ? renderAnnualConsolidated(list, cls, rules, config) : renderTest(list, 0, cls, rules, config) + renderTest(list, 1, cls, rules, config)) + renderSummary(list, cls, 'year', rules, config);
