@@ -1,5 +1,6 @@
 import { notify } from "../components/Feedback";
-import StaffRegister from '../components/StaffRegister';
+import {lazy,Suspense} from 'react';
+const StaffRegister=lazy(()=>import('../components/StaffRegister'));
 import { useRef, useState } from "react";
 import {useSharedRecords} from "../backend/useSharedRecords";
 import {exportRows} from '../services/excel';
@@ -153,7 +154,7 @@ export default function Teachers() {
 
       <p role="status">{connection.status}</p>
       {missingNumberCount > 0 && <p role="alert">{t(`${missingNumberCount} staff have no mobile/WhatsApp number yet — activity photos cannot reach them. Edit each record and fill the 10-digit number.`, `${missingNumberCount} कर्मचाऱ्यांचा मोबाईल/WhatsApp क्रमांक अजून भरलेला नाही — उपक्रम फोटो त्यांना जाणार नाहीत. प्रत्येक नोंद Edit करून 10 अंकी क्रमांक भरा.`)}</p>}
-      <StaffRegister staff={displayTeachers}/>
+      <Suspense fallback={null}><StaffRegister staff={displayTeachers}/></Suspense>
       <h3 className="list-heading">जतन केलेल्या नोंदी <span>{teachers.length}</span></h3>{teachers.length === 0 ? <div className="empty-state"><strong>अद्याप नोंदी नाहीत</strong><span>वरील form वापरून पहिली नोंद तयार करा.</span></div> : !visibleTeachers.length && <div className="empty-state"><strong>{t("No staff match your search", "शोधाशी जुळणाऱ्या नोंदी नाहीत")}</strong><span>{t("Clear the search to see every record.", "सर्व नोंदी पाहण्यासाठी शोध काढा.")}</span><button onClick={()=>setQuery('')}>{t("Clear search", "शोध काढा")}</button></div>}
 
       {!!visibleTeachers.length && <div className="table-scroll"><table>
