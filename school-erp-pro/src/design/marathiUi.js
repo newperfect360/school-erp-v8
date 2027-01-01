@@ -719,6 +719,14 @@ This is a recovery archive for cleanup review, separate from the record-merge ba
 This is browser-local activity history, not an immutable server audit.|हा या ब्राउझरमधील बदलांचा इतिहास आहे.
 Threshold days|किती दिवसांनंतर
 Thursday|गुरुवार
+Finalized attendance corrections|अंतिम उपस्थितीत दुरुस्ती
+Management corrections retain the original mark, user, time and reason. No message is sent automatically.|दुरुस्ती केल्यावर आधीची नोंद, वापरकर्ता, वेळ व कारण जतन राहते. संदेश आपोआप जात नाही.
+Correct finalized attendance|अंतिम उपस्थिती दुरुस्त करा
+Save attendance correction|दुरुस्ती जतन करा
+Cancel correction|रद्द करा
+Correction student|विद्यार्थी
+Corrected attendance status|दुरुस्त उपस्थिती
+Attendance correction reason|दुरुस्तीचे कारण
 Ticks save drafts only. Final Submit commits the entire selected class/division and prepares configured dry-run messages once. Live sending is OFF.|खुणा केल्यावर फक्त मसुदा जतन होतो. "अंतिम सादर" केल्यावर संपूर्ण वर्गाची उपस्थिती नोंदवली जाते.
 time|वेळ
 total|एकूण

@@ -3,9 +3,11 @@ import {lifecycleActive} from '../services/studentLifecycle';
 import {yearForDate} from '../services/academicYears';
 import {afterFinalSubmit} from '../services/autoMessages';
 import {localDate} from '../storage';
+import { studentDisplayName, useLanguage } from '../design/language';
 import {studentStatuses} from '../services/attendanceAutomation';
 
 export default function SharedAttendanceReview({students,records,save,year,standard,division,date,busy}){
+ const {language}=useLanguage();
  const [review,setReview]=useState(null),[message,setMessage]=useState('');
  const selected=students.filter(s=>lifecycleActive(s)&&s.academicYear===year&&s.className===standard&&s.division===division);
  const rows=records.filter(r=>r.date===date&&r.academicYear===year&&selected.some(s=>s.id===r.studentId));
@@ -26,5 +28,5 @@ export default function SharedAttendanceReview({students,records,save,year,stand
    catch(error){setMessage(`उपस्थिती अंतिम सादर झाली, पण सर्व संदेश गेले नाहीत: ${error.message} "पालकांना संदेश पाठवा" येथून पुन्हा प्रयत्न करा.`);}
   }
  };
- return <section className="school-panel workflow-panel"><h3>Review shared attendance</h3><p>Each mark is saved to the shared school database. Review the complete class before final submission.</p><button disabled={busy} onClick={prepare}>Review attendance</button>{review&&<><ul>{review.rows.map(r=><li key={r.id}>{students.find(s=>s.id===r.studentId)?.name} · {r.status}</li>)}</ul><button disabled={busy} onClick={submit}>Final Submit attendance</button></>}<p role="status">{message}</p></section>;
+ return <section className="school-panel workflow-panel"><h3>Review shared attendance</h3><p>Each mark is saved to the shared school database. Review the complete class before final submission.</p><button disabled={busy} onClick={prepare}>Review attendance</button>{review&&<><ul>{review.rows.map(r=><li key={r.id}>{studentDisplayName(students.find(s=>s.id===r.studentId)||{},language)} · {r.status}</li>)}</ul><button disabled={busy} onClick={submit}>Final Submit attendance</button></>}<p role="status">{message}</p></section>;
 }
