@@ -297,12 +297,12 @@ export function activityDetails({ title, date, description, photoIndex, photoCou
   return [head, body].filter(Boolean).join(' — ') + photo;
 }
 
-// Body parameters for the perfectedu_activity template (image header).
-// {{1}} is the school name, so the message starts with the school name.
+// Values for the school's activity template (image header). The school name
+// itself is fixed in that template.
 export function activityTemplateValues({ schoolName, senderLabel, title, date, description, photoIndex, photoCount } = {}) {
-  const school = cleanText(schoolName, 160);
   return {
-    school: school && senderLabel ? cleanText(`${school} — ${senderLabel}`, 200) : school,
+    school: cleanText(schoolName, 160),
+    sender: cleanText(senderLabel, 80),
     details: activityDetails({ title, date, description, photoIndex, photoCount }),
   };
 }

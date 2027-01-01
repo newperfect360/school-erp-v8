@@ -1,4 +1,5 @@
 import ClassDivisionSettings from "../components/ClassDivisionSettings";
+import WhatsAppTemplates from "../components/WhatsAppTemplates";
 import WhatsAppSenders from "../components/WhatsAppSenders";
 import SchoolProfileSettings from "../components/SchoolProfileSettings";
 import { notify } from "../components/Feedback";
@@ -12,6 +13,7 @@ import { useLanguage } from "../design/language";
 
 export default function Settings({ onSaved, onNavigate }) {
   const { t } = useLanguage();
+  const schoolId = sharedOperationalEnabled ? schoolFirebase().schoolId : 'demo-school';
   const [imageLoading, setImageLoading] = useState(false);
   const [saving,setSaving]=useState(false);
   const [settings, setSettings] = useState(() => readStored("schoolSettings", {}));
@@ -90,7 +92,7 @@ export default function Settings({ onSaved, onNavigate }) {
 
       <br />
       <button disabled={imageLoading||saving} onClick={save}>{saving?t('Saving to school database...','शाळेच्या डेटाबेसमध्ये जतन होत आहे…'):t('Save Settings','सेटिंग्ज जतन करा')}</button>
-      <button onClick={testWhatsApp}>{t("Open WhatsApp test message", "WhatsApp वर चाचणी संदेश उघडा")}</button><SchoolProfileSettings settings={settings} onSave={next=>persist(next)}/><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/>
+      <button onClick={testWhatsApp}>{t("Open WhatsApp test message", "WhatsApp वर चाचणी संदेश उघडा")}</button><SchoolProfileSettings settings={settings} onSave={next=>persist(next)}/><ClassDivisionSettings rows={settings.classDivisions||[]} onSave={rows=>persist({...settings,classDivisions:rows})}/><WhatsAppSenders rows={settings.whatsappSenders||[]} onSave={rows=>persist({...settings,whatsappSenders:rows})}/><WhatsAppTemplates schoolId={schoolId} schoolName={settings.schoolName||settings.schoolNameMr||''} phoneIds={(settings.whatsappSenders||[]).map(r=>r.phoneNumberId).filter(Boolean)}/>
     </div>
   );
 }

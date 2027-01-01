@@ -1,3 +1,4 @@
+import { classTeacherNames } from './classTeachers';
 import { cloudEnabled, schoolFirebase } from '../backend/firebaseClient';
 import { sharedOperationalEnabled } from '../backend/sharedReadCache';
 import { mergeMessageResult, statusCounts } from '../../../shared/activityPhotos.js';
@@ -16,7 +17,7 @@ async function post(body) {
   const response = await fetch('/api/activity-photos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
-    body: JSON.stringify({ ...body, schoolId }),
+    body: JSON.stringify({ ...body, schoolId, ...(body.action ? {} : { classTeachers: classTeacherNames() }) }),
     signal: AbortSignal.timeout(110000),
   });
   const result = await response.json().catch(() => ({}));

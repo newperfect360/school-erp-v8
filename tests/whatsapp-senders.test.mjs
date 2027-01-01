@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { settings, configured, selectSender, sendTemplate, senderEntries, isRestriction } from '../lib/whatsapp.js';
+import { settings, configured, selectSender, sendTemplate, senderEntries, isRestriction, teacherOf } from '../lib/whatsapp.js';
 
 const env = { WHATSAPP_ENABLED: 'true', WHATSAPP_TOKEN: 't', WHATSAPP_SCHOOL_IDS: 'gbs-school', WHATSAPP_PHONE_NUMBER_IDS: '111, 222,333,444,555,666' };
 const config = settings(env);
@@ -9,8 +9,8 @@ const senders = [
   { label: '१०वी वर्गशिक्षक', phoneNumberId: '111', classes: ['10/A'] },
 ];
 
-test('up to 5 sender ids from env, single-id fallback, off unless enabled', () => {
-  assert.deepEqual(config.phoneIds, ['111', '222', '333', '444', '555']);
+test('up to 20 sender ids from env, single-id fallback, off unless enabled', () => {
+  assert.deepEqual(config.phoneIds, ['111', '222', '333', '444', '555', '666']);
   assert.equal(config.phoneId, '111');
   assert.equal(configured(config), true);
   assert.deepEqual(settings({ WHATSAPP_PHONE_NUMBER_ID: '999' }).phoneIds, ['999']);
@@ -31,9 +31,9 @@ test('sender selection: explicit index, then class mapping, then rotation', () =
   assert.equal(selectSender(config, {}).index, peeked.index);
 });
 
-test('sender entries are sanitised and capped at 5', () => {
-  const rows = senderEntries([...senders, ...Array.from({ length: 6 }, (_, i) => ({ label: 'x' + i, phoneNumberId: 'bad' }))]);
-  assert.equal(rows.length, 5);
+test('sender entries are sanitised and capped at 20', () => {
+  const rows = senderEntries([...senders, ...Array.from({ length: 30 }, (_, i) => ({ label: 'x' + i, phoneNumberId: 'bad' }))]);
+  assert.equal(rows.length, 20);
   assert.equal(rows[2].phoneNumberId, '');
   assert.deepEqual(senderEntries('nope'), []);
 });
@@ -57,11 +57,12 @@ test('restricted sender falls back to next number once; other errors do not', as
   assert.equal(isRestriction({ provider: 132001 }), false);
 });
 
-test('school name stays first template parameter', async t => {
+test('the school template is used and the sender closes the message', async t => {
   let body;
   t.mock.method(globalThis, 'fetch', async (url, init) => { body = JSON.parse(init.body); return new Response(JSON.stringify({ messages: [{ id: 'w1' }] }), { status: 200 }); });
-  await sendTemplate(config, 'Notice', '919876543210', { school: 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय — पवार सर', student: 'विद्यार्थी', text: 'उद्या सुट्टी' }, undefined, { senderIndex: 0 });
-  assert.equal(body.template.components[0].parameters[0].text, 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय — पवार सर');
+  await sendTemplate(config, 'Notice', '919876543210', { school: 'स्व. गुरूबक्षसिंग साबरवाल विद्यालय', sender: 'पवार सर', student: 'विद्यार्थी', text: 'उद्या सुट्टी' }, undefined, { senderIndex: 0 });
+  assert.equal(body.template.name, 'gbs_school_notice');
+  assert.equal(body.template.components[0].parameters.at(-1).text, 'पवार सर');
 });
 
 test('division-specific mapping beats whole-class mapping wherever it sits', () => {
@@ -110,4 +111,13 @@ test('upload vs message stage is annotated; missing school name fails before any
     sendTemplate(config, 'Notice', '919876543210', { school: '', student: 's', text: 'सूचना' }, undefined, { senderIndex: 0 }),
     error => error.provider === 'school-name-missing');
   assert.equal(called, false);
+});
+
+test('each class uses its own number; the class teacher of the year signs', async () => {
+  const c = settings({ ...env, WHATSAPP_PHONE_NUMBER_IDS: Array.from({ length: 12 }, (_, i) => 100 + i).join(',') });
+  const rows = [{ label: 'मुख्य', phoneNumberId: '100' }, ...Array.from({ length: 11 }, (_, i) => ({ label: `इयत्ता ${i + 1}/A`, phoneNumberId: String(101 + i), classes: [`${i + 1}/A`] }))];
+  for (let i = 0; i < 11; i++) assert.equal(selectSender(c, { className: String(i + 1), division: 'A', senders: rows }).phoneId, String(101 + i));
+  assert.equal(selectSender(c, { className: '12', division: 'B', senders: rows }).phoneId, '100');
+  assert.equal(teacherOf({ '9/A': 'पवार' }, '9', 'A'), 'वर्गशिक्षक पवार');
+  assert.equal(teacherOf({ '9/A': 'पवार' }, '9', 'B'), ''); assert.equal(teacherOf([], '9', 'A'), ''); assert.equal(teacherOf({ '9/A': { x: 1 } }, '9', 'A'), '');
 });

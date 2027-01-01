@@ -32,7 +32,7 @@ test('absence message goes once, only from the final-submitted register', async 
   const w = world(t), send = id => call({ kind: 'Absent', date: today, items: [{ studentId: 's1', attendanceId: id, key: 'k' }] });
   assert.equal((await send('a2')).body.results[0].state, 'skipped'); assert.equal(w.sent.length, 0);
   assert.equal((await send('a1')).body.results[0].state, 'sent'); assert.equal((await send('a1')).body.results[0].state, 'already'); assert.equal(w.sent.length, 1);
-  assert.equal(w.sent[0].to, '919876543210'); assert.equal(w.sent[0].template.name, 'perfectedu_absent'); assert.deepEqual(w.sent[0].template.components[0].parameters.map(p => p.text).slice(0, 3), ['नमुना', 'डेमो', '9/A']);
+  assert.equal(w.sent[0].to, '919876543210'); assert.equal(w.sent[0].template.name, 'gbs_school_absent'); assert.deepEqual(w.sent[0].template.components[0].parameters.map(p => p.text).slice(0, 2), ['डेमो', '9/A']);
 });
 test('a rejected message is recorded as failed and can be tried again', async t => {
   world(t, { reject: true }); const send = () => call({ kind: 'Notice', date: today, text: 'उद्या सुट्टी आहे', items: [{ studentId: 's1' }] });
@@ -60,8 +60,8 @@ test('receipts and certificates go only when the saved record belongs to the stu
   const send = async (kind, recordId) => (await call({ kind, date: today, items: [{ ...item, recordId }] })).body.results[0].state;
   assert.equal(await send('Receipt', 'f2'), 'skipped'); assert.equal(await send('Receipt', 'f3'), 'skipped'); assert.equal(await send('Receipt'), 'skipped'); assert.equal(await send('Document', 'c1'), 'skipped'); assert.equal(w.sent.length, 0);
   assert.equal(await send('Receipt', 'f1'), 'sent'); assert.equal(await send('Receipt', 'f1'), 'already'); assert.equal(await send('Document', 'c2'), 'sent');
-  assert.equal(w.sent[0].template.name, 'perfectedu_document'); assert.equal(w.sent[0].template.components[1].parameters[2].text, item.text);
-  assert.equal((await call({ kind: 'Dues', date: today, items: [{ studentId: 's1', text: 'शुल्क बाकी ₹ 700' }] })).body.results[0].state, 'sent'); assert.equal(w.sent[2].template.name, 'perfectedu_notice');
+  assert.equal(w.sent[0].template.name, 'gbs_school_document'); assert.equal(w.sent[0].template.components[1].parameters[1].text, item.text);
+  assert.equal((await call({ kind: 'Dues', date: today, items: [{ studentId: 's1', text: 'शुल्क बाकी ₹ 700' }] })).body.results[0].state, 'sent'); assert.equal(w.sent[2].template.name, 'gbs_school_notice');
   assert.equal((await call({ kind: 'Homework', date: today, items: [{ studentId: 's1' }] })).body.results[0].state, 'skipped');
 });
 
@@ -86,7 +86,7 @@ test('WhatsApp off: attendance queues as a Queued log and stays retryable on a l
   w2.docs[`communication_logs/auto_2020-01-01_Absent_Absent_${hash('s1', 24)}`] = { class_id: '9:A', data: { status: 'Queued', attempts: 1, initiatedAt: '2020-01-01T00:00:00.000Z' } };
   const later = await call({ kind: 'Absent', date: '2020-01-01', items: [{ studentId: 's1', attendanceId: 'aOld' }] });
   assert.equal(later.code, 200); assert.equal(later.body.results[0].state, 'sent');
-  assert.equal(w2.sent[0].template.components[0].parameters[3].text, '01/01/2020');
+  assert.equal(w2.sent[0].template.components[0].parameters[2].text, '01/01/2020');
 });
 
 test('stable subjects dedupe across days: result/receipt log id has no date', async t => {
@@ -152,7 +152,7 @@ test('missing school name is a clear error, never a "-" message; client senderIn
     const sent = await call({ kind: 'Notice', date: today, text: 'उद्या सुट्टी आहे', senderIndex: 0, items: [{ studentId: 's1', senderIndex: 0 }] });
     assert.equal(sent.body.results[0].state, 'sent');
     assert.ok(w.sent[0].__url.includes('/222/messages'));
-    assert.equal(w.sent[0].template.components[0].parameters[0].text, 'नमुना — ९वी शिक्षक');
+    assert.equal(w.sent[0].template.components[0].parameters.at(-1).text, '९वी शिक्षक');
   } finally { delete process.env.WHATSAPP_PHONE_NUMBER_IDS; }
 });
 

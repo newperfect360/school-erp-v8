@@ -1,6 +1,7 @@
-import { configured, examConfigured, sendTemplate, settings, templates, clean, senderEntries, selectSender } from '../lib/whatsapp.js';
+import { configured, examConfigured, sendTemplate, settings, templates, clean, senderEntries, selectSender, teacherOf } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
 import { logRetryDecision, parentContactOf, SENDING_LEASE_MS, UNCONFIRMED_RETRY_MS } from '../shared/activityPhotos.js';
+import { templateName } from '../shared/whatsappTemplates.js';
 import { createHash } from 'node:crypto';
 
 // One shared rule for choosing a parent's number (also used by activity
@@ -20,12 +21,12 @@ const hash = (value, length) => createHash('sha256').update(String(value)).diges
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return reply(res, 405, { error: 'Method not allowed' }); }
-  const body = req.body && typeof req.body === 'object' ? req.body : {}, config = settings(), token = String(req.headers?.authorization || '').replace(/^Bearer /, ''), projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+  const body = req.body && typeof req.body === 'object' ? req.body : {}, config = settings(process.env, body.schoolId), token = String(req.headers?.authorization || '').replace(/^Bearer /, ''), projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
   if (!token || !safeId(body.schoolId) || !projectId) return reply(res, 401, { error: 'पुन्हा लॉगिन करा.' });
   const store = schoolStore({ projectId, schoolId: body.schoolId, token });
   try {
     const member = await store.member(), ready = configured(config) && config.schools.includes(body.schoolId);
-    // Exam reminders additionally need the approved perfectedu_exam
+    // Exam reminders additionally need the school's approved exam
     // template named in WHATSAPP_EXAM_TEMPLATE; until then they queue.
     const examReady = examConfigured(config) && config.schools.includes(body.schoolId);
     if (body.action === 'status') return reply(res, 200, { ready, examReady, examTemplateConfigured: !!config.examTemplate });
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
     const senders = senderEntries(general?.data?.whatsappSenders);
     const kindReady = kind === 'Exam' ? examReady : ready;
     const queueReason = kindReady ? ''
-      : kind === 'Exam' && ready ? 'परीक्षा आठवणीचा template (perfectedu_exam) अजून मंजूर/सेट नाही. मंजूर झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत आठवण रांगेत राहील, पाठवलेली नाही.'
+      : kind === 'Exam' && ready ? `परीक्षा आठवणीचा template (${templateName(body.schoolId, 'exam')}) अजून मंजूर/सेट नाही. मंजूर झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत आठवण रांगेत राहील, पाठवलेली नाही.`
       : 'WhatsApp API अजून सेट केलेली नाही. सेट झाल्यावर पुन्हा प्रयत्न करा — तोपर्यंत संदेश रांगेत राहील, पाठवलेला नाही.';
     const results = [];
     // Per-item isolation: one student's record/log error must not lose the
@@ -128,8 +129,8 @@ export default async function handler(req, res) {
       // fallback). A client-supplied senderIndex is dropped, never honoured.
       const senderChoice = { className: s.className, division: s.division, senders };
       const senderLabel = kindReady ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
-      // School name stays first; the assigned class teacher/sender label follows it.
-      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school: senderLabel ? clean(`${school} — ${senderLabel}`, 160) : school, text: own, exam: clean(item.exam, 80), subject: clean(item.subject, 80), time: clean(item.time, 40) || 'ठरलेल्या वेळेत', marks: item.marks, result: item.result };
+      // The school name is fixed in the school's own template; the class teacher/sender label closes the message.
+      const values = { student: s.student_name_mr || s.name, className: [s.className, s.division].filter(Boolean).join('/'), date: date.split('-').reverse().join('/'), school, sender: teacherOf(body.classTeachers, s.className, s.division) || senderLabel, text: own, exam: clean(item.exam, 80), subject: clean(item.subject, 80), time: clean(item.time, 40) || 'ठरलेल्या वेळेत', marks: item.marks, result: item.result };
       const attempts = (oldData?.attempts || 0) + 1;
       const data = { studentId: item.studentId, studentName: s.name, className: s.className || '', division: s.division || '', attendanceDate: date, parentName: contact.name, parentMobile: contact.mobile, contactType: contact.id, initiatedBy: store.uid, initiatedAt: new Date().toISOString(), channel: 'whatsappApi', source: 'Automatic WhatsApp', type: kind, message: own || kind, bulkKey: clean(item.key, 900), status: 'Sending', remark: '', attempts };
       if (!kindReady) {

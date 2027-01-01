@@ -77,7 +77,8 @@ test('caption starts with the school name; template values and validation', () =
   assert.ok(caption.startsWith('नमुना विद्यालय — विज्ञान प्रदर्शन (30/12/2026)'));
   assert.ok(caption.includes('(छायाचित्र 2/3)'));
   const values = activityTemplateValues({ schoolName: 'नमुना विद्यालय', senderLabel: 'पवार सर — ९वी', title: 'विज्ञान प्रदर्शन', date: '2026-12-30' });
-  assert.equal(values.school, 'नमुना विद्यालय — पवार सर — ९वी');
+  assert.equal(values.school, 'नमुना विद्यालय');
+  assert.equal(values.sender, 'पवार सर — ९वी');
   assert.equal(values.details, 'विज्ञान प्रदर्शन (30/12/2026)');
 
   assert.equal(validateActivityInput({ title: 'x', date: '2026-12-30', wholeSchool: true, photoCount: 1 }), '');
@@ -100,7 +101,7 @@ test('status counts and one-word activity status', () => {
 const token = 'h.' + Buffer.from('{"user_id":"u1"}').toString('base64url') + '.s';
 Object.assign(process.env, {
   VITE_FIREBASE_PROJECT_ID: 'demo', WHATSAPP_ENABLED: 'true', WHATSAPP_TOKEN: 'server-secret',
-  WHATSAPP_PHONE_NUMBER_IDS: '111,222', WHATSAPP_SCHOOL_IDS: 'gbs-school', WHATSAPP_ACTIVITY_TEMPLATE: 'perfectedu_activity',
+  WHATSAPP_PHONE_NUMBER_IDS: '111,222', WHATSAPP_SCHOOL_IDS: 'gbs-school', WHATSAPP_ACTIVITY_TEMPLATE: 'gbs_school_activity',
 });
 const jpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]).toString('base64');
 const enc = v => Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
@@ -170,11 +171,11 @@ test('photos go once per parent number as image-header template, school name fir
   assert.equal(w.sent.length, 4);
   assert.equal(w.media.length, 2); // one upload per photo, reused across parents
   const message = w.sent[0].body;
-  assert.equal(message.template.name, 'perfectedu_activity');
+  assert.equal(message.template.name, 'gbs_school_activity');
   assert.equal(message.template.components[0].parameters[0].type, 'image');
   assert.ok(message.template.components[0].parameters[0].image.id.startsWith('media-'));
-  assert.equal(message.template.components[1].parameters[0].text, 'नमुना विद्यालय — पवार सर — ९वी');
-  assert.ok(message.template.components[1].parameters[1].text.startsWith('विज्ञान प्रदर्शन (30/12/2026)'));
+  assert.equal(message.template.components[1].parameters[1].text, 'पवार सर — ९वी');
+  assert.ok(message.template.components[1].parameters[0].text.startsWith('विज्ञान प्रदर्शन (30/12/2026)'));
 
   const again = await call({ activityId: 'act1', studentIds: ['s1', 's5'] });
   assert.equal(again.body.counts.already, 4);
@@ -207,7 +208,7 @@ test('staff get photos whatever the class audience; parent=staff number sent onc
   assert.equal(staffLog.studentId.stringValue, '');
   const sharedLog = w.logs.find(l => l.recipientTypes?.arrayValue?.values?.length === 2);
   assert.ok(sharedLog); // parent log marked parent+staff
-  assert.ok(w.sent.every(m => m.body.template.components[1].parameters[0].text.startsWith('नमुना विद्यालय')));
+  assert.ok(w.sent.every(m => m.body.template.name === 'gbs_school_activity'));
 
   const retry = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });
   assert.equal(retry.body.counts.already, 6);
@@ -230,7 +231,7 @@ test('not configured: queued with reason, never sent; retry after setup sends', 
   assert.equal(staffQueued.body.counts.queued, 6); // staff queued too, shared number once in logs
   assert.equal(w.sent.length, 0);
 
-  process.env.WHATSAPP_ACTIVITY_TEMPLATE = 'perfectedu_activity';
+  process.env.WHATSAPP_ACTIVITY_TEMPLATE = 'gbs_school_activity';
   const retried = await call({ activityId: 'act1', studentIds: ['s1', 's5'] });
   assert.equal(retried.body.counts.sent, 4);
   const staffRetried = await call({ activityId: 'act1', studentIds: [], staffOffset: 0 });

@@ -137,15 +137,14 @@ test('storage round-trip is school-scoped', () => {
   assert.deepEqual(loadExamReminders({ storage, schoolKey: 'other-school' }), []);
 });
 
-test('whatsapp template: perfectedu_exam values are school-first; env gate like activity', () => {
-  assert.equal(templates.Exam.name, 'perfectedu_exam');
+test('whatsapp template: exam values in order; env gate like activity', () => {
   assert.deepEqual(
     templates.Exam.values({ school: 'S', student: 'A', className: '9/A', exam: 'E', subject: 'गणित', date: '01/01/2027', time: '10:00' }),
-    ['S', 'A', '9/A', 'E', 'गणित', '01/01/2027', '10:00'],
+    ['A', '9/A', 'E', 'गणित', '01/01/2027', '10:00', 'शाळा कार्यालय'],
   );
   const base = { WHATSAPP_ENABLED: 'true', WHATSAPP_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '123', WHATSAPP_SCHOOL_IDS: 'gbs-school' };
   assert.equal(examConfigured(settings(base)), false); // template env not set: queue
-  assert.equal(examConfigured(settings({ ...base, WHATSAPP_EXAM_TEMPLATE: 'perfectedu_exam' })), true);
+  assert.equal(examConfigured(settings({ ...base, WHATSAPP_EXAM_TEMPLATE: 'gbs_school_exam' })), true);
   assert.equal(settings({ ...base, WHATSAPP_EXAM_TEMPLATE: 'Bad Name!' }).examTemplate, '');
 });
 
@@ -212,18 +211,18 @@ test('api Exam: queued until WHATSAPP_EXAM_TEMPLATE set, then sent once per slot
   assert.equal(queued.code, 200);
   assert.equal(queued.body.mode, 'queued');
   assert.equal(queued.body.results[0].state, 'queued');
-  assert.ok(queued.body.queueReason.includes('perfectedu_exam'));
+  assert.ok(queued.body.queueReason.includes('gbs_school_exam'));
   assert.equal(w.sent.length, 0); // queued, not sent
 
-  process.env.WHATSAPP_EXAM_TEMPLATE = 'perfectedu_exam';
+  process.env.WHATSAPP_EXAM_TEMPLATE = 'gbs_school_exam';
   try {
     const sentOut = await call({ kind: 'Exam', date: tomorrow, items: [examItem('eve')] });
     assert.equal(sentOut.body.results[0].state, 'sent');
     assert.equal(w.sent.length, 1);
-    assert.equal(w.sent[0].template.name, 'perfectedu_exam');
+    assert.equal(w.sent[0].template.name, 'gbs_school_exam');
     assert.deepEqual(
       w.sent[0].template.components[0].parameters.map(p => p.text),
-      [schoolName, 'आशा', '9/A', 'प्रथम सत्र परीक्षा', 'गणित', tomorrow.split('-').reverse().join('/'), '10:00'],
+      ['आशा', '9/A', 'प्रथम सत्र परीक्षा', 'गणित', tomorrow.split('-').reverse().join('/'), '10:00', 'शाळा कार्यालय'],
     );
     // Same slot again: deduped. Morning slot: a distinct reminder.
     assert.equal((await call({ kind: 'Exam', date: tomorrow, items: [examItem('eve')] })).body.results[0].state, 'already');

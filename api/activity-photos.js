@@ -1,4 +1,4 @@
-import { activityConfigured, clean, configured, selectSender, sendActivityPhoto, senderEntries, settings } from '../lib/whatsapp.js';
+import { activityConfigured, clean, configured, selectSender, sendActivityPhoto, senderEntries, settings, teacherOf } from '../lib/whatsapp.js';
 import { safeId, schoolStore } from '../lib/schoolStore.js';
 import { MAX_ACTIVITY_PHOTOS, SENDING_LEASE_MS, UNCONFIRMED_RETRY_MS, activityCaption, activityTemplateValues, logRetryDecision, normalizeAudience, selectRecipients, selectStaffRecipients, statusCounts, validateActivityInput } from '../shared/activityPhotos.js';
 import { createHash } from 'node:crypto';
@@ -33,7 +33,7 @@ function jpegOf(src) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return reply(res, 405, { error: 'Method not allowed' }); }
-  const body = req.body && typeof req.body === 'object' ? req.body : {}, config = settings(), token = String(req.headers?.authorization || '').replace(/^Bearer /, ''), projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+  const body = req.body && typeof req.body === 'object' ? req.body : {}, config = settings(process.env, body.schoolId), token = String(req.headers?.authorization || '').replace(/^Bearer /, ''), projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
   if (!token || !safeId(body.schoolId) || !projectId) return reply(res, 401, { error: 'पुन्हा लॉगिन करा.' });
   const store = schoolStore({ projectId, schoolId: body.schoolId, token });
   try {
@@ -145,7 +145,7 @@ export default async function handler(req, res) {
         // is chosen server-side; no client senderIndex is read here.
         const senderChoice = { className: recipient.className, division: recipient.division, senders };
         const senderLabel = activityReady ? selectSender(config, { ...senderChoice, peek: true })?.label || '' : '';
-        const values = activityTemplateValues({ schoolName: school, senderLabel, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length });
+        const values = activityTemplateValues({ schoolName: school, senderLabel: teacherOf(body.classTeachers, recipient.className, recipient.division) || senderLabel, title: activity.title, date: activity.date, description: activity.description, photoIndex: photo.index + 1, photoCount: photos.length });
         const data = {
           kind: 'activity', type: 'Activity', activityId: body.activityId, photoId: photo.id, photoIndex: photo.index + 1, photoCount: photos.length,
           title: clean(activity.title, 160), activityDate: activity.date, wholeSchool: audience.wholeSchool, audienceClasses: audience.classes,

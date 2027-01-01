@@ -1,3 +1,4 @@
+import { classTeacherNames } from './classTeachers';
 import { cloudEnabled, schoolFirebase } from '../backend/firebaseClient';
 import { createFirebaseRepository } from '../backend/firebaseRepository';
 import { sharedOperationalEnabled } from '../backend/sharedReadCache';
@@ -8,7 +9,7 @@ export const autoAvailable = sharedOperationalEnabled && cloudEnabled;
 export const autoKinds = () => { const saved = configForAttendance().autoWhatsApp; return Array.isArray(saved) ? saved : ['Absent']; };
 async function post(body) {
   const { auth, schoolId } = schoolFirebase(); if (!auth.currentUser) throw Error('पुन्हा लॉगिन करा.');
-  const response = await fetch('/api/parent-messages', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, body: JSON.stringify({ ...body, schoolId }), signal: AbortSignal.timeout(110000) });
+  const response = await fetch('/api/parent-messages', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, body: JSON.stringify({ ...body, schoolId, ...(body.action ? {} : { classTeachers: classTeacherNames() }) }), signal: AbortSignal.timeout(110000) });
   const result = await response.json().catch(() => ({})); if (!response.ok) throw Error(result.error || 'संदेश सेवा उपलब्ध नाही.'); return result;
 }
 let ready;
