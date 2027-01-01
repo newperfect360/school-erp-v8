@@ -18,10 +18,10 @@ import {saveAsset} from '../services/assets';
 import {PageHeading,Avatar} from '../design/SchoolUI';
 
 const followups=['Not Contacted','Parent Contacted','No Answer','Medical Reason','Family Reason','Out of Station','At Risk of Dropout','Returned to School','Follow-up Required'];
-const defaults={enabled:false,thresholds:'1,3,5,7',language:'en',parent:true,staff:true,audio:null};
-export default function LongAbsence({onNavigate}){
+const defaults={enabled:false,thresholds:'1,3,5,7',language:'mr',parent:true,staff:true,audio:null};
+export default function LongAbsence({onNavigate,initialMinimum=1}){
  const actor=useContext(CommunicationSession);
- const [ruleMap,saveRules,rules]=useSharedMap('settings','erp_pro_long_absence_settings','long_absence_rule'),settings=rules.shared?{...defaults,...ruleMap.rules}:{...defaults,...ruleMap},saveSettings=value=>saveRules(rules.shared?{rules:value}:value),[form,setForm]=useState(settings),loaded=useRef(false),[date,setDate]=useState(localDate()),[minimum,setMinimum]=useState(1),[contacts,setContacts]=useState({}),[drafts,setDrafts]=useState({}),[followup,saveFollowup]=useSharedMap('communication_logs','erp_pro_long_absence_followups','long_absence_followup',{linked:true}),[alerts,saveAlerts,alertState,reloadAlerts]=useSharedRecords('communication_logs','erp_pro_long_absence_alerts',{kind:'absence_alert'});
+ const [ruleMap,saveRules,rules]=useSharedMap('settings','erp_pro_long_absence_settings','long_absence_rule'),settings=rules.shared?{...defaults,...ruleMap.rules}:{...defaults,...ruleMap},saveSettings=value=>saveRules(rules.shared?{rules:value}:value),[form,setForm]=useState(settings),loaded=useRef(false),[date,setDate]=useState(localDate()),[minimum,setMinimum]=useState(initialMinimum),[contacts,setContacts]=useState({}),[drafts,setDrafts]=useState({}),[followup,saveFollowup]=useSharedMap('communication_logs','erp_pro_long_absence_followups','long_absence_followup',{linked:true}),[alerts,saveAlerts,alertState,reloadAlerts]=useSharedRecords('communication_logs','erp_pro_long_absence_alerts',{kind:'absence_alert'});
  const attendance=readStored('erp_pro_attendance',{}),students=readStored('erp_pro_students',[]).filter(lifecycleActive);
  const rows=students.map(s=>({s,stats:absenceStats(s,attendance,date,yearStart(s.academicYear)?`${yearStart(s.academicYear)}-06-01`:`${date.slice(0,4)}-01-01`)})).filter(r=>r.stats.consecutive>=Number(minimum));
  const contact=s=>{const cs=parentContacts(s).filter(c=>c.mobile);return cs.find(c=>c.id===contacts[s.id])||cs[0]};

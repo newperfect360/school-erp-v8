@@ -3,7 +3,9 @@
 const kinds = { absent: 'Absent', result: 'Result', document: 'Document', homework: 'Homework', notice: 'Notice', late: 'Late' };
 export const teacherLink = (origin, group, type = 'absent') => { const [className, division = ''] = String(group).split('/'); return `${origin}/login?${new URLSearchParams({ open: type, class: className, division })}`; };
 export function readTeacherLink(search) {
-  const q = new URLSearchParams(search), initialKind = kinds[q.get('open')], initialClass = (q.get('class') || '').slice(0, 12), initialDivision = (q.get('division') || '').slice(0, 20);
+  const q = new URLSearchParams(search), initialKind = kinds[q.get('open')], attend = q.get('open') === 'attendance', initialClass = (q.get('class') || '').slice(0, 12), initialDivision = (q.get('division') || '').slice(0, 20);
+  if (!/^[\p{L}\p{N} .-]*$/u.test(initialClass + initialDivision)) return null;
+  if (attend) return { page: 'Attendance', options: { initialClass, initialDivision } };
   return initialKind && /^[\p{L}\p{N} .-]*$/u.test(initialClass + initialDivision) ? { page: 'Communications', options: { view: 'send', initialKind, initialClass, initialDivision } } : null;
 }
 

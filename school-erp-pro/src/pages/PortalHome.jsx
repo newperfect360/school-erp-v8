@@ -1,3 +1,4 @@
+import TodayTasks from '../components/TodayTasks';
 import AttendanceToday from '../components/AttendanceToday';
 import {useEffect,useState} from 'react';
 import {readStored,localDate} from '../storage';
@@ -20,6 +21,7 @@ export default function PortalHome({onNavigate,allowed=()=>false,settings={}}){
  return <div className="portal-home institutional-home">
  <header className="home-hello"><div><h1>{t('School dashboard','शालेय आढावा')}</h1><p>{day(today).toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></header>
  <AttendanceToday allowed={allowed}/>
+ <TodayTasks allowed={allowed} onNavigate={onNavigate} schoolName={settings.schoolName||''}/>
  <section className="home-block" aria-label="Quick actions"><h2>{t('Quick actions','नेहमीची कामे')}</h2><div className="home-actions">{quickActions.filter(a=>allowed(a[2])).filter(a=>['Add Student','Take Attendance','Add Homework','Enter Marks','Generate Bonafide','Generate LC','Message Parents','Create ID Card'].includes(a[0])).map(([en,mr,page,icon,opts])=><button key={en} onClick={go(page,opts)}><i><Icon name={icon} size={22}/></i><span>{t(en,mr)}</span></button>)}</div></section>
  <section className="home-block"><h2>{t('Today at a glance','आजची स्थिती')}</h2><div className="home-figures">{metrics.slice(3,9).filter(m=>allowed(m[3])).map(([en,mr,value,page,icon,opts])=><button key={en} onClick={go(page,opts)}><Icon name={icon} size={20}/><span>{t(en,mr)}</span><strong>{value}</strong></button>)}</div></section>
  <div className="home-two"><section className="home-card"><header><h2>{t('School calendar','शालेय दिनदर्शिका')}</h2>{allowed('Calendar')&&<button onClick={go('Calendar')}>{t('View all','सर्व पाहा')}</button>}</header>{events.length?events.slice(0,4).map(e=><button className="home-event" key={e.id||e.title} disabled={!allowed('Calendar')} onClick={go('Calendar')}><time dateTime={e.date}><b>{day(e.date).getDate()}</b>{day(e.date).toLocaleDateString(locale,{month:'short'})}</time><span><strong>{e.title}</strong><small>{[e.time,e.location].filter(Boolean).join(' · ')||t('School campus','शाळा परिसर')}</small></span></button>):<p className="home-empty">{t('No upcoming events have been published.','आगामी कार्यक्रम प्रकाशित केलेले नाहीत.')}</p>}</section>
