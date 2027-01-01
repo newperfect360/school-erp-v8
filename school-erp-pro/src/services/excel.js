@@ -105,6 +105,9 @@ export async function parseStudentFile(file) {
     if (cell?.t === "d" && cell.v instanceof Date) matrix[r][c] = `${cell.v.getFullYear()}-${String(cell.v.getMonth() + 1).padStart(2, "0")}-${String(cell.v.getDate()).padStart(2, "0")}`;
   }
   if (matrix.length > 5001) throw new Error("Maximum 5,000 data rows per import.");
+  // A column with no heading and no data (a spacer) is dropped instead of stopping the whole file.
+  const used = (matrix[0] || []).map((h, c) => !!clean(h) || matrix.some(cells => clean(cells[c])));
+  for (let r = 0; r < matrix.length; r++) matrix[r] = matrix[r].filter((_, c) => used[c]);
   const headers = (matrix[0] || []).map(clean);
   if (headers.length > 100 || headers.some(h => !h) || new Set(headers).size !== headers.length) throw new Error("Use unique, non-empty headers (maximum 100 columns).");
   const rows = matrix.slice(1).map((cells, index) => ({ ...Object.fromEntries(headers.map((h, i) => [h, cells[i] ?? ""])), __row: index + 2 })).filter(row => headers.some(h => clean(row[h])));
@@ -155,4 +158,13 @@ export function downloadErrorReport(errors) {
   const worksheet = XLSX.utils.json_to_sheet(errors.map(({ rowNumber, errors: reasons }) => ({ "Original Row": rowNumber, "Error Reason": reasons.join("; ")})));
   const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, worksheet, "Import Errors");
   XLSX.writeFile(workbook, "student-import-errors.xlsx");
+}
+
+// Every sheet as plain rows of text, for small helpers that read any layout.
+export async function readAllSheets(file) {
+  if (!/\.(xlsx|xls|csv)$/i.test(file.name)) throw new Error("Choose an .xlsx, .xls or .csv file.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Maximum file size is 5 MB. Split larger files.");
+  const csv = /\.csv$/i.test(file.name), input = csv ? new TextDecoder("utf-8").decode(await file.arrayBuffer()) : await file.arrayBuffer();
+  const workbook = XLSX.read(input, { type: csv ? "string" : "array", raw: true });
+  return workbook.SheetNames.map(name => ({ name, rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: "", raw: true }) }));
 }

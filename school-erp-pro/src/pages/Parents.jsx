@@ -3,6 +3,7 @@ import { useSharedRecords } from "../backend/useSharedRecords";
 import { lifecycleActive } from "../services/studentLifecycle";
 import { PageHeading, EmptyState } from "../design/SchoolUI";
 import { useLanguage } from "../design/language";
+import ParentMobileImport from "../components/ParentMobileImport";
 import { displayGrNo } from "../services/grNumber";
 
 // पालक माहिती: every student's father / mother / guardian with mobile,
@@ -20,7 +21,7 @@ export function parentContacts(student = {}) {
 }
 export default function Parents({ onNavigate }) {
   const { t } = useLanguage();
-  const [rows] = useSharedRecords("students", "erp_pro_students");
+  const [rows, saveRows, connection] = useSharedRecords("students", "erp_pro_students");
   const students = rows.filter(lifecycleActive);
   const [cls, setCls] = useState(""), [query, setQuery] = useState(""), [onlyMissing, setOnlyMissing] = useState(false);
   const classes = [...new Set(students.map(s => `${s.className}/${s.division || "A"}`))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b));
@@ -36,6 +37,7 @@ export default function Parents({ onNavigate }) {
       <button className="school-button" onClick={() => onNavigate?.("Communications", { view: "send" })}>{t("Message Parents", "पालकांना संदेश पाठवा")}</button>
     </PageHeading>
     <p role="status">{t("Total students", "एकूण विद्यार्थी")}: {students.length} · {t("Parent mobile missing", "पालक मोबाईल नाही")}: <strong>{missing}</strong></p>
+    <ParentMobileImport students={rows} save={saveRows} busy={connection?.busy} />
     <div className="form-grid">
       <label>{t("Class", "वर्ग")}<select value={cls} onChange={e => setCls(e.target.value)}><option value="">{t("All classes", "सर्व वर्ग")}</option>{classes.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
       <label>{t("Search", "शोधा")}<input value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Student / parent name", "विद्यार्थी / पालक नाव")} /></label>
