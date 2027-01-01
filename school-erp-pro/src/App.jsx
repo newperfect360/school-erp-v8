@@ -29,6 +29,7 @@ import Results from "./pages/ExamResultsSection";
 import GeneralRegister from "./pages/GeneralRegister";
 import Scholarships from "./pages/Scholarships";
 import Communications from "./pages/Communications";
+import { readTeacherLink } from "./services/teacherLink";
 import Activities from "./pages/Activities";
 import HallTickets from "./pages/HallTickets";
 import AccessSetup from "./pages/AccessSetup";
@@ -68,6 +69,8 @@ export default function App() {
   const allowed=page=>!!session && (page==="AccountSecurity" || session.modules.includes(page) || (page==="Activities" && session.modules.includes("Communications")) || (page==="HallTickets" && session.modules.includes("Results")) || (page==="Campus" && ["Super Admin","Admin","Headmaster"].includes(role)));
   const [active,setActive]=useState("Dashboard"),[pageOptions,setPageOptions]=useState({});
   const navigate=(key,options={})=>{setPageVersion(v=>v+1);if(!allowed(key)){setActive("PortalInfo");setPageOptions({title:"Access not granted to this account",titleMr:"या भूमिकेला हे पान उघडण्याची परवानगी नाही"});return;}setActive(key);setPageOptions(options);window.scrollTo({top:0});};
+  // A class teacher's link opens that class's message list once, after sign-in.
+  useEffect(()=>{if(!login||!dataGate.ready)return;const target=readTeacherLink(window.location.search);if(!target)return;window.history.replaceState(null,"",window.location.pathname);navigate(target.page,target.options);},[login,dataGate.ready]);
   useEffect(()=>{if(!login||sharedOperationalEnabled)return;const prepare=()=>{try{prepareDailyMessages()}catch(e){notify(e.message)}};prepare();const timer=setInterval(prepare,60000);return()=>clearInterval(timer)},[login]);
   useEffect(()=>{const changed=()=>setSettings(readStored("schoolSettings",defaults));window.addEventListener("academic-year-changed",changed);return()=>window.removeEventListener("academic-year-changed",changed)},[]);
   const Page=pages[active];
