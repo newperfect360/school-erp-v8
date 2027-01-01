@@ -13,7 +13,8 @@ export function parentContacts(student = {}) {
   const rows = [
     { relation: "वडील", name: student.fatherName || student.father || "", mobile: digits(student.fatherMobile || student.mobile), whatsapp: digits(student.fatherWhatsapp || student.whatsapp) },
     { relation: "आई", name: student.motherName || student.mother || "", mobile: digits(student.motherMobile), whatsapp: digits(student.motherWhatsapp) },
-    { relation: "पालक", name: student.guardianName || student.parentName || "", mobile: digits(student.guardianMobile || student.alternateMobile), whatsapp: "" },
+    { relation: "पालक", name: student.guardianName || student.parentName || "", mobile: digits(student.guardianMobile || student.alternateMobile || (student.fatherMobile ? student.mobile : "")), whatsapp: "" },
+    { relation: "आपत्कालीन", name: student.emergencyName || student.emergencyRelation || "", mobile: digits(student.emergencyContact || student.emergencyMobile), whatsapp: "" },
   ].filter(r => r.name || r.mobile);
   return rows;
 }
@@ -25,10 +26,10 @@ export default function Parents({ onNavigate }) {
   const classes = [...new Set(students.map(s => `${s.className}/${s.division || "A"}`))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b));
   const shown = useMemo(() => students
     .filter(s => !cls || `${s.className}/${s.division || "A"}` === cls)
-    .filter(s => !onlyMissing || !parentContacts(s).some(r => r.mobile.length === 10))
+    .filter(s => !onlyMissing || !parentContacts(s).some(r => r.mobile.length === 10 || r.whatsapp.length === 10))
     .filter(s => !query || `${s.name} ${s.name_mr||""} ${s.fatherName||""} ${s.motherName||""}`.toLowerCase().includes(query.toLowerCase()))
     .sort((a,b)=>parseInt(a.className)-parseInt(b.className)||(Number(a.rollNo)||999)-(Number(b.rollNo)||999)), [students, cls, query, onlyMissing]);
-  const missing = students.filter(s => !parentContacts(s).some(r => r.mobile.length === 10)).length;
+  const missing = students.filter(s => !parentContacts(s).some(r => r.mobile.length === 10 || r.whatsapp.length === 10)).length;
   return <div>
     <PageHeading eyebrow={t("PARENTS", "पालक")} title={t("Parent Information", "पालकांची माहिती")}
       description={t("Father, mother and guardian contacts class-wise. Students without a parent mobile are marked.", "वर्गनिहाय वडील, आई व पालक यांचे संपर्क. पालक मोबाईल नसलेले विद्यार्थी वेगळे दिसतात.")}>
@@ -42,13 +43,13 @@ export default function Parents({ onNavigate }) {
     </div>
     {shown.length ? <div className="table-scroll"><table><thead><tr>
       <th>{t("Class", "वर्ग")}</th><th>{t("Roll", "हजेरी क्र.")}</th><th>{t("Student", "विद्यार्थी")}</th><th>GR</th>
-      <th>{t("Father", "वडील")}</th><th>{t("Mother", "आई")}</th><th>{t("Guardian", "पालक")}</th><th>{t("Address", "पत्ता")}</th>
+      <th>{t("Father", "वडील")}</th><th>{t("Mother", "आई")}</th><th>{t("Guardian", "पालक")}</th><th>{t("Emergency", "आपत्कालीन")}</th><th>{t("Address", "पत्ता")}</th>
     </tr></thead><tbody>{shown.map(s => { const c = parentContacts(s); const by = r => c.find(x => x.relation === r);
       const cell = r => { const x = by(r); if (!x) return "—"; const num = x.whatsapp || x.mobile;
         return <>{x.name || "—"}{num ? <><br /><a href={`tel:${num}`}>{num}</a>{x.whatsapp && <> · <a href={`https://wa.me/91${x.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a></>}</> : <><br /><span className="school-status neutral">{t("Mobile missing", "मोबाईल नाही")}</span></>}</>; };
       return <tr key={s.id}><td>{s.className}/{s.division || "A"}</td><td>{s.rollNo || "—"}</td>
         <td><strong>{s.name_mr || s.student_name_mr || s.name}</strong>{s.name && s.name_mr ? <><br />{s.name}</> : null}</td>
-        <td>{displayGrNo(s)}</td><td>{cell("वडील")}</td><td>{cell("आई")}</td><td>{cell("पालक")}</td>
+        <td>{displayGrNo(s)}</td><td>{cell("वडील")}</td><td>{cell("आई")}</td><td>{cell("पालक")}</td><td>{cell("आपत्कालीन")}</td>
         <td>{s.address || s.village || "—"}</td></tr>; })}
     </tbody></table></div>
     : <EmptyState icon="users" title={t("No parents match", "पालक माहिती सापडली नाही")} description={t("Change class or search.", "वर्ग किंवा शोध बदला.")} />}

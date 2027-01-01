@@ -200,3 +200,6 @@ td button { font-size:12px; padding:7px 10px; }
 @media(max-width:700px) { .import-studio-heading { flex-direction:column; }.import-actions { justify-content:flex-start; }.import-dropzone { grid-template-columns:auto 1fr; }.import-confirm { justify-content:flex-start; }.import-confirm label { width:100%; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 @media print { .sidebar,.sidebar-backdrop,.top-header,.workspace-footer,.form-grid,.workflow-panel,button,.toast { display:none!important; }.erp-layout,.main-area,.page-content { display:block; padding:0; background:white; }.page,.card { border:0; box-shadow:none; }.page { overflow:visible; } }
+.student-cards .card-parent { margin:4px 0 0; font-size:14px; }
+.student-cards .card-parent a { display:inline-block; padding:8px 0; color:#17497a; font-weight:600; }
+.student-cards .card-parent.is-missing { color:#8a3b1e; }

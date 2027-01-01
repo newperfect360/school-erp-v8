@@ -22,7 +22,7 @@ export function normalizeDate(value) {
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 export function normalizeMobile(value) {
-  const digits = String(value ?? "").replace(/[\s()-]/g, "");
+  const digits = String(value ?? "").replace(/[\s()-]/g, "").replace(/\.0+$/, "");
   if (!digits) return "";
   if (/^[6-9]\d{9}$/.test(digits)) return digits;
   if (/^(\+91|91)[6-9]\d{9}$/.test(digits)) return digits.slice(-10);
@@ -97,3 +97,6 @@ export function applyStudentImport(existing, results, choices = {}) {
   }
   return { students: next, added, updated, skipped };
 }
+
+// Columns left out of the import although they hold mobile numbers.
+export const skippedMobileColumns = (rows, headers, mapping) => headers.filter(header => !mapping[header] && rows.slice(0, 200).some(row => normalizeMobile(row[header])));
