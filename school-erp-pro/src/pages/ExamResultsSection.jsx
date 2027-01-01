@@ -12,7 +12,7 @@ export default function ExamResultsSection(props) {
   const tabs = [
     ["results", t("Exams & Results", "परीक्षा व निकाल")],
     ["halltickets", t("Hall Tickets", "हॉल तिकीट")],
-    ["register", t("Evaluation Register (8-12)", "मूल्यमापन गुणनोंद वही (८वी–१२वी)")],
+    ["register", t("Evaluation Register (8-12)", "मूल्यमापन गुणनोंदवही (८वी–१२वी)")],
   ];
   return <div>
     <nav aria-label={t("Exam and results sections", "परीक्षा व निकाल विभाग")} style={{display:"flex",gap:8,flexWrap:"wrap",margin:"0 0 14px"}}>

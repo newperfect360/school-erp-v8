@@ -31,7 +31,7 @@ const DOC_CODES = {
   'विद्यार्थी प्रवेश निर्गम प्रमाणे नोंदणी रजिस्टर': 'gr', 'निकाल पत्रक': 'res',
   'Student ID Card': 'id', 'Bonafide Certificate': 'bona', 'Leaving Certificate': 'lc',
   'Character Certificate': 'char', 'Study Certificate': 'study', 'Marksheet': 'mark',
-  'Annual Result': 'res', 'Progress Card': 'prog', 'Attendance Certificate': 'att',
+  'Annual Result': 'res', 'प्रगतीपत्रक': 'prog', 'Progress Card': 'prog', 'Attendance Certificate': 'att',
   'Admission Form': 'adm1', 'Admission Application': 'adm2',
   'General Register Extract': 'gr', 'Sports Certificate': 'sport',
   'Achievement Certificate': 'ach', 'Scholarship Form': 'schol',

@@ -24,7 +24,7 @@ portalGroups.splice(portalGroups.length-1,0,facilities);
 const staff=portalGroups.find(g=>g.en==='Staff'),scholarship=portalGroups.find(g=>g.en==='Scholarship');
 portalGroups.find(g=>g.en==='More').items.push(...staff.items,...scholarship.items);
 portalGroups.splice(portalGroups.indexOf(staff),1);portalGroups.splice(portalGroups.indexOf(scholarship),1);
-portalGroups.splice(4,0,{en:'Exam & Results',mr:'परीक्षा व निकाल',icon:'chart',items:[item('Exams & Results','परीक्षा व निकाल','Results'),item('Hall Tickets','हॉल तिकीट','Results',{view:'halltickets'}),item('Marks Entry','गुण नोंद','Results'),item('Evaluation Register (8-12)','मूल्यमापन गुणनोंद वही (८वी–१२वी)','Results',{view:'register'}),format('Progress Cards','प्रगती पत्रके','Progress Card'),format('Annual Results','वार्षिक निकाल','Annual Result'),format('Marksheet','गुणपत्रक')]});
+portalGroups.splice(4,0,{en:'Exam & Results',mr:'परीक्षा व निकाल',icon:'chart',items:[item('Exams & Results','परीक्षा व निकाल','Results'),item('Hall Tickets','हॉल तिकीट','Results',{view:'halltickets'}),item('Marks Entry','गुण नोंद','Results'),item('Evaluation Register (8-12)','मूल्यमापन गुणनोंदवही (८वी–१२वी)','Results',{view:'register'}),format('Progress Cards','प्रगती पत्रके','Progress Card'),format('Annual Results','वार्षिक निकाल','Annual Result'),format('Marksheet','गुणपत्रक')]});
 // Keep the primary school navigation in a stable administrative order.
 
 const primaryOrder=['About','Campus','Students','Academics','Attendance','Exam & Results','Sports','Educational Trip','Library','Parents','Certificates','Reports','More'];

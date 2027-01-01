@@ -18,5 +18,5 @@ test('custom notes add/remove and appear in subject list', () => {
 });
 test('register UI has grouped dropdown, editable note and bank manager', () => {
   const ui = readFileSync(new URL('../school-erp-pro/src/pages/EvaluationRegister.jsx', import.meta.url), 'utf8');
-  for (const x of ['तयार नोंद निवडा','optgroup','नोंद संपादन करा','वर्णनात्मक नोंदी बँक','बँकेत जोडा','changeNote(row, e.target.value)']) assert.ok(ui.includes(x), x);
+  for (const x of ['तयार नोंद निवडा','optgroup','नोंद लिहा किंवा बदला','वर्णनात्मक नोंदी बँक','बँकेत जोडा','changeNote(row, e.target.value)']) assert.ok(ui.includes(x), x);
 });
