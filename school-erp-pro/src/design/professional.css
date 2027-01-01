@@ -338,3 +338,4 @@
  .school-info-panel{margin:22px 0}
 }
 .teacher-links summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.teacher-link-list{list-style:none;margin:0;padding:0}.teacher-link-list li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e3e9ef}
+.tick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:8px 0 14px}.portal-design .tick-grid label{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:46px;margin:0;padding:8px 12px;border:1px solid #cfd9e3;border-radius:8px;font-size:15px;cursor:pointer}.portal-design .tick-grid label:has(input:checked){border-color:#1f6b4c;background:#e9f5ef}.portal-design .tick-grid input{flex:none;width:20px;height:20px;min-height:0;margin:0}.notice-picker summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
