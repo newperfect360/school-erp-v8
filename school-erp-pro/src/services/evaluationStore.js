@@ -1,4 +1,4 @@
-import { mark, calcSem, CLASS_CONFIGS, RULES } from './evaluationRegister.js';
+import { mark, calcSem, CLASS_CONFIGS, GENERAL_NOTES, RULES } from './evaluationRegister.js';
 
 export const registerId = (year, studentId) => `evaluation-${year}-${studentId}`;
 export const registerRules = settings => ({ ...RULES, internalRound: settings.evaluationInternalRound || RULES.internalRound, averageRound: settings.evaluationAverageRound || RULES.averageRound, passPercent: Number(settings.evaluationPassPercent) || RULES.passPercent });
@@ -31,9 +31,11 @@ export function reviewEntry(saved, draft, paperId, sem, config) {
     if (before !== after) changes.push({ paper: paperId, sem, label: c.label, before, after });
   }
   if (config?.level === 8 && paperId !== 'test') {
-    const before = text(saved?.notes?.[sem]?.[paperId]), after = text(draft.notes?.[sem]?.[paperId]);
-    if (after.length > 200) errors.push(`${draft.studentName}, वर्णनात्मक नोंद: २०० अक्षरांपेक्षा जास्त नको`);
-    if (before !== after) changes.push({ paper: paperId, sem, label: 'वर्णनात्मक नोंद', before, after });
+    for (const [key, label] of paperId === 'general' ? GENERAL_NOTES : [[paperId, 'वर्णनात्मक नोंद']]) {
+      const before = text(saved?.notes?.[sem]?.[key]), after = text(draft.notes?.[sem]?.[key]);
+      if (after.length > 200) errors.push(`${draft.studentName}, ${label}: २०० अक्षरांपेक्षा जास्त नको`);
+      if (before !== after) changes.push({ paper: key, sem, label, before, after });
+    }
   }
   return { changes, errors, corrections: changes.filter(c => c.before) };
 }

@@ -44,7 +44,7 @@ test('class8 result card descriptive notes both terms', async () => {
   const cfg = configForClass('8'), st = full(cfg);
   st.notes = [{ mar: 'विशेष प्रगती', maths: 'स्वाध्याय साधते' }, { mar: 'अचूक लेखन करते', pe8: 'दररोज व्यायाम करते' }];
   const html = renderClass8ResultCard(st, { class: '8', year: '2026-27' }, { name: 'शाळा' });
-  for (const x of ['इयत्ता ८ वी निकालपत्रक','* प्रथम सत्र *','* द्वितीय सत्र *','विषय','श्रेणी','वर्णनात्मक नोंदी','मराठी','हिंदी / संस्कृत','इंग्रजी','गणित','विज्ञान / परि. अभ्या. १','इ. भू. ना.','कला','कार्यानुभव','आरोग्य व शा. शिक्षण','अंतिम श्रेणी','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही','उन्हाळ्याच्या सुट्टीनंतर शाळा','विशेष प्रगती','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','निकाल दिनांक','शेकडा गुण','गुणानुक्रमांक','A-1']) assert.match(html, new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')), x);
+  for (const x of ['इयत्ता ८ वी निकालपत्रक','* प्रथम सत्र *','* द्वितीय सत्र *','विषय','श्रेणी','वर्णनात्मक नोंदी','मराठी','हिंदी','इंग्रजी','गणित','विज्ञान','इ. भू. ना.','कला','कार्यानुभव','आरोग्य व शा. शिक्षण','अंतिम श्रेणी','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही','उन्हाळ्याच्या सुट्टीनंतर शाळा','विशेष प्रगती','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','निकाल दिनांक','शेकडा गुण','गुणानुक्रमांक','A-1']) assert.match(html, new RegExp(x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')), x);
   assert.match(renderRegister([st], {class:'8',year:'2026-27'}, {}, undefined, cfg), /इयत्ता ८ वी निकालपत्रक/);
   const draft = setNote({ studentName: 'चाचणी' }, 1, 'mar', 'नवी नोंद');
   assert.equal(draft.notes[1].mar, 'नवी नोंद'); assert.deepEqual(draft.notes[0], {});
@@ -70,7 +70,7 @@ test('class8 memo exact sample: first grade+notes, second min/total/remark, date
   assert.deepEqual(class8SecondSummary(a), { marks: [60,60,60,60,60,60], total: 360, percent: 100, result: 'उत्तीर्ण' });
   assert.equal(class8SecondSummary(b).result, 'अनुत्तीर्ण');
   const html = renderClass8ResultCards([a, b], { class: '8', year: '2026-27', resultDate: '2027-05-01', reopenDate: '2027-06-15' }, { name: 'शाळा' });
-  for (const x of ['* प्रथम सत्र *','वर्णनात्मक नोंदी','विशेष प्रगती','* द्वितीय सत्र *','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','हिंदी / संस्कृत','सामाजिक शास्त्रे','श्रेणी - A-1','निकाल दिनांक','01/05/2027','शेकडा गुण','100.00%','गुणानुक्रमांक','उन्हाळ्याच्या सुट्टीनंतर शाळा दि.','15/06/2027','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही']) assert.ok(html.includes(x), x);
+  for (const x of ['* प्रथम सत्र *','वर्णनात्मक नोंदी','विशेष प्रगती','* द्वितीय सत्र *','किमान आवश्यक गुण','एकूण गुण 60 पैकी','शेरा (उत्तीर्ण / अनुत्तीर्ण)','हिंदी','सामाजिक शास्त्रे','श्रेणी - A-1','निकाल दिनांक','01/05/2027','शेकडा गुण','100.00%','गुणानुक्रमांक','उन्हाळ्याच्या सुट्टीनंतर शाळा दि.','15/06/2027','वर्गशिक्षकाची सही','पालकाची सही','मुख्याध्यापक/मुख्याध्यापिकेची सही']) assert.ok(html.includes(x), x);
   assert.match(html, /गुणानुक्रमांक : <b>1<\/b>/);
 });
 
@@ -95,4 +95,19 @@ test('class8 card visible: top button, attendance chart, grade table, no-cache s
   assert.match(page, /scrollIntoView/);
   const vercel = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.ok(vercel.headers.some(h => h.source === '/index.html' && /no-store/.test(h.headers[0].value)));
+});
+
+test('class8 progress card: cover details, general notes, re-exam wording, masked Aadhaar', async () => {
+  const { renderClass8ResultCard, GENERAL_NOTES, PARENT_RULES } = await import('../school-erp-pro/src/services/evaluationRegister.js');
+  const { reviewEntry, setNote } = await import('../school-erp-pro/src/services/evaluationStore.js');
+  const { GENERAL_NOTE_BANK } = await import('../school-erp-pro/src/services/descriptiveNotes.js');
+  const cfg = configForClass('8'), st = full(cfg); st.marks.mar[1].p[8] = '0'; st.marks.mar[1].w = '20';
+  st.notes = [{ special: 'स्वाध्याय स्वतः पूर्ण करतो', hobby: 'बौद्धिक खेळ', improve: 'हस्ताक्षर <b>' }, {}]; st.grNo = '1317';
+  st.student = { aadhaar: '123412341234', saralId: 'S-77', fatherName: 'वडील नाव', motherName: 'आई नाव', dob: '2013-01-20', motherTongue: 'मराठी', heightCm: '150', weightKg: '40', mobile: '9000000001', address: 'नमुना गाव' };
+  const html = renderClass8ResultCard(st, { class: '8', year: '2026-27', resultDate: '2027-05-01', reopenDate: '2027-06-15' }, { name: 'शाळा', medium: 'मराठी', udise: '27000000000' });
+  for (const x of ['प्रगतीपत्रक', 'विशेष प्रगती', 'आवड / छंद', 'सुधारणा आवश्यक', 'स्वाध्याय स्वतः पूर्ण करतो', 'हस्ताक्षर &lt;b&gt;', 'XXXX XXXX 1234', '1317', 'S-77', 'वडील नाव', 'आई नाव', '20/01/2013', '150 सेमी', '40 कि.ग्रॅ.', '9000000001', 'नमुना गाव', 'पुनर्परीक्षा', 'अ-१', '* उपस्थिती *', 'आरोग्यविषयक माहिती', ...PARENT_RULES]) assert.ok(html.includes(x), x);
+  assert.ok(!html.includes('123412341234'));
+  const draft = { ...setNote({}, 0, 'special', 'नवी'), studentName: 'अ' }, review = reviewEntry({}, draft, 'general', 0, cfg);
+  assert.deepEqual(review.changes, [{ paper: 'special', sem: 0, label: 'विशेष प्रगती', before: '', after: 'नवी' }]);
+  for (const [key] of GENERAL_NOTES) assert.ok(GENERAL_NOTE_BANK[key].length >= 10 && GENERAL_NOTE_BANK[key].every(n => n.length <= 200));
 });
